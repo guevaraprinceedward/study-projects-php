@@ -11,14 +11,17 @@
  *   include_once 'customize-lib.php';
  *   include_once 'service-type.inc.php';
  *   $svc = svcResolve($_POST);      // validate on the server
- *   svcWidget($selected, $address, $phone, $date, $time);   // inside the <form>
+ *   svcWidget($selected, $address, $phone, $date, $time, $askPhone, $askSchedule); // inside the <form>
  *
  * In the page you may add  id="svcFeeRow"  to the delivery-fee row and
  * id="svcTotal" data-base="<?= $total ?>"  to the Total value; the widget
  * updates them live.
  */
-if (!defined('DELIVERY_MIN_LEAD_MIN')) define('DELIVERY_MIN_LEAD_MIN', 30);
-if (!defined('DELIVERY_MAX_DAYS_AHEAD')) define('DELIVERY_MAX_DAYS_AHEAD', 7);
+// Oras ng Pilipinas, para tama ang "ngayon" sa pag-check ng delivery schedule
+date_default_timezone_set('Asia/Manila');
+
+if (!defined('DELIVERY_MIN_LEAD_MIN')) define('DELIVERY_MIN_LEAD_MIN', defined('DLV_MIN_LEAD_MIN') ? DLV_MIN_LEAD_MIN : 30); 
+if (!defined('DELIVERY_MAX_DAYS_AHEAD')) define('DELIVERY_MAX_DAYS_AHEAD', defined('DLV_MAX_DAYS_AHEAD') ? DLV_MAX_DAYS_AHEAD : 7);
 
 if (!function_exists('svcResolve')) {
 
@@ -37,7 +40,7 @@ function svcResolve(array $p): array {
         if (preg_match('/^(\d{2}:\d{2})(:\d{2})?$/', $time, $m)) $time = $m[1];
 
         if (mb_strlen($addr) < 10) return ['ok' => false, 'error' => 'Please enter your complete delivery address.'];
-        if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $ph)) return ['ok' => false, 'error' => 'Please enter a valid contact number for the delivery.'];
+        if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $ph) || preg_match_all('/\d/', $ph) < 7) return ['ok' => false, 'error' => 'Please enter a valid contact number for the delivery.'];
 
         $when = DateTime::createFromFormat('Y-m-d H:i', $date . ' ' . $time);
         if (!$when || $when->format('Y-m-d H:i') !== $date . ' ' . $time) {
@@ -46,7 +49,9 @@ function svcResolve(array $p): array {
         if ($when->getTimestamp() < time() + DELIVERY_MIN_LEAD_MIN * 60) {
             return ['ok' => false, 'error' => 'Please choose a delivery time at least ' . DELIVERY_MIN_LEAD_MIN . ' minutes from now.'];
         }
-        if ($when->getTimestamp() > strtotime('+' . DELIVERY_MAX_DAYS_AHEAD . ' days')) {
+        // hanggang dulo ng huling araw (kapareho ng max ng date picker)
+        $lastDay = date('Y-m-d', strtotime('+' . DELIVERY_MAX_DAYS_AHEAD . ' days'));
+        if ($date > $lastDay) {
             return ['ok' => false, 'error' => 'Delivery can be scheduled up to ' . DELIVERY_MAX_DAYS_AHEAD . ' days ahead.'];
         }
 
@@ -59,7 +64,7 @@ function svcResolve(array $p): array {
     return $out;
 }
 
-function svcWidget(string $selected = '', string $address = '', string $phone = '', string $date = '', string $time = '', bool $askPhone = true): void {
+function svcWidget(string $selected = '', string $address = '', string $phone = '', string $date = '', string $time = '', bool $askPhone = true, bool $askSchedule = true): void {
     $sub = ['dine-in' => 'Eat at the branch', 'take-out' => 'Packed to go', 'pick-up' => 'Pick up at the counter', 'delivery' => 'Brought to your address'];
     $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
     $minDate = date('Y-m-d');
@@ -96,6 +101,7 @@ function svcWidget(string $selected = '', string $address = '', string $phone = 
     <label for="svcPhone">Contact number</label>
     <input type="tel" id="svcPhone" name="delivery_phone" maxlength="20" placeholder="09XX-XXX-XXXX" value="<?= $h($phone) ?>">
     <?php endif; ?>
+    <?php if ($askSchedule): ?>
     <div class="svc-row2">
         <div>
             <label for="svcDate">Delivery date</label>
@@ -107,6 +113,7 @@ function svcWidget(string $selected = '', string $address = '', string $phone = 
         </div>
     </div>
     <p class="svc-hint">Book at least <?= DELIVERY_MIN_LEAD_MIN ?> minutes from now, up to <?= DELIVERY_MAX_DAYS_AHEAD ?> days ahead. Your order is confirmed once a staff member accepts it and sets the preparation time — similar to a food delivery app.</p>
+    <?php endif; ?>
     <?php if ((float)DELIVERY_FEE > 0): ?><p style="font-size:12px;color:var(--gold);margin:-4px 0 14px">Delivery fee: ₱<?= number_format((float)DELIVERY_FEE, 2) ?></p><?php endif; ?>
 </div>
 <script>

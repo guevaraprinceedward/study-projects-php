@@ -4,17 +4,20 @@ requireAdmin();
 
 $currentPage = basename($_SERVER['PHP_SELF']);
 $isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
+
+// Mga dropdown group (bukas kapag nasa loob ng group ang kasalukuyang page)
 $ordOpen  = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
 $invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+$custOpen = in_array($currentPage, ['admin-customers.php', 'admin-users.php']);
+$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php', 'admin-payroll.php']);
 
 // Bilang ng pending delivery orders (para sa badge)
-// NOTE: palitan ang column/value kung iba ang gamit sa orders table mo
+// Kapareho ng column na gamit sa admin-orders.php
 $dlvPendingCount = 0;
 try {
     $dlvPendingCount = (int)$conn->query("
         SELECT COUNT(*) c FROM orders
-        WHERE order_type = 'delivery' AND status = 'pending'
+        WHERE service_type = 'delivery' AND status = 'pending'
     ")->fetch_assoc()['c'];
 } catch (Throwable $e) { $dlvPendingCount = 0; }
 
@@ -80,6 +83,7 @@ $lowStockCount = $conn->query("SELECT COUNT(*) AS c FROM products WHERE stock <=
 
 $recentOrders = $conn->query("
     SELECT o.id, o.created_at, o.status, COALESCE(o.total, 0) AS total,
+           (SELECT COALESCE(SUM(oi.quantity * oi.price), 0) FROM order_items oi WHERE oi.order_id = o.id) AS computed_total,
            CASE
                WHEN u.username IS NOT NULL THEN u.username
                WHEN o.guest_name IS NOT NULL AND o.guest_name != '' THEN CONCAT(o.guest_name, ' (Guest)')
@@ -125,6 +129,16 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .nav-item.logout:hover{background:rgba(224,90,90,0.08)}
 
 .sb-nav{overflow-y:auto}
+
+/* Manipis at halos hindi nakikitang scrollbar sa sidebar */
+.sb-nav{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .3s}
+.sb-nav:hover{scrollbar-color:rgba(255,255,255,0.12) transparent}
+.sb-nav::-webkit-scrollbar{width:4px}
+.sb-nav::-webkit-scrollbar-track{background:transparent}
+.sb-nav::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
+.sb-nav:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12)}
+.sb-nav::-webkit-scrollbar-thumb:hover{background:rgba(224,90,90,0.5)}
+
 .nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
 
 /* ── Dropdown groups ── */
@@ -230,14 +244,114 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 @media(max-width:1100px){.stat-row{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:768px){.dash-body{padding:20px 16px 48px}.stat-row{grid-template-columns:1fr 1fr}.profile-card{padding:22px}}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══ RESPONSIVE SHELL (mobile/tablet drawer + fluid content) ══ */
+html,body{max-width:100%}
+html{overflow-x:clip}body{overflow-x:clip}
+.menu-btn{display:none;flex:0 0 auto;width:42px;height:42px;padding:0;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.03);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s}
+.menu-btn:hover,.menu-btn:focus-visible{border-color:#e05a5a;background:rgba(224,90,90,0.08);outline:none}
+.menu-btn span{position:absolute;left:11px;right:11px;height:1.5px;background:var(--cream);border-radius:2px;transition:transform .3s,opacity .2s,top .3s}
+.menu-btn span:nth-child(1){top:14px}.menu-btn span:nth-child(2){top:20px}.menu-btn span:nth-child(3){top:26px}
+body.sb-open .menu-btn span:nth-child(1){top:20px;transform:rotate(45deg)}
+body.sb-open .menu-btn span:nth-child(2){opacity:0}
+body.sb-open .menu-btn span:nth-child(3){top:20px;transform:rotate(-45deg)}
+.sb-close{display:none;margin-left:auto;flex:0 0 auto;width:32px;height:32px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;align-items:center;justify-content:center;font-size:13px}
+.sb-close:hover{color:var(--cream);border-color:#e05a5a}
+#sbOverlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:199;pointer-events:none;transition:background .3s}
+.page-body>*,.dash-body>*{min-width:0;max-width:100%}
+.table-card{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.section-hd{flex-wrap:wrap}
+.modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}
+.ocard-meta{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+@media(max-width:1024px){
+  #sidebar{width:min(var(--sidebar-w),86vw);height:100vh;height:100dvh;transform:translateX(-105%);visibility:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s linear .35s;z-index:200}
+  body.sb-open #sidebar{transform:none;visibility:visible;box-shadow:8px 0 40px rgba(0,0,0,.7);transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s}
+  body.sb-open{overflow:hidden}
+  body.sb-open #sbOverlay{background:rgba(0,0,0,.6);pointer-events:all}
+  #mainContent{margin-left:0}
+  .menu-btn{display:block}
+  .sb-close{display:flex}
+  .topbar{padding:0 18px;gap:12px}
+  .menu-btn + div{flex:1 1 auto;min-width:0}
+  .topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-user{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  .topbar-right{flex:0 1 auto;min-width:0}
+  .page-body,.dash-body{padding-left:20px;padding-right:20px}
+}
+@media(max-width:900px){
+  .table-card>table{min-width:640px}
+}
+@media(max-width:768px){
+  .stat-row{grid-template-columns:1fr 1fr !important}
+  .status-row,.admin-stat-row{grid-template-columns:1fr 1fr !important}
+  .search-wrap{max-width:100%}
+  .search-wrap input{width:100%}
+  .toolbar-left{flex-wrap:wrap;width:100%}
+  .toolbar-left .search-wrap{flex:1 1 100%}
+  .filter-bar>*{flex:1 1 140px;min-width:0}
+  .filter-bar .filter-label{flex:1 1 100%}
+  .filter-input,.filter-bar select,.filter-bar input{width:100%}
+  input,select,textarea{font-size:16px !important}
+  .ocard-act input[type=text]{flex:1 1 140px;min-width:0}
+  .ocard-act form{width:100%}
+  .served-card{padding:18px}
+  .panel-body{padding:16px}
+}
+@media(max-width:560px){
+  .topbar{padding:0 12px;height:60px}
+  .topbar-title{font-size:19px}
+  .topbar-user,.topbar-period{display:none}
+  .page-body,.dash-body{padding:16px 12px 44px}
+  .form-row,.form-row.triple,.detail-row,.type-grid{grid-template-columns:1fr !important}
+  .modal-overlay{padding:12px !important}
+  .modal{padding:20px 16px}
+  .modal-header{padding:18px 16px !important}.modal-body{padding:18px 16px !important}.modal-footer{padding:14px 16px !important;flex-wrap:wrap}
+  .modal-footer .btn,.modal-footer button{flex:1 1 auto}
+  .stat-value{font-size:24px}
+  .profile-card{padding:18px}
+  .live-clock,.served-num{font-size:36px}
+  .tab-bar{width:100%}.tab-btn{flex:1;text-align:center;padding:9px 10px}
+  #toast,#restockToast{left:12px !important;right:12px !important;bottom:14px !important;max-width:none !important}
+  .faceModal-card{padding:20px 16px}
+}
+@media(max-width:380px){
+  .stat-row,.status-row,.admin-stat-row{grid-template-columns:1fr !important}
+}
+
+/* ── Dashboard: dagdag na responsive rules ── */
+.order-status.preparing{background:rgba(59,130,246,0.1);color:#60a5fa}
+.order-status.ready{background:rgba(201,168,76,0.1);color:var(--gold)}
+.sb-nav{min-height:0}
+.sb-nav>a[href="receipt-payment-salary.php"]{gap:8px;padding-right:8px;font-size:12.5px}
+.sb-nav>*{flex-shrink:0}
+.profile-name{overflow-wrap:anywhere}
+.stat-card,.profile-info{min-width:0}
+.stat-value{overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+@media(max-width:560px){
+  .profile-info{min-width:0;flex:1 1 100%}
+  .stat-card{padding:16px 14px}
+  .stat-value{font-size:22px}
+  .table-card{background:transparent;border:none;overflow:visible}
+  .table-card>table{display:block;min-width:0}
+  .table-card thead{display:none}
+  .table-card tbody{display:flex;flex-direction:column;gap:10px}
+  .table-card tbody tr{display:block;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 14px}
+  .table-card tbody td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;text-align:right;overflow-wrap:anywhere}
+  .table-card tbody tr td:last-child{border-bottom:none}
+  .table-card tbody td::before{content:attr(data-label);font-family:'Jost',sans-serif;font-size:10px;font-weight:400;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);text-align:left}
+  .table-card tbody tr.empty-row td{display:block;text-align:center;padding:26px 0}
+  .table-card tbody tr.empty-row td::before{content:none}
+}
 </style>
 </head>
 <body>
 
-<aside id="sidebar">
+<div id="sbOverlay"></div>
+<aside id="sidebar" aria-label="Admin navigation">
     <div class="sb-brand">
         <div class="sb-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <div><div class="sb-title">SIPPERÉ <span>Café</span></div><div class="sb-sub">Admin Panel</div></div>
+        <button type="button" class="sb-close" id="sbClose" aria-label="Close menu">&#10005;</button>
     </div>
 <nav class="sb-nav">
     <div class="sb-nav-label">Admin</div>
@@ -295,20 +409,32 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
         </div>
     </div>
 
-    <a href="admin-customers.php" class="nav-item <?= $currentPage === 'admin-customers.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></span>
-        Customers
-    </a>
-    <a href="admin-users.php" class="nav-item <?= $currentPage === 'admin-users.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-        User Management
-    </a>
+    <!-- CUSTOMERS & USERS DROPDOWN -->
+    <div class="nav-group <?= $custOpen ? 'open has-active' : '' ?>">
+        <button type="button" class="nav-item nav-toggle" aria-expanded="<?= $custOpen ? 'true' : 'false' ?>">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            Customers & Users
+            <span class="nav-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </button>
+        <div class="nav-sub">
+            <div class="nav-sub-inner">
+                <a href="admin-customers.php" class="nav-item <?= $currentPage === 'admin-customers.php' ? 'active' : '' ?>">
+                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></span>
+                    Customers
+                </a>
+                <a href="admin-users.php" class="nav-item <?= $currentPage === 'admin-users.php' ? 'active' : '' ?>">
+                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+                    User Management
+                </a>
+            </div>
+        </div>
+    </div>
 
-    <!-- ATTENDANCE DROPDOWN -->
+    <!-- HR & PAYROLL DROPDOWN (dating Attendance) -->
     <div class="nav-group <?= $attOpen ? 'open has-active' : '' ?>">
         <button type="button" class="nav-item nav-toggle" aria-expanded="<?= $attOpen ? 'true' : 'false' ?>">
             <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
-            Attendance
+            HR & Payroll
             <?php if ($isOwner && $pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
             <span class="nav-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
         </button>
@@ -316,13 +442,19 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
             <div class="nav-sub-inner">
                 <a href="admin-attendance.php" class="nav-item <?= $currentPage === 'admin-attendance.php' ? 'active' : '' ?>">
                     <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><polyline points="9 14 11 16 15 12"/></svg></span>
-                    Overview
+                    Attendance
                 </a>
                 <a href="admin-leave-overtime.php" class="nav-item <?= $currentPage === 'admin-leave-overtime.php' ? 'active' : '' ?>">
                     <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
                     Leave & Overtime
                     <?php if ($isOwner && $pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
                 </a>
+                <?php if ($isOwner): ?>
+                <a href="admin-payroll.php" class="nav-item <?= $currentPage === 'admin-payroll.php' ? 'active' : '' ?>">
+                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+                    Payroll & Employees
+                </a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -335,12 +467,7 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
     </a>
     <?php endif; ?>
 
-    <?php if ($isOwner): ?>
-    <a href="admin-payroll.php" class="nav-item <?= $currentPage === 'admin-payroll.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
-        Payroll & Employees
-    </a>
-    <?php endif; ?>
+    <?php include __DIR__ . '/features-menu.php'; ?>
 
     <div class="sb-nav-label">Site</div>
     <a href="../order-type.php" class="nav-item" target="_blank">
@@ -358,6 +485,7 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 
 <div id="mainContent">
     <div class="topbar">
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span><span></span><span></span></button>
         <div>
             <div class="topbar-sub">Admin Overview</div>
             <div class="topbar-title">Dashboard</div>
@@ -386,11 +514,11 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
             <div class="profile-info">
                 <div class="profile-name">
                     <?= htmlspecialchars($adminName) ?>
-                    <span class="role-pill <?= $adminRole ?>"><?= $roleLabels[$adminRole] ?? $adminRole ?></span>
+                    <span class="role-pill <?= htmlspecialchars($adminRole) ?>"><?= htmlspecialchars($roleLabels[$adminRole] ?? $adminRole) ?></span>
                 </div>
                 <div class="profile-meta">
                     <?php if (!empty($myEmployee['position'])): ?><span><strong><?= htmlspecialchars($myEmployee['position']) ?></strong></span><?php endif; ?>
-                    <?php if (!empty($myEmployee['branch'])): ?><span><?= ucfirst($myEmployee['branch']) ?> Branch</span><?php endif; ?>
+                    <?php if (!empty($myEmployee['branch'])): ?><span><?= htmlspecialchars(ucfirst($myEmployee['branch'])) ?> Branch</span><?php endif; ?>
                     <span>Logged in as <strong><?= htmlspecialchars($adminName) ?></strong></span>
                 </div>
                 <div class="profile-shift-status">
@@ -428,11 +556,11 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
                 <div class="stat-value"><?= number_format($totalCustomers) ?></div>
                 <div class="stat-sub">Unique buyers</div>
             </div>
-            <a href="admin-analytics.php" class="stat-card link">
+            <a href="admin-lowstock-alerts.php" class="stat-card link">
                 <div class="stat-icon red-bg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
                 <div class="stat-label">Low Stock Alerts</div>
                 <div class="stat-value" style="color:<?= $lowStockCount > 0 ? '#e05a5a' : 'var(--cream)' ?>"><?= $lowStockCount ?></div>
-                <div class="stat-sub">View full Analytics →</div>
+                <div class="stat-sub">View Low Stock Alerts →</div>
             </a>
         </div>
 
@@ -451,11 +579,11 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
                         <tr class="empty-row"><td colspan="5">No orders yet.</td></tr>
                     <?php else: foreach ($recentOrders as $o): ?>
                         <tr>
-                            <td style="color:var(--muted)">#<?= $o['id'] ?></td>
-                            <td style="font-weight:500"><?= htmlspecialchars($o['customer'] ?? 'Guest') ?></td>
-                            <td><span class="branch-pill <?= $o['branch'] ?? 'laguna' ?>"><?= ucfirst($o['branch'] ?? 'laguna') ?></span></td>
-                            <td style="color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:15px">₱<?= number_format($o['total'], 2) ?></td>
-                            <td><span class="order-status <?= htmlspecialchars($o['status']) ?>"><?= ucfirst($o['status']) ?></span></td>
+                            <td data-label="Order #" style="color:var(--muted)">#<?= $o['id'] ?></td>
+                            <td data-label="Customer" style="font-weight:500"><?= htmlspecialchars($o['customer'] ?? 'Guest') ?></td>
+                            <td data-label="Branch"><span class="branch-pill <?= htmlspecialchars($o['branch'] ?? 'laguna') ?>"><?= htmlspecialchars(ucfirst($o['branch'] ?? 'laguna')) ?></span></td>
+                            <td data-label="Total" style="color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:15px">₱<?= number_format($o['computed_total'] > 0 ? $o['computed_total'] : $o['total'], 2) ?></td>
+                            <td data-label="Status"><span class="order-status <?= htmlspecialchars($o['status']) ?>"><?= htmlspecialchars(ucfirst($o['status'])) ?></span></td>
                         </tr>
                     <?php endforeach; endif; ?>
                     </tbody>
@@ -527,5 +655,21 @@ function removePhoto() {
         .catch(() => showToast('Network error.', true));
 }
 </script>
+
+<script>
+/* Mobile / tablet drawer */
+(function(){
+  var b=document.body,btn=document.getElementById('menuBtn'),ov=document.getElementById('sbOverlay'),cl=document.getElementById('sbClose');
+  if(!btn)return;
+  function setOpen(o){b.classList.toggle('sb-open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Open menu')}
+  btn.addEventListener('click',function(){setOpen(!b.classList.contains('sb-open'))});
+  if(ov)ov.addEventListener('click',function(){setOpen(false)});
+  if(cl)cl.addEventListener('click',function(){setOpen(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false)});
+  document.querySelectorAll('#sidebar a.nav-item').forEach(function(a){a.addEventListener('click',function(){setOpen(false)})});
+  window.addEventListener('resize',function(){if(window.innerWidth>1024)setOpen(false)});
+})();
+</script>
+<?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
 </html>

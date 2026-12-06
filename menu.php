@@ -1,4 +1,6 @@
 <?php
+
+
 /**
  * menu.php (v4 — premium redesign) — serve menu.
  * "+ Add" opens the customization modal first (size, hot/iced, sugar, add-ons, note, qty,
@@ -59,7 +61,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 /* ══ SIDEBAR ══ */
 #sidebarOverlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:199;pointer-events:none;transition:background .4s}
 #sidebarOverlay.active{background:rgba(0,0,0,.6);pointer-events:all}
-#sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:linear-gradient(180deg,#131310,#0e0e0b);border-right:1px solid var(--border);z-index:200;display:flex;flex-direction:column;transform:translateX(calc(-1 * var(--sidebar-w)));transition:transform .42s cubic-bezier(.4,0,.2,1)}
+#sidebar{position:fixed;top:0;left:0;width:min(var(--sidebar-w),86vw);height:100vh;height:100dvh;background:linear-gradient(180deg,#131310,#0e0e0b);border-right:1px solid var(--border);z-index:200;display:flex;flex-direction:column;transform:translateX(-105%);transition:transform .42s cubic-bezier(.4,0,.2,1)}
 #sidebar.open{transform:translateX(0);box-shadow:6px 0 40px rgba(0,0,0,.7)}
 .sb-header{padding:28px 24px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:relative}
 .sb-header::after{content:'';position:absolute;left:24px;right:24px;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
@@ -101,12 +103,11 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
 .brand-icon{width:36px;height:36px;border:1px solid var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center}
 .brand-name{font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:600;color:var(--cream);letter-spacing:.06em}
-.brand-name span{color:var(--gold);font-style:italic;font-weight:500}
 .header-right{display:flex;align-items:center;gap:10px}
 .header-home-link,.header-cart-pill{display:flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid var(--border);border-radius:100px;color:var(--muted);font-size:12.5px;font-weight:500;letter-spacing:.06em;text-decoration:none;transition:all .2s}
 .header-home-link:hover,.header-cart-pill:hover{color:var(--gold);border-color:var(--gold-dim)}
 .header-cart-count{background:var(--gold);color:#1a1400;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
-@media(max-width:640px){.header-home-link{display:none}.top-strip i,.top-strip .ts-extra{display:none}}
+@media(max-width:640px){.header-home-link{display:none}}
 
 /* ══ BRANCH BAR ══ */
 .branch-bar{position:relative;z-index:1;display:flex;justify-content:center;gap:10px;padding:30px 32px 0}
@@ -143,7 +144,7 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px
 .section-head .sh-count{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim);white-space:nowrap}
 
 /* ══ GRID + CARDS ══ */
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(296px,1fr));gap:28px;transition:opacity .25s}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(296px,100%),1fr));gap:28px;transition:opacity .25s}
 .menu-grid.fading{opacity:0}
 .menu-card{position:relative;background:linear-gradient(180deg,#1c1c17 0%,#16160f 100%);border:1px solid var(--border);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;opacity:0;transform:translateY(18px);transition:opacity .4s,transform .4s cubic-bezier(.2,.8,.3,1),border-color .3s,box-shadow .3s}
 .menu-card::before{content:'';position:absolute;inset:8px;border:1px solid rgba(201,168,76,0);border-radius:3px;pointer-events:none;z-index:3;transition:border-color .45s}
@@ -209,7 +210,65 @@ footer::before{content:'';position:absolute;top:-1px;left:50%;transform:translat
 footer p{font-size:12px;color:var(--muted);line-height:1.9}footer p span{color:var(--gold-dim)}
 footer a{color:var(--gold);text-decoration:none}footer a:hover{color:var(--cream);text-decoration:underline}
 
-@media(max-width:640px){.header-inner{padding:0 16px}.brand-name{font-size:19px}.hero{padding:48px 20px 36px}.menu-section{padding:0 16px 40px}.menu-grid{grid-template-columns:1fr;gap:20px}.pagination-wrap{padding:20px 16px 60px}.branch-bar{padding:22px 16px 0}.filter-bar{padding:0 16px 32px}.section-head h2{font-size:22px}.top-strip{letter-spacing:.16em;font-size:10px}}
+@media(max-width:640px){.header-inner{padding:0 16px}.hero{padding:48px 20px 36px}.menu-section{padding:0 16px 40px}.menu-grid{grid-template-columns:1fr;gap:20px}.pagination-wrap{padding:20px 16px 60px}.branch-bar{padding:22px 16px 0}.filter-bar{padding:0 16px 32px}.section-head h2{font-size:22px}}
+
+/* ══ RESPONSIVE HEADER / BRAND / CART / TOP STRIP (v5) ══ */
+html,body{max-width:100%}html{overflow-x:clip}body{overflow-x:clip}
+.header-inner{gap:12px}
+.header-left{min-width:0;flex:1 1 auto}
+.header-right{flex:0 0 auto}
+.brand{min-width:0;flex:0 1 auto}
+.brand-icon{flex:0 0 auto;width:38px;height:38px;border:none;background:linear-gradient(155deg,#e6c777,#8a6f2e);box-shadow:0 4px 14px -4px rgba(201,168,76,.6),inset 0 0 0 3px var(--bg),inset 0 0 0 4px rgba(201,168,76,.55);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.brand:hover .brand-icon{transform:rotate(-14deg)}
+.brand-name{display:flex;align-items:baseline;gap:.3em;white-space:nowrap;line-height:1;font-size:23px;letter-spacing:.07em;min-width:0}
+.brand-name .bn-cafe{color:var(--gold);font-style:italic;font-weight:500;letter-spacing:.02em;font-size:1.08em}
+#sidebarToggle{flex:0 0 auto}
+.sb-brand-icon{background:linear-gradient(155deg,#e6c777,#8a6f2e);border:none}
+/* cart pill */
+.header-cart-pill{position:relative;gap:9px;padding:0 8px 0 16px;height:42px;border-color:var(--gold-dim);background:rgba(201,168,76,.07);color:var(--gold);-webkit-tap-highlight-color:transparent}
+.header-cart-pill .cart-label{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.header-cart-pill:hover{background:rgba(201,168,76,.16);border-color:var(--gold);color:var(--cream)}
+.header-cart-pill .header-cart-count{min-width:26px;height:26px;border-radius:13px;font-size:11.5px;padding:0 6px;transition:transform .25s}
+.header-cart-pill.bump .header-cart-count{transform:scale(1.35)}
+/* top strip */
+.top-strip{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:8px 14px}
+.top-strip>*{flex:0 0 auto}
+.top-strip i{margin:0 12px}
+@media(max-width:900px){
+  .header-inner{padding:0 20px}
+}
+@media(max-width:640px){
+  .header-inner{padding:0 14px;height:64px}
+  .header-left{gap:12px}
+  .brand{gap:10px}
+  .brand-name{font-size:19px}
+  .header-cart-pill{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+  .header-cart-pill .cart-label{display:none}
+  .header-cart-pill .header-cart-count{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;font-size:10.5px;padding:0 5px;border:2px solid var(--bg)}
+  .top-strip .ts-extra{display:none}
+  .top-strip{letter-spacing:.16em;font-size:9.5px}
+  .top-strip i{margin:0 10px}
+  .filter-bar{gap:6px}.filter-btn{padding:7px 14px;font-size:11px}
+  #toast{left:16px;right:16px;bottom:18px;max-width:none}
+  .hero h1{font-size:clamp(38px,12vw,52px)}
+  .mode-note-inner{flex-direction:column;align-items:flex-start;text-align:left}
+  .card-body{padding:18px 18px 20px}
+}
+@media(max-width:420px){
+  .header-inner{padding:0 12px;height:60px;gap:8px}
+  .header-left{gap:10px}
+  #sidebarToggle{width:38px;height:38px}
+  .brand-icon{width:32px;height:32px}.brand-icon svg{width:15px;height:15px}
+  .brand-name{font-size:16.5px;letter-spacing:.05em}
+  .header-cart-pill{width:40px;height:40px}
+  .top-strip{letter-spacing:.12em;font-size:9px}
+  .top-strip i{margin:0 8px}
+}
+@media(max-width:350px){
+  .brand-name{font-size:14.5px}
+  .brand-icon{width:28px;height:28px}
+  .top-strip .ts-mid,.top-strip i:first-of-type{display:none}
+}
 </style>
 </head>
 <body>
@@ -218,8 +277,8 @@ footer a{color:var(--gold);text-decoration:none}footer a:hover{color:var(--cream
 <aside id="sidebar" role="navigation" aria-label="Main navigation">
     <div class="sb-header">
         <div class="sb-brand">
-            <div class="sb-brand-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></div>
-            <div class="sb-brand-name">AyosCoffeeNegosyo<span>Est. 2026</span></div>
+            <div class="sb-brand-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+            <div class="sb-brand-name">SIPPERÉ Café<span>Est. 2026</span></div>
         </div>
         <button class="sb-close" id="sidebarClose" aria-label="Close sidebar">✕</button>
     </div>
@@ -253,22 +312,22 @@ footer a{color:var(--gold);text-decoration:none}footer a:hover{color:var(--cream
     </div>
 </aside>
 
-<div class="top-strip"><b><?= ucfirst($branch) ?> Branch</b><i></i>Freshly prepared to order<i class="ts-extra"></i><span class="ts-extra">Est. 2026</span></div>
+<div class="top-strip"><b><?= ucfirst($branch) ?> Branch</b><i></i><span class="ts-mid">Freshly prepared to order</span><i class="ts-extra"></i><span class="ts-extra">Est. 2026</span></div>
 
 <header>
     <div class="header-inner">
         <div class="header-left">
             <button id="sidebarToggle" aria-label="Open sidebar" aria-expanded="false"><div class="hb"><span></span><span></span><span></span></div></button>
             <a href="index.php" class="brand">
-                <div class="brand-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></div>
-                <span class="brand-name">SIPPERÉ <span>Café</span></span>
+                <div class="brand-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+                <span class="brand-name"><span class="bn-main">SIPPERÉ</span><span class="bn-cafe">Café</span></span>
             </a>
         </div>
         <div class="header-right">
             <a href="order-type.php" class="header-home-link">Order Type</a>
             <a href="cart.php" class="header-cart-pill" aria-label="View cart">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                <span class="header-cart-count" id="cartCount">0</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                <span class="cart-label">Cart</span><span class="header-cart-count" id="cartCount">0</span>
             </a>
         </div>
     </div>
@@ -395,7 +454,7 @@ document.querySelectorAll('.filter-btn').forEach(function(btn){btn.addEventListe
 })});
 
 // Cart badge
-function setCartCount(c){document.getElementById('cartCount').textContent=c;var sb=document.getElementById('sidebarCartCount');if(sb)sb.textContent=c}
+function setCartCount(c){var cc=document.getElementById('cartCount');if(cc.textContent!=String(c)){var p=cc.closest('.header-cart-pill');if(p){p.classList.add('bump');setTimeout(function(){p.classList.remove('bump')},300)}}cc.textContent=c;var sb=document.getElementById('sidebarCartCount');if(sb)sb.textContent=c}
 function updateCartBadge(){fetch('cart_handler.php?count=1',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){setCartCount(d.count||0)}).catch(function(){})}
 updateCartBadge();
 

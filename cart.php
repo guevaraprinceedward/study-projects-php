@@ -42,6 +42,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
     $picked = (string)($_POST['service_type'] ?? '');
     if (isset($types[$picked])) $_SESSION['svc_type'] = $picked;
 
+    // i-save ang na-type na delivery details para hindi mabura pag nag-reload
+    $draft = [];
+    foreach (['delivery_address', 'delivery_phone', 'delivery_date', 'delivery_time'] as $f) {
+        if (isset($_POST[$f])) $draft[$f] = trim((string)$_POST[$f]);
+    }
+    $_SESSION['svc_draft'] = $draft;
+    // alisin ang lumang order details; ise-set ulit kapag pumasa sa validation
+    unset($_SESSION['order_svc']);
+
     if (empty($_POST['go'])) { header("Location: cart.php"); exit(); }
 
     // proceed to checkout: validate the service type (+ delivery details)
@@ -69,12 +78,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
 [$cartRows, $total] = custBuildCart($conn, $_SESSION['cart']);
 $itemCount = custCartCount($_SESSION['cart']);
 
+$draft    = $_SESSION['svc_draft'] ?? [];
 $selSvc   = (string)($_POST['service_type'] ?? ($_SESSION['order_svc']['type'] ?? ($_SESSION['svc_type'] ?? '')));
 if (!isset($types[$selSvc])) $selSvc = '';
-$addr     = (string)($_POST['delivery_address'] ?? ($_SESSION['order_svc']['address'] ?? ''));
-$phone    = (string)($_POST['delivery_phone']   ?? ($_SESSION['order_svc']['phone'] ?? ''));
-$dDate    = (string)($_POST['delivery_date'] ?? (isset($_SESSION['order_svc']['scheduled_for']) ? substr((string)$_SESSION['order_svc']['scheduled_for'], 0, 10) : ''));
-$dTime    = (string)($_POST['delivery_time'] ?? (isset($_SESSION['order_svc']['scheduled_for']) ? substr((string)$_SESSION['order_svc']['scheduled_for'], 11, 5) : ''));
+$addr     = (string)($_POST['delivery_address'] ?? ($draft['delivery_address'] ?? ($_SESSION['order_svc']['address'] ?? '')));
+$phone    = (string)($_POST['delivery_phone']   ?? ($draft['delivery_phone']   ?? ($_SESSION['order_svc']['phone'] ?? '')));
+$dDate    = (string)($_POST['delivery_date'] ?? $draft['delivery_date'] ?? (isset($_SESSION['order_svc']['scheduled_for']) ? substr((string)$_SESSION['order_svc']['scheduled_for'], 0, 10) : ''));
+$dTime    = (string)($_POST['delivery_time'] ?? $draft['delivery_time'] ?? (isset($_SESSION['order_svc']['scheduled_for']) ? substr((string)$_SESSION['order_svc']['scheduled_for'], 11, 5) : ''));
 $minDate  = date('Y-m-d');
 $maxDate  = date('Y-m-d', strtotime('+' . DLV_MAX_DAYS_AHEAD . ' days'));
 $feeAmt   = (float)DELIVERY_FEE;
@@ -254,7 +264,7 @@ footer p{font-size:12px;color:var(--muted)}footer p span{color:var(--gold-dim)}
         <div class="summary-title">Order Summary</div>
 
         <p class="sec-label">Dine-in, Take-out, Pick-up or Delivery</p>
-        <?php svcWidget($selSvc, $addr, $phone, true); ?>
+        <?php svcWidget($selSvc, $addr, $phone, '', '', true, false); ?>
         <div class="dlv-when" id="dlvWhen" hidden>
             <div class="dlv-row">
                 <div><label for="dDate">Delivery date</label><input type="date" id="dDate" name="delivery_date" min="<?= $minDate ?>" max="<?= $maxDate ?>" value="<?= htmlspecialchars($dDate) ?>"></div>
@@ -356,6 +366,7 @@ function onSvc(){
     var s=curSvc(), d=s==='delivery';
     $('dlvWhen').hidden=!d;
     $('dDate').required=d; $('dTime').required=d;
+    $('svcFeeRow').style.display=d?'':'none';
     document.querySelectorAll('.svc-chip').forEach(function(c){c.textContent=TYPES[s]||''});
     recalcAll();
 }

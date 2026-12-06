@@ -1,7 +1,128 @@
 <?php
+/**
+ * admin-inventory.php — LIVE inventory dashboard.
+ *
+ *  • Live: nagre-refresh kada 5 segundo (nagfa-flash ang row kapag nagbago ang stock).
+ *  • Dashboard: KPIs, 14-day in/out chart, stock health, "Needs reorder" at "Fastest moving" (view lang).
+ *  • Current Stock table (7 products per page) — dito pa rin ang Record Movement at reorder level.
+ *  • LIPAT NA SA REPORTS:
+ *      - Movement History  -> admin-stock-movements.php
+ *      - Low stock / restock -> admin-lowstock-alerts.php
+ *  • Ang pagre-record ng movement ay gumagamit pa rin ng inventory_handler.php (action=record_movement).
+ */
 include 'admin-config.php';
 requireAdmin();
+require_once __DIR__ . '/admin-layout.php';
 
+const INV_TYPES = [
+    'stock_in'   => 'Stock In',
+    'stock_out'  => 'Stock Out',
+    'damaged'    => 'Damaged',
+    'restock'    => 'Restocked',
+    'adjustment' => 'Adjustment',
+];
+
+/* ───────────────────────── helpers ───────────────────────── */
+function invQ(mysqli $conn, string $sql): array {
+    try { $r = $conn->query($sql); return ($r instanceof mysqli_result) ? $r->fetch_all(MYSQLI_ASSOC) : []; }
+    catch (Throwable $e) { return []; }
+}
+
+/** Pinakabagong movements (para sa live toast kapag may nag-record na iba) */
+function invRecent(mysqli $conn, int $limit): array {
+    $limit = max(1, min(20, $limit));
+    $rows = invQ($conn, "SELECT m.id, m.type, m.previous_stock, m.new_stock, a.username AS admin_username, p.name AS product_name
+                         FROM inventory_movements m
+                         LEFT JOIN products p ON p.id = m.product_id
+                         LEFT JOIN admins a   ON a.id = m.admin_id
+                         ORDER BY m.id DESC LIMIT $limit");
+    return array_map(fn($r) => [
+        'id' => (int)$r['id'], 'type' => (string)$r['type'], 'prev' => (int)$r['previous_stock'], 'new' => (int)$r['new_stock'],
+        'by' => (string)($r['admin_username'] ?? ''), 'product' => (string)($r['product_name'] ?? ''),
+    ], $rows);
+}
+
+/** Lahat ng kailangan ng live screen — ito rin ang ibinabalik ng ?ajax=1 */
+function invState(mysqli $conn): array {
+    $prod = invQ($conn, "SELECT id, name, branch, category, stock, reorder_level FROM products ORDER BY name ASC");
+
+    $price = [];   // optional: gagamitin lang kung may numeric `price` column ang products
+    foreach (invQ($conn, "SELECT id, price FROM products") as $r) if (isset($r['price']) && is_numeric($r['price'])) $price[(int)$r['id']] = (float)$r['price'];
+
+    $vel = [];     // average units sold per day, last 14 days (cancelled orders excluded)
+    foreach (invQ($conn, "SELECT oi.product_id AS pid, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                          WHERE o.status <> 'cancelled' AND o.created_at >= (NOW() - INTERVAL 14 DAY) GROUP BY oi.product_id") as $r)
+        $vel[(int)$r['pid']] = (float)$r['q'] / 14;
+
+    $last = [];
+    foreach (invQ($conn, "SELECT product_id, UNIX_TIMESTAMP(MAX(created_at)) AS ts FROM inventory_movements GROUP BY product_id") as $r)
+        $last[(int)$r['product_id']] = (int)$r['ts'];
+
+    $products = []; $units = 0; $low = 0; $out = 0; $value = 0.0; $hasValue = false; $cats = [];
+    foreach ($prod as $p) {
+        $id = (int)$p['id']; $stock = (int)$p['stock']; $re = (int)$p['reorder_level']; $v = $vel[$id] ?? 0.0;
+        $units += max(0, $stock);
+        if ($stock <= 0) $out++; elseif ($stock <= $re) $low++;
+        if (isset($price[$id])) { $hasValue = true; $value += max(0, $stock) * $price[$id]; }
+        $cat = trim((string)($p['category'] ?? '')); if ($cat !== '') $cats[$cat] = 1;
+        $products[] = [
+            'id' => $id, 'name' => (string)$p['name'], 'branch' => strtolower((string)($p['branch'] ?: 'laguna')),
+            'category' => $cat, 'stock' => $stock, 'reorder' => $re,
+            'vel' => round($v, 2), 'days' => $stock <= 0 ? 0 : ($v > 0 ? round($stock / $v, 1) : null),
+            'last_ts' => $last[$id] ?? 0,
+        ];
+    }
+
+    $today   = (int)(invQ($conn, "SELECT COUNT(*) c FROM inventory_movements WHERE DATE(created_at) = CURDATE()")[0]['c'] ?? 0);
+    $damaged = (int)(invQ($conn, "SELECT COALESCE(SUM(ABS(quantity)),0) c FROM inventory_movements WHERE type='damaged' AND created_at >= (NOW() - INTERVAL 7 DAY)")[0]['c'] ?? 0);
+
+    // 14-day stock in / out (gamit ang totoong pagbabago ng stock)
+    $byDay = [];
+    foreach (invQ($conn, "SELECT DATE(created_at) AS d, SUM(GREATEST(new_stock - previous_stock, 0)) AS i, SUM(GREATEST(previous_stock - new_stock, 0)) AS o
+                          FROM inventory_movements WHERE created_at >= (CURDATE() - INTERVAL 13 DAY) GROUP BY DATE(created_at)") as $r)
+        $byDay[$r['d']] = [(int)$r['i'], (int)$r['o']];
+    $days = [];
+    for ($k = 13; $k >= 0; $k--) {
+        $t = strtotime("-$k day"); $key = date('Y-m-d', $t);
+        $days[] = ['d' => date('j', $t), 'label' => date('M j', $t), 'in' => $byDay[$key][0] ?? 0, 'out' => $byDay[$key][1] ?? 0];
+    }
+
+    $recent = invRecent($conn, 5);
+    return [
+        'now' => time(),
+        'kpi' => ['products' => count($products), 'categories' => count($cats), 'units' => $units, 'low' => $low, 'out' => $out,
+                  'today' => $today, 'damaged' => $damaged, 'value' => $hasValue ? round($value, 2) : null],
+        'products' => $products, 'days' => $days, 'recent' => $recent, 'maxId' => $recent[0]['id'] ?? 0,
+    ];
+}
+
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+
+/* ───────────────────────── requests ───────────────────────── */
+// Save a new reorder level (inline edit sa stock table)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_reorder') {
+    session_write_close();
+    header('Content-Type: application/json; charset=utf-8');
+    $pid = (int)($_POST['product_id'] ?? 0);
+    $lvl = max(0, min(100000, (int)($_POST['reorder_level'] ?? 0)));
+    try {
+        $st = $conn->prepare("UPDATE products SET reorder_level = ? WHERE id = ?");
+        $st->bind_param('ii', $lvl, $pid); $st->execute();
+        echo json_encode(['success' => true, 'message' => 'Reorder level updated.', 'reorder_level' => $lvl]);
+    } catch (Throwable $e) { echo json_encode(['success' => false, 'message' => 'Could not update the reorder level.']); }
+    exit();
+}
+
+// Live polling
+if (isset($_GET['ajax'])) {
+    session_write_close();                       // huwag harangan ang ibang page habang nagpo-poll
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(invState($conn), $jsonFlags);
+    exit();
+}
+
+/* ───────────────────────── full page ───────────────────────── */
 $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INT NOT NULL DEFAULT 100");
 $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level INT NOT NULL DEFAULT 10");
 $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
@@ -18,608 +139,497 @@ $conn->query("
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
 ");
+$state = invState($conn);
 
-$typeLabels = [
-    'stock_in'   => 'Stock In',
-    'stock_out'  => 'Stock Out',
-    'damaged'    => 'Damaged',
-    'restock'    => 'Restocked',
-    'adjustment' => 'Adjustment',
-];
-
-$currentPage = basename($_SERVER['PHP_SELF']);
-$isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
-$ordOpen  = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
-$invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
-
-// Pending count para sa badge (Owner lang). Naka-try/catch kasi baka wala pa ang tables.
-$pendingCount = 0;
-if ($isOwner) {
-    try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
-
-// Pending delivery orders (badge para sa Orders & Sales)
-$dlvPendingCount = 0;
-try {
-    $dlvPendingCount = (int)$conn->query("SELECT COUNT(*) c FROM orders WHERE service_type='delivery' AND status='pending'")->fetch_assoc()['c'];
-} catch (Throwable $e) { $dlvPendingCount = 0; }
-
-// Bilang ng sweldong Paid na hindi pa na-confirm (para sa badge, hindi para sa Owner)
-$toConfirm = 0;
-if (!$isOwner) {
-    try {
-        $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
-        $myEmpAdminId = (int)($_SESSION['admin']['id'] ?? 0);
-        $toConfirm = (int)$conn->query("
-            SELECT COUNT(*) c FROM payroll p
-            JOIN employees e ON e.id = p.employee_id
-            WHERE e.admin_id = $myEmpAdminId AND p.status = 'paid' AND p.received_at IS NULL
-        ")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $toConfirm = 0; }
-}
-
-// ── PRODUCTS (current stock) ────────────────────────────────────────────
-$products = $conn->query("SELECT id, name, branch, category, stock, reorder_level FROM products ORDER BY branch ASC, name ASC")->fetch_all(MYSQLI_ASSOC);
-
-$totalProducts  = count($products);
-$totalUnits     = array_sum(array_column($products, 'stock'));
-$lowStockCount  = count(array_filter($products, fn($p) => (int)$p['stock'] > 0 && (int)$p['stock'] <= (int)$p['reorder_level']));
-$outOfStockCount= count(array_filter($products, fn($p) => (int)$p['stock'] <= 0));
-
-$today = date('Y-m-d');
-$movementsToday = $conn->query("SELECT COUNT(*) AS c FROM inventory_movements WHERE DATE(created_at) = '$today'")->fetch_assoc()['c'] ?? 0;
-
-// ── HISTORY FILTERS ──────────────────────────────────────────────────────
-$fProduct = (int)($_GET['product_id'] ?? 0);
-$fType    = $_GET['type'] ?? '';
-$fFrom    = $_GET['date_from'] ?? '';
-$fTo      = $_GET['date_to'] ?? '';
-
-$where = ["1=1"];
-if ($fProduct > 0) $where[] = "m.product_id = $fProduct";
-if ($fType && isset($typeLabels[$fType])) $where[] = "m.type = '" . $conn->real_escape_string($fType) . "'";
-if ($fFrom) $where[] = "DATE(m.created_at) >= '" . $conn->real_escape_string($fFrom) . "'";
-if ($fTo)   $where[] = "DATE(m.created_at) <= '" . $conn->real_escape_string($fTo) . "'";
-$whereSql = implode(' AND ', $where);
-
-$history = $conn->query("
-    SELECT m.*, p.name AS product_name, p.branch AS product_branch, a.username AS admin_username
-    FROM inventory_movements m
-    LEFT JOIN products p ON p.id = m.product_id
-    LEFT JOIN admins a ON a.id = m.admin_id
-    WHERE $whereSql
-    ORDER BY m.created_at DESC
-    LIMIT 200
-")->fetch_all(MYSQLI_ASSOC);
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inventory Management — SIPPERÉ Café</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+$topRight = '<div class="topbar-period"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Live</span><span id="liveTime" class="hide-sm"></span></div>';
+$css = <<<'CSS'
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--gold-pale:rgba(201,168,76,0.08);--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;--amber-pale:rgba(212,130,10,0.1);--blue:#60a5fa;--blue-pale:rgba(59,130,246,0.1);--sidebar-w:240px}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);pointer-events:none;z-index:0}
-
-#sidebar{position:fixed;top:0;left:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;overflow:hidden}
-.sb-brand{display:flex;align-items:center;gap:12px;padding:20px 16px 18px;border-bottom:1px solid var(--border);min-height:72px}
-.sb-icon{width:36px;height:36px;border:1px solid rgba(192,57,43,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-title{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--cream)}
-.sb-title span{color:#e05a5a}
-.sb-sub{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
-.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.sb-nav-label{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:400;transition:background 0.18s,color 0.18s;white-space:nowrap}
-.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
-.nav-item.active{background:rgba(192,57,43,0.1);color:#e05a5a}
-.nav-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
-
-/* ── Dropdown groups ── */
-.nav-toggle{width:100%;background:none;border:none;font-family:'Jost',sans-serif;cursor:pointer;text-align:left}
-.nav-chevron{margin-left:auto;display:flex;transition:transform 0.3s ease}
-.nav-group.open > .nav-toggle .nav-chevron{transform:rotate(180deg)}
-.nav-group.open > .nav-toggle{color:var(--text)}
-.nav-group.has-active > .nav-toggle{color:#e05a5a}
-
-.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows 0.35s ease}
-.nav-group.open > .nav-sub{grid-template-rows:1fr}
-.nav-sub-inner{
-    overflow:hidden;min-height:0;
-    display:flex;flex-direction:column;gap:2px;
-    margin-left:22px;border-left:1px solid var(--border);
-    visibility:hidden;opacity:0;
-    transition:opacity 0.3s ease, visibility 0.35s;
-}
-.nav-group.open > .nav-sub > .nav-sub-inner{visibility:visible;opacity:1}
-.nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-.nav-sub .nav-icon{width:18px;height:18px}
-.nav-sub .nav-icon svg{width:15px;height:15px}
-.nav-group.open > .nav-toggle .nav-badge{display:none}
-
-.sb-footer{padding:10px;border-top:1px solid var(--border)}
-.nav-item.logout{color:#e05a5a}
-.nav-item.logout:hover{background:rgba(224,90,90,0.08)}
-
-#mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:100;background:rgba(11,11,9,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.topbar-sub{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#e05a5a}
-.topbar-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream)}
-.topbar-user{font-size:12.5px;color:var(--muted)}
-.topbar-user span{color:var(--gold);font-weight:500}
-
-.page-body{padding:28px 32px 60px;display:flex;flex-direction:column;gap:24px;max-width:1400px}
-
-.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
-.stat-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:18px 20px;position:relative;overflow:hidden}
-.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
-.stat-label{font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)}
-.stat-value{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--cream);margin-top:4px}
-.stat-value.red{color:#e05a5a}
-.stat-value.amber{color:var(--amber)}
-.stat-value.gold{color:var(--gold)}
-
-.section-hd{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.section-hd-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
-.section-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--cream)}
-
-.table-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-table{width:100%;border-collapse:collapse}
-thead th{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:500;white-space:nowrap}
-tbody td{padding:11px 16px;font-size:13px;border-bottom:1px solid rgba(44,44,36,0.5);vertical-align:middle}
-tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:rgba(255,255,255,0.02)}
-.empty-row td{text-align:center;color:var(--muted);padding:32px 16px;font-size:13px}
-
-.branch-pill{display:inline-flex;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase}
-.branch-pill.laguna{background:rgba(74,122,58,0.1);color:var(--green-lt)}
-.branch-pill.manila{background:rgba(201,168,76,0.08);color:var(--gold)}
-.stock-bar-wrap{display:flex;align-items:center;gap:8px}
-.stock-bar-bg{flex:1;height:4px;background:var(--border);border-radius:2px;min-width:50px}
-.stock-bar-fill{height:100%;border-radius:2px}
-.stock-bar-fill.ok{background:var(--green-lt)}
-.stock-bar-fill.warn{background:var(--amber)}
-.stock-bar-fill.danger{background:var(--red)}
-.record-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:3px;border:1px solid var(--gold-dim);background:rgba(201,168,76,0.08);color:var(--gold);font-family:'Jost',sans-serif;font-size:11.5px;font-weight:500;letter-spacing:0.05em;cursor:pointer;transition:all 0.18s}
-.record-btn:hover{background:rgba(201,168,76,0.18)}
-
-.move-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase}
-.move-badge.stock_in{background:var(--blue-pale);color:var(--blue)}
-.move-badge.restock{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.move-badge.stock_out{background:var(--amber-pale);color:var(--amber)}
-.move-badge.damaged{background:var(--red-pale);color:#e05a5a}
-.move-badge.adjustment{background:rgba(201,168,76,0.1);color:var(--gold)}
-.delta-val{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:700}
-.delta-val.pos{color:var(--green-lt)}
-.delta-val.neg{color:#e05a5a}
-
-.filter-bar{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.filter-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)}
-.filter-input{background:var(--surface);border:1px solid var(--border);border-radius:3px;color:var(--cream);font-family:'Jost',sans-serif;font-size:13px;padding:8px 12px;outline:none}
-.filter-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--green);border:none;border-radius:3px;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#fff;cursor:pointer;text-decoration:none}
-.filter-clear{font-size:11.5px;color:var(--muted);text-decoration:underline}
-
-/* MODAL */
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--text)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.legend .in i{background:var(--green-lt)}.legend .out i{background:var(--amber)}
+.dchart{display:flex;gap:6px;height:150px;align-items:stretch}
+.dcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.dcol .pair{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--border)}
+.dcol .pair b{width:38%;max-width:14px;border-radius:2px 2px 0 0;transition:height .5s ease}
+.b-in{background:var(--green-lt)}.b-out{background:var(--amber)}
+.dcol .dl{font-size:10px;color:var(--muted);text-align:center;margin-top:6px}
+.dcol.today .dl{color:var(--gold);font-weight:600}
+.health{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
+.donut{position:relative;width:140px;height:140px;flex-shrink:0}
+.donut svg{width:100%;height:100%;display:block}
+.donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-c b{font-family:'Cormorant Garamond',serif;font-size:30px;color:var(--cream);line-height:1}
+.donut-c span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.hl{display:flex;flex-direction:column;gap:10px;font-size:13px;min-width:130px}
+.hl div{display:flex;align-items:center;gap:9px;cursor:pointer}
+.hl i{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.hl b{margin-left:auto;color:var(--cream);font-weight:500;padding-left:14px}
+.arow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border)}
+.arow:last-child{border:none}
+.adot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.adot.out{background:var(--red);box-shadow:0 0 0 4px rgba(192,57,43,.18)}.adot.low{background:var(--amber);box-shadow:0 0 0 4px rgba(212,130,10,.15)}
+.ainfo{flex:1;min-width:0}
+.aname{font-size:13.5px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.asub b{color:var(--text);font-weight:500}
+.more-link{display:block;text-align:center;font-size:12px;color:var(--gold);padding-top:10px;text-decoration:none}
+.more-link:hover{text-decoration:underline}
+.mbar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
+.mbar i{display:block;height:100%;background:var(--gold);border-radius:3px}
+.dleft{font-size:12px;font-weight:600;white-space:nowrap;color:var(--green-lt)}
+.dleft.warn{color:var(--amber)}.dleft.crit{color:var(--red-lt)}
+.stock-cell{display:flex;align-items:center;gap:10px;min-width:170px}
+.sv{min-width:30px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.sv.ok{color:var(--green-lt)}.sv.low{color:var(--amber)}.sv.out{color:var(--red-lt)}
+.sbar{flex:1;height:5px;background:var(--border);border-radius:3px;min-width:50px;overflow:hidden}
+.sbar i{display:block;height:100%;border-radius:3px;transition:width .5s ease}
+.sbar i.ok{background:var(--green-lt)}.sbar i.low{background:var(--amber)}.sbar i.out{background:var(--red)}
+.spill{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:3px;white-space:nowrap}
+.spill.low{color:var(--amber);background:var(--amber-pale)}.spill.out{color:var(--red-lt);background:var(--red-pale)}
+.re{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.re b{font-weight:500;color:var(--text)}
+.re-btn,.re-ok{width:26px;height:26px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .18s}
+.re-btn:hover,.re-ok:hover{border-color:var(--gold-dim);color:var(--gold)}
+.re-input{width:74px;padding:6px 8px!important}
+.dl-cell{font-weight:600;white-space:nowrap}
+.dl-cell.ok{color:var(--green-lt)}.dl-cell.warn{color:var(--amber)}.dl-cell.crit{color:var(--red-lt)}.dl-cell.na{color:var(--muted);font-weight:400}
+.record-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:5px;border:1px solid var(--gold-dim);background:rgba(201,168,76,0.08);color:var(--gold);font-family:'Jost',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0.05em;cursor:pointer;transition:all 0.18s;white-space:nowrap}
+.record-btn:hover{background:rgba(201,168,76,0.2)}
+tr.flash-up{animation:fup 1.8s ease}tr.flash-down{animation:fdown 1.8s ease}
+@keyframes fup{0%,20%{background:rgba(106,170,82,.28)}100%{background:transparent}}
+@keyframes fdown{0%,20%{background:rgba(212,130,10,.28)}100%{background:transparent}}
+@media(max-width:1500px) and (min-width:761px){.record-btn .xt{display:none}.record-btn{padding:7px 12px}tbody td{padding:12px 12px}thead th{padding:11px 12px}.stock-cell{min-width:150px}}
+/* modal (bottom sheet sa phone) */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:400;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.25s}
 .modal-overlay.show{opacity:1;pointer-events:all}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:8px;width:100%;max-width:480px;padding:26px;transform:translateY(16px);transition:transform 0.3s}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:100%;max-width:500px;max-height:calc(100dvh - 40px);overflow-y:auto;padding:26px;transform:translateY(16px);transition:transform 0.3s}
 .modal-overlay.show .modal{transform:translateY(0)}
-.modal h3{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--cream);margin-bottom:4px}
-.modal-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+.modal h3{font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--cream);margin-bottom:4px}
+.modal-sub{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.modal-sub b{color:var(--cream);font-weight:500}
 .form-group{margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
 .form-label{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
-.form-input,.form-select{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-family:'Jost',sans-serif;font-size:13.5px;color:var(--text);outline:none;width:100%}
+.form-input{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:11px 12px;font-family:'Jost',sans-serif;font-size:14px;color:var(--text);outline:none;width:100%;transition:border-color .2s}
+.form-input:focus{border-color:var(--gold-dim)}
 .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.type-opt{border:1px solid var(--border);border-radius:5px;padding:10px 12px;cursor:pointer;font-size:12.5px;text-align:center;transition:all 0.15s;color:var(--muted)}
+.type-opt{border:1px solid var(--border);border-radius:6px;padding:11px 12px;cursor:pointer;font-size:12.5px;text-align:center;transition:all 0.15s;color:var(--muted);user-select:none}
+.type-opt:hover{border-color:var(--gold-dim)}
 .type-opt.selected{border-color:var(--gold);background:rgba(201,168,76,0.1);color:var(--gold)}
-.preview-line{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:4px;padding:10px 12px;margin-top:4px}
+.qchips{display:flex;gap:6px;flex-wrap:wrap}
+.qchips button{padding:6px 12px;border-radius:16px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Jost',sans-serif;font-size:12px;cursor:pointer}
+.qchips button:hover{border-color:var(--gold-dim);color:var(--gold)}
+.preview-line{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:11px 13px;margin-top:4px}
 .preview-line strong{color:var(--cream)}
+.preview-line .warnline{display:block;color:var(--amber);font-size:12px;margin-top:4px}
 .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:4px;font-family:'Jost',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border:none}
-.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-lt)}.btn-green:disabled{opacity:0.5;cursor:not-allowed}
-.btn-muted{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-muted:hover{border-color:var(--gold-dim);color:var(--gold)}
-
-#toast{position:fixed;bottom:28px;right:28px;z-index:999;background:var(--card);border:1px solid var(--green);border-radius:5px;padding:12px 18px;font-size:13.5px;color:var(--cream);transform:translateY(16px);opacity:0;transition:all 0.3s;pointer-events:none;max-width:340px}
-#toast.show{transform:translateY(0);opacity:1}
-#toast.error{border-color:var(--red)}
-
-@media(max-width:1100px){.stat-row{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:768px){.page-body{padding:20px 16px 48px}.stat-row{grid-template-columns:1fr 1fr}}
-@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){
+  .dchart{gap:3px;height:120px}
+  .dcol:nth-child(even) .dl{visibility:hidden}
+  .health{justify-content:flex-start}
+  .stock-cell{min-width:0;flex:1;justify-content:flex-end;max-width:240px}
+  .table-card tbody td.act .record-btn{width:100%;justify-content:center;padding:12px}
+  .modal-overlay{align-items:flex-end;padding:0}
+  .modal{max-width:none;border-radius:16px 16px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92dvh;transform:translateY(40px)}
+  .modal-footer .btn{flex:1}
+}
+@media(pointer:coarse){.record-btn{min-height:40px}.form-input{font-size:16px;min-height:44px}.re-btn,.re-ok{width:36px;height:36px}.type-opt{padding:14px 12px}}
 </style>
-</head>
-<body>
+CSS;
 
-<aside id="sidebar">
-    <div class="sb-brand">
-        <div class="sb-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-        <div><div class="sb-title">SIPPERÉ <span>Café</span></div><div class="sb-sub">Admin Panel</div></div>
-    </div>
-    <nav class="sb-nav">
-    <div class="sb-nav-label">Admin</div>
+adminPageStart('Inventory Management', 'Admin Panel · Stock Control', $css, $topRight);
+?>
+        <!-- KPIs -->
+        <div class="kpi-row" id="kpis"></div>
 
-    <a href="admin-dashboard.php" class="nav-item <?= $currentPage === 'admin-dashboard.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
-        Dashboard
-    </a>
-    <a href="admin-analytics.php" class="nav-item <?= $currentPage === 'admin-analytics.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-        Analytics
-    </a>
-
-    <!-- ORDERS & SALES DROPDOWN -->
-    <div class="nav-group <?= $ordOpen ? 'open has-active' : '' ?>">
-        <button type="button" class="nav-item nav-toggle" aria-expanded="<?= $ordOpen ? 'true' : 'false' ?>">
-            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
-            Orders & Sales
-            <?php if ($dlvPendingCount > 0): ?><span class="nav-badge"><?= $dlvPendingCount ?></span><?php endif; ?>
-            <span class="nav-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
-        </button>
-        <div class="nav-sub">
-            <div class="nav-sub-inner">
-                <a href="admin-orders.php" class="nav-item <?= $currentPage === 'admin-orders.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
-                    Overview
-                </a>
-                <a href="admin-delivery.php" class="nav-item <?= $currentPage === 'admin-delivery.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
-                    Delivery Orders
-                    <?php if ($dlvPendingCount > 0): ?><span class="nav-badge"><?= $dlvPendingCount ?></span><?php endif; ?>
-                </a>
+        <!-- Chart + health -->
+        <div class="grid-a">
+            <div class="panel">
+                <div class="panel-hd"><h4>Stock movement · last 14 days</h4><div class="legend" id="chartLegend"></div></div>
+                <div class="dchart" id="dchart"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-hd"><h4>Stock health</h4></div>
+                <div class="health" id="health"></div>
             </div>
         </div>
-    </div>
 
-    <!-- INVENTORY DROPDOWN -->
-    <div class="nav-group <?= $invOpen ? 'open has-active' : '' ?>">
-        <button type="button" class="nav-item nav-toggle" aria-expanded="<?= $invOpen ? 'true' : 'false' ?>">
-            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 7.28a1 1 0 0 0-.5-.86L12.5 2.4a1 1 0 0 0-1 0L4 6.42a1 1 0 0 0-.5.86v9.44a1 1 0 0 0 .5.86l7.5 4.02a1 1 0 0 0 1 0l7.5-4.02a1 1 0 0 0 .5-.86z"/><polyline points="3.5 7.5 12 12.5 20.5 7.5"/><line x1="12" y1="22" x2="12" y2="12.5"/></svg></span>
-            Inventory
-            <span class="nav-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
-        </button>
-        <div class="nav-sub">
-            <div class="nav-sub-inner">
-                <a href="admin-inventory.php" class="nav-item <?= $currentPage === 'admin-inventory.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
-                    Overview
-                </a>
-                <a href="admin-products.php" class="nav-item <?= $currentPage === 'admin-products.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
-                    Products
-                </a>
+        <!-- Needs reorder + fastest moving (view lang) -->
+        <div class="grid-b">
+            <div class="panel">
+                <div class="panel-hd"><h4>Needs reorder</h4><span class="section-meta" id="alertCount"></span></div>
+                <div id="alerts"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-hd"><h4>Fastest moving · 14-day average</h4></div>
+                <div id="movers"></div>
             </div>
         </div>
-    </div>
 
-    <a href="admin-customers.php" class="nav-item <?= $currentPage === 'admin-customers.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg></span>
-        Customers
-    </a>
-    <a href="admin-users.php" class="nav-item <?= $currentPage === 'admin-users.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-        User Management
-    </a>
-
-    <!-- ATTENDANCE DROPDOWN -->
-    <div class="nav-group <?= $attOpen ? 'open has-active' : '' ?>">
-        <button type="button" class="nav-item nav-toggle" aria-expanded="<?= $attOpen ? 'true' : 'false' ?>">
-            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
-            Attendance
-            <?php if ($isOwner && $pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
-            <span class="nav-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
-        </button>
-        <div class="nav-sub">
-            <div class="nav-sub-inner">
-                <a href="admin-attendance.php" class="nav-item <?= $currentPage === 'admin-attendance.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><polyline points="9 14 11 16 15 12"/></svg></span>
-                    Overview
-                </a>
-                <a href="admin-leave-overtime.php" class="nav-item <?= $currentPage === 'admin-leave-overtime.php' ? 'active' : '' ?>">
-                    <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-                    Leave & Overtime
-                    <?php if ($isOwner && $pendingCount > 0): ?><span class="nav-badge"><?= $pendingCount ?></span><?php endif; ?>
-                </a>
+        <!-- STOCK TABLE -->
+        <section id="stockSec">
+            <div class="section-hd"><div class="section-title">Current Stock</div><div class="section-hd-line"></div><div class="section-meta" id="stockCount"></div></div>
+            <div class="toolbar">
+                <div class="search">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="search" class="fi" id="fSearch" placeholder="Search products…" autocomplete="off">
+                </div>
+                <select class="fi" id="fBranch" aria-label="Branch"></select>
+                <select class="fi" id="fCat" aria-label="Category"></select>
+                <select class="fi" id="fSort" aria-label="Sort">
+                    <option value="status">Sort: Most urgent</option>
+                    <option value="name">Sort: Name A–Z</option>
+                    <option value="stock-asc">Sort: Stock low → high</option>
+                    <option value="stock-desc">Sort: Stock high → low</option>
+                    <option value="days">Sort: Days left</option>
+                </select>
+                <div class="chips" id="statusChips"></div>
             </div>
-        </div>
-    </div>
-
-    <?php if (!$isOwner): ?>
-    <a href="receipt-payment-salary.php" class="nav-item <?= $currentPage === 'receipt-payment-salary.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2v20l3-2 2.5 2L12 20l2.5 2L17 20l3 2V2l-3 2-2.5-2L12 4 9.5 2 7 4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg></span>
-        Receive Payment Salary
-        <?php if ($toConfirm > 0): ?><span class="nav-badge"><?= $toConfirm ?></span><?php endif; ?>
-    </a>
-    <?php endif; ?>
-
-    <?php if ($isOwner): ?>
-    <a href="admin-payroll.php" class="nav-item <?= $currentPage === 'admin-payroll.php' ? 'active' : '' ?>">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
-        Payroll & Employees
-    </a>
-    <?php endif; ?>
-
-    <div class="sb-nav-label">Site</div>
-    <a href="../order-type.php" class="nav-item" target="_blank">
-        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-        View Menu
-    </a>
-    </nav>
-    <div class="sb-footer">
-        <a href="admin-logout.php" class="nav-item logout">
-            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/></svg></span>
-            Logout
-        </a>
-    </div>
-</aside>
-
-<div id="mainContent">
-    <div class="topbar">
-        <div><div class="topbar-sub">Admin Panel</div><div class="topbar-title">Inventory Management</div></div>
-        <div class="topbar-user">Logged in as <span><?= htmlspecialchars($_SESSION['admin']['username']) ?></span></div>
-    </div>
-
-    <div class="page-body">
-
-        <!-- SUMMARY -->
-        <div class="stat-row">
-            <div class="stat-card"><div class="stat-label">Total Products</div><div class="stat-value"><?= $totalProducts ?></div></div>
-            <div class="stat-card"><div class="stat-label">Total Units in Stock</div><div class="stat-value gold"><?= number_format($totalUnits) ?></div></div>
-            <div class="stat-card"><div class="stat-label">Low Stock</div><div class="stat-value amber"><?= $lowStockCount ?></div></div>
-            <div class="stat-card"><div class="stat-label">Out of Stock</div><div class="stat-value red"><?= $outOfStockCount ?></div></div>
-            <div class="stat-card"><div class="stat-label">Movements Today</div><div class="stat-value"><?= $movementsToday ?></div></div>
-        </div>
-
-        <!-- PRODUCT STOCK TABLE -->
-        <div>
-            <div class="section-hd"><div class="section-title">Current Stock by Product</div><div class="section-hd-line"></div></div>
             <div class="table-card">
                 <table>
-                    <thead><tr><th>Product</th><th>Branch</th><th>Category</th><th>Stock</th><th>Reorder Level</th><th>Action</th></tr></thead>
-                    <tbody>
-                    <?php if (empty($products)): ?>
-                        <tr class="empty-row"><td colspan="6">No products yet.</td></tr>
-                    <?php else: foreach ($products as $p):
-                        $stock = (int)$p['stock']; $reorder = (int)$p['reorder_level'];
-                        $pct = min(100, max(0, ($stock / max(1, $reorder * 3)) * 100));
-                        $cls = $stock <= 0 ? 'danger' : ($stock <= $reorder ? 'warn' : 'ok');
-                    ?>
-                        <tr>
-                            <td style="font-weight:500;color:var(--cream)"><?= htmlspecialchars($p['name']) ?></td>
-                            <td><span class="branch-pill <?= $p['branch'] ?? 'laguna' ?>"><?= ucfirst($p['branch'] ?? 'laguna') ?></span></td>
-                            <td style="color:var(--muted);font-size:12px"><?= htmlspecialchars($p['category'] ?? '—') ?></td>
-                            <td>
-                                <div class="stock-bar-wrap">
-                                    <span style="min-width:26px;font-weight:500;color:<?= $stock<=0?'var(--red)':($stock<=$reorder?'var(--amber)':'var(--green-lt)') ?>"><?= $stock ?></span>
-                                    <div class="stock-bar-bg"><div class="stock-bar-fill <?= $cls ?>" style="width:<?= $pct ?>%"></div></div>
-                                </div>
-                            </td>
-                            <td style="color:var(--muted)"><?= $reorder ?></td>
-                            <td>
-                                <button class="record-btn" onclick="openMovement(<?= $p['id'] ?>, '<?= htmlspecialchars(addslashes($p['name'])) ?>', <?= $stock ?>)">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                    Record Movement
-                                </button>
-                            </td>
-                        </tr>
-                    <?php endforeach; endif; ?>
-                    </tbody>
+                    <thead><tr><th>Product</th><th>Branch</th><th>Stock</th><th>Reorder at</th><th>Avg / day</th><th>Days left</th><th>Last moved</th><th>Action</th></tr></thead>
+                    <tbody id="stockBody"></tbody>
                 </table>
             </div>
-        </div>
-
-        <!-- HISTORY FILTERS -->
-        <form method="GET" action="admin-inventory.php">
-            <div class="filter-bar">
-                <div class="filter-label">Product</div>
-                <select name="product_id" class="filter-input">
-                    <option value="0">All Products</option>
-                    <?php foreach ($products as $p): ?>
-                    <option value="<?= $p['id'] ?>" <?= $fProduct===(int)$p['id']?'selected':'' ?>><?= htmlspecialchars($p['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="filter-label">Type</div>
-                <select name="type" class="filter-input">
-                    <option value="">All Types</option>
-                    <?php foreach ($typeLabels as $tv => $tl): ?>
-                    <option value="<?= $tv ?>" <?= $fType===$tv?'selected':'' ?>><?= $tl ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="filter-label">From</div>
-                <input type="date" name="date_from" class="filter-input" value="<?= htmlspecialchars($fFrom) ?>">
-                <div class="filter-label">To</div>
-                <input type="date" name="date_to" class="filter-input" value="<?= htmlspecialchars($fTo) ?>">
-                <button type="submit" class="filter-btn">Filter</button>
-                <?php if ($fProduct || $fType || $fFrom || $fTo): ?>
-                <a href="admin-inventory.php" class="filter-clear">Clear filters</a>
-                <?php endif; ?>
-            </div>
-        </form>
-
-        <!-- HISTORY -->
-        <div>
-            <div class="section-hd"><div class="section-title">Inventory Movement History</div><div class="section-hd-line"></div></div>
-            <div class="table-card">
-                <table>
-                    <thead><tr><th>Date</th><th>Product</th><th>Branch</th><th>Type</th><th>Change</th><th>Previous → New</th><th>Reason</th><th>Recorded By</th></tr></thead>
-                    <tbody>
-                    <?php if (empty($history)): ?>
-                        <tr class="empty-row"><td colspan="8">No movements recorded yet.</td></tr>
-                    <?php else: foreach ($history as $h):
-                        $qty = (int)$h['quantity'];
-                        $deltaCls = $qty > 0 ? 'pos' : ($qty < 0 ? 'neg' : '');
-                        $deltaStr = ($qty > 0 ? '+' : '') . $qty;
-                    ?>
-                        <tr>
-                            <td style="color:var(--muted);font-size:12px;white-space:nowrap"><?= date('M j, Y h:i A', strtotime($h['created_at'])) ?></td>
-                            <td style="font-weight:500;color:var(--cream)"><?= htmlspecialchars($h['product_name'] ?? '—') ?></td>
-                            <td><span class="branch-pill <?= $h['product_branch'] ?? 'laguna' ?>"><?= ucfirst($h['product_branch'] ?? 'laguna') ?></span></td>
-                            <td><span class="move-badge <?= $h['type'] ?>"><?= $typeLabels[$h['type']] ?? $h['type'] ?></span></td>
-                            <td><span class="delta-val <?= $deltaCls ?>"><?= $deltaStr ?></span></td>
-                            <td style="color:var(--muted)"><?= (int)$h['previous_stock'] ?> → <span style="color:var(--cream)"><?= (int)$h['new_stock'] ?></span></td>
-                            <td style="color:var(--muted);font-size:12px;max-width:220px"><?= $h['reason'] ? htmlspecialchars($h['reason']) : '—' ?></td>
-                            <td style="color:var(--muted);font-size:12px"><?= htmlspecialchars($h['admin_username'] ?? '—') ?></td>
-                        </tr>
-                    <?php endforeach; endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-    </div>
-</div>
+            <div class="pager" id="stockPager"></div>
+            <div class="table-foot"><span>Avg / day and Days left come from the last 14 days of orders (cancelled orders excluded).</span><a class="btn-ghost" href="admin-stock-movements.php">Stock Movements report →</a></div>
+        </section>
 
 <!-- RECORD MOVEMENT MODAL -->
-<div class="modal-overlay" id="moveModal" onclick="if(event.target===this)closeMovement()">
-    <div class="modal">
+<div class="modal-overlay" id="moveModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveTitle">
         <h3 id="moveTitle">Record Stock Movement</h3>
         <div class="modal-sub" id="moveSub">Current stock: —</div>
 
         <div class="form-group">
             <label class="form-label">Movement Type</label>
             <div class="type-grid" id="typeGrid">
-                <div class="type-opt" data-type="stock_in" onclick="selectType('stock_in')">📥 Stock In</div>
-                <div class="type-opt" data-type="restock" onclick="selectType('restock')">🔄 Restocked</div>
-                <div class="type-opt" data-type="stock_out" onclick="selectType('stock_out')">📤 Stock Out</div>
-                <div class="type-opt" data-type="damaged" onclick="selectType('damaged')">⚠️ Damaged</div>
-                <div class="type-opt" data-type="adjustment" onclick="selectType('adjustment')" style="grid-column:1/3">📝 Manual Adjustment (physical count correction)</div>
+                <div class="type-opt" data-type="stock_in">📥 Stock In</div>
+                <div class="type-opt" data-type="restock">🔄 Restocked</div>
+                <div class="type-opt" data-type="stock_out">📤 Stock Out</div>
+                <div class="type-opt" data-type="damaged">⚠️ Damaged</div>
+                <div class="type-opt" data-type="adjustment" style="grid-column:1/3">📝 Manual Adjustment (physical count correction)</div>
             </div>
         </div>
 
         <div class="form-group" id="qtyGroup" style="display:none">
-            <label class="form-label">Quantity</label>
-            <input type="number" class="form-input" id="moveQty" min="1" placeholder="e.g. 25" oninput="updatePreview()">
+            <label class="form-label" for="moveQty">Quantity</label>
+            <input type="number" inputmode="numeric" class="form-input" id="moveQty" min="1" placeholder="e.g. 25">
+            <div class="qchips" id="qChips"><button type="button" data-q="5">+5</button><button type="button" data-q="10">+10</button><button type="button" data-q="25">+25</button><button type="button" data-q="50">+50</button><button type="button" data-q="clear">Clear</button></div>
         </div>
 
         <div class="form-group" id="newStockGroup" style="display:none">
-            <label class="form-label">Actual Counted Stock</label>
-            <input type="number" class="form-input" id="moveNewStock" min="0" placeholder="e.g. 123" oninput="updatePreview()">
+            <label class="form-label" for="moveNewStock">Actual Counted Stock</label>
+            <input type="number" inputmode="numeric" class="form-input" id="moveNewStock" min="0" placeholder="e.g. 123">
         </div>
 
         <div class="form-group">
-            <label class="form-label">Reason / Note <span id="reasonReq" style="display:none;color:#e05a5a">*</span></label>
-            <input type="text" class="form-input" id="moveReason" placeholder="e.g. Delivered by supplier, spoiled milk, physical count...">
+            <label class="form-label" for="moveReason">Reason / Note <span id="reasonReq" style="display:none;color:var(--red-lt)">*</span></label>
+            <input type="text" class="form-input" id="moveReason" maxlength="255" placeholder="e.g. Delivered by supplier, spoiled milk, physical count...">
         </div>
 
         <div class="preview-line" id="movePreview" style="display:none"></div>
 
         <div class="modal-footer">
-            <button class="btn btn-muted" onclick="closeMovement()">Cancel</button>
-            <button class="btn btn-green" id="saveMoveBtn" onclick="saveMovement()" disabled>Save Movement</button>
+            <button type="button" class="btn btn-muted" id="moveCancel">Cancel</button>
+            <button type="button" class="btn btn-green" id="saveMoveBtn" disabled>Save Movement</button>
         </div>
     </div>
 </div>
-
-<div id="toast"></div>
-
+<?php adminPageEnd(); ?>
 <script>
+(function () {
+    const {$, esc, num, peso, cap, toast, buildPager} = AD;
+    const TYPES = <?= json_encode(INV_TYPES, $jsonFlags) ?>;
+    const status = p => p.stock <= 0 ? 'out' : (p.stock <= p.reorder ? 'low' : 'ok');
 
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
+    let S = <?= json_encode($state, $jsonFlags) ?>;
+    const PF = {q: '', branch: 'all', status: 'all', cat: 'all', sort: 'status'};   // product-table filters (client side)
+    let skew = S.now * 1000 - Date.now();
+    const nowS = () => (Date.now() + skew) / 1000;
+    const rel = ts => { if (!ts) return 'Never'; const d = Math.max(0, nowS() - ts);
+        if (d < 60) return 'Just now'; if (d < 3600) return Math.floor(d / 60) + 'm ago'; if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+        const x = Math.floor(d / 86400); return x < 30 ? x + 'd ago' : '30d+ ago'; };
+    let lastSeen = S.maxId, quiet = false, changed = new Map();
 
-let moveState = { productId: null, currentStock: 0, type: null };
-
-function openMovement(id, name, stock) {
-
-    moveState = { productId: id, currentStock: stock, type: null };
-    document.getElementById('moveTitle').textContent = 'Record Movement — ' + name;
-    document.getElementById('moveSub').textContent = 'Current stock: ' + stock + ' unit(s)';
-    document.querySelectorAll('.type-opt').forEach(el => el.classList.remove('selected'));
-    document.getElementById('qtyGroup').style.display = 'none';
-    document.getElementById('newStockGroup').style.display = 'none';
-    document.getElementById('movePreview').style.display = 'none';
-    document.getElementById('moveQty').value = '';
-    document.getElementById('moveNewStock').value = '';
-    document.getElementById('moveReason').value = '';
-    document.getElementById('reasonReq').style.display = 'none';
-    document.getElementById('saveMoveBtn').disabled = true;
-    document.getElementById('moveModal').classList.add('show');
-}
-
-function closeMovement() { document.getElementById('moveModal').classList.remove('show'); }
-
-function selectType(type) {
-
-    moveState.type = type;
-    document.querySelectorAll('.type-opt').forEach(el => el.classList.toggle('selected', el.dataset.type === type));
-    const isAdjustment = type === 'adjustment';
-    document.getElementById('qtyGroup').style.display = isAdjustment ? 'none' : '';
-    document.getElementById('newStockGroup').style.display = isAdjustment ? '' : 'none';
-    document.getElementById('reasonReq').style.display = isAdjustment ? '' : 'none';
-    updatePreview();
-    
-}
-
-function updatePreview() {
-    const prev = moveState.currentStock;
-    const preview = document.getElementById('movePreview');
-    const saveBtn = document.getElementById('saveMoveBtn');
-    if (!moveState.type) { preview.style.display = 'none'; saveBtn.disabled = true; return; }
-
-    let newStock = null;
-    if (moveState.type === 'adjustment') {
-        const v = document.getElementById('moveNewStock').value;
-        if (v !== '' && !isNaN(v)) newStock = Math.max(0, parseInt(v));
-    } else {
-        const q = document.getElementById('moveQty').value;
-        if (q !== '' && !isNaN(q) && parseInt(q) > 0) {
-            const qty = parseInt(q);
-            newStock = (moveState.type === 'stock_in' || moveState.type === 'restock') ? prev + qty : Math.max(0, prev - qty);
-        }
+    /* ───────── KPIs ───────── */
+    function renderKpis() {
+        const k = S.kpi;
+        const cards = [
+            {f: 'all', l: 'Products',        v: num(k.products), s: k.categories + ' categor' + (k.categories === 1 ? 'y' : 'ies'), c: ''},
+            {f: 'all', l: 'Units in stock',  v: num(k.units),    s: 'across all branches', c: 'gold'},
+            {f: 'low', l: 'Low stock',       v: k.low,           s: 'at or below reorder level', c: k.low ? 'amber' : ''},
+            {f: 'out', l: 'Out of stock',    v: k.out,           s: k.out ? 'restock as soon as possible' : 'nothing is out', c: k.out ? 'red' : ''},
+            {href: 'admin-stock-movements.php', l: 'Movements today', v: k.today, s: 'view stock movements →', c: ''},
+            k.value !== null ? {l: 'Stock value', v: peso(k.value), s: 'at menu price', c: 'gold'}
+                             : {l: 'Damaged · 7 days', v: num(k.damaged), s: 'units written off', c: k.damaged ? 'amber' : ''}
+        ];
+        $('#kpis').innerHTML = cards.map(c => c.href
+            ? `<a class="kpi link ${c.c}" href="${c.href}"><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></a>`
+            : `<div class="kpi ${c.c} ${c.f ? 'link' : ''}" ${c.f ? `data-filter="${c.f}"` : ''}><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></div>`).join('');
     }
 
-    if (newStock === null) { preview.style.display = 'none'; saveBtn.disabled = true; return; }
+    /* ───────── chart + health ───────── */
+    function renderChart() {
+        const d = S.days, max = Math.max(1, ...d.flatMap(x => [x.in, x.out]));
+        const sIn = d.reduce((a, x) => a + x.in, 0), sOut = d.reduce((a, x) => a + x.out, 0);
+        $('#chartLegend').innerHTML = `<span class="in"><i></i>In ${num(sIn)}</span><span class="out"><i></i>Out ${num(sOut)}</span>`;
+        $('#dchart').innerHTML = d.map((x, i) => `<div class="dcol ${i === d.length - 1 ? 'today' : ''}" title="${esc(x.label)}: ${x.in} in · ${x.out} out">
+            <div class="pair"><b class="b-in" style="height:${x.in ? Math.max(4, x.in / max * 100) : 0}%"></b><b class="b-out" style="height:${x.out ? Math.max(4, x.out / max * 100) : 0}%"></b></div>
+            <span class="dl">${x.d}</span></div>`).join('');
+    }
+    function renderHealth() {
+        const k = S.kpi, ok = Math.max(0, k.products - k.low - k.out), tot = Math.max(1, k.products), R = 52, C = 2 * Math.PI * R;
+        let off = 0, arcs = '';
+        [[ok, 'var(--green-lt)'], [k.low, 'var(--amber)'], [k.out, 'var(--red)']].forEach(([v, col]) => {
+            const len = v / tot * C;
+            if (len > 0) arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
+            off += len;
+        });
+        $('#health').innerHTML = `<div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"/>${arcs}</svg>
+            <div class="donut-c"><b>${k.products ? Math.round(ok / tot * 100) + '%' : '—'}</b><span>Healthy</span></div></div>
+            <div class="hl"><div data-filter="ok"><i style="background:var(--green-lt)"></i>Healthy<b>${ok}</b></div>
+            <div data-filter="low"><i style="background:var(--amber)"></i>Low stock<b>${k.low}</b></div>
+            <div data-filter="out"><i style="background:var(--red)"></i>Out of stock<b>${k.out}</b></div></div>`;
+    }
 
-    preview.style.display = '';
-    preview.innerHTML = 'Stock will change: <strong>' + prev + '</strong> → <strong>' + newStock + '</strong>';
-    saveBtn.disabled = false;
-}
+    /* ───────── needs reorder + fastest moving (view lang) ───────── */
+    const target = p => Math.max(p.reorder * 3, p.reorder + 1);
+    const suggest = p => Math.max(1, target(p) - Math.max(0, p.stock));
+    function renderAlerts() {
+        const list = S.products.filter(p => status(p) !== 'ok')
+            .sort((a, b) => (status(a) === 'out' ? 0 : 1) - (status(b) === 'out' ? 0 : 1) || (a.stock / Math.max(1, a.reorder)) - (b.stock / Math.max(1, b.reorder)));
+        $('#alertCount').textContent = list.length ? list.length + ' item' + (list.length > 1 ? 's' : '') : '';
+        if (!list.length) { $('#alerts').innerHTML = '<div class="empty-mini">✓ Everything is above its reorder level.</div>'; return; }
+        $('#alerts').innerHTML = list.slice(0, 6).map(p => { const s = status(p);
+            return `<div class="arow"><span class="adot ${s}"></span><div class="ainfo"><div class="aname">${esc(p.name)}</div>
+                <div class="asub"><b>${p.stock <= 0 ? 'Out of stock' : p.stock + ' left'}</b> · reorder at ${p.reorder} · suggest <b>+${suggest(p)}</b></div></div>
+                <span class="pill ${s === 'out' ? 'bad' : 'warn'}">${s === 'out' ? 'Out' : 'Low'}</span></div>`; }).join('')
+            + `<a class="more-link" href="admin-lowstock-alerts.php">${list.length > 6 ? 'View all ' + list.length + ' in Low Stock Alerts' : 'Open Low Stock Alerts'} →</a>`;
+    }
+    function renderMovers() {
+        const list = S.products.filter(p => p.vel > 0).sort((a, b) => b.vel - a.vel).slice(0, 5), max = list.length ? list[0].vel : 1;
+        $('#movers').innerHTML = list.length ? list.map(p => { const cls = p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : '';
+            return `<div class="arow"><div class="ainfo"><div class="aname">${esc(p.name)}</div><div class="mbar"><i style="width:${Math.max(6, p.vel / max * 100)}%"></i></div></div>
+                <div style="text-align:right"><div class="aname" style="font-size:13px">${p.vel.toFixed(1)}<span class="sub"> /day</span></div><div class="dleft ${cls}">${p.days <= 0 ? 'sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d left'}</div></div></div>`; }).join('')
+            : '<div class="empty-mini">No sales recorded in the last 14 days yet.</div>';
+    }
 
-function saveMovement() {
-    if (!moveState.type) return;
-    const reason = document.getElementById('moveReason').value.trim();
-    if (moveState.type === 'adjustment' && !reason) { showToast('Reason is required for manual adjustments.', true); return; }
+    /* ───────── stock table ───────── */
+    const PER_PAGE = 7;          // products shown per page in "Current Stock"
+    let stockPage = 1;
 
-    const btn = document.getElementById('saveMoveBtn');
-    btn.disabled = true; btn.textContent = 'Saving...';
+    function fillSelect(el, opts, cur) {
+        const html = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+        if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
+        el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0];
+    }
+    function renderControls() {
+        const branches = [...new Set(S.products.map(p => p.branch))].sort(), cats = [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
+        fillSelect($('#fBranch'), [['all', 'All branches'], ...branches.map(b => [b, cap(b)])], PF.branch); PF.branch = $('#fBranch').value;
+        fillSelect($('#fCat'), [['all', 'All categories'], ...cats.map(c => [c, c])], PF.cat); PF.cat = $('#fCat').value;
+        const c = {all: S.products.length, ok: 0, low: 0, out: 0}; S.products.forEach(p => c[status(p)]++);
+        $('#statusChips').innerHTML = [['all', 'All'], ['out', 'Out'], ['low', 'Low'], ['ok', 'Healthy']]
+            .map(([k, l]) => `<button type="button" class="chip s-${k} ${PF.status === k ? 'on' : ''}" data-status="${k}">${l}<em>${c[k]}</em></button>`).join('');
+    }
+    function filteredProducts() {
+        const q = PF.q.trim().toLowerCase(), rank = {out: 0, low: 1, ok: 2};
+        const a = S.products.filter(p => (PF.branch === 'all' || p.branch === PF.branch) && (PF.cat === 'all' || p.category === PF.cat)
+            && (PF.status === 'all' || status(p) === PF.status)
+            && (!q || (p.name + ' ' + p.category).toLowerCase().includes(q)));
+        const by = {
+            status: (x, y) => rank[status(x)] - rank[status(y)] || (x.stock / Math.max(1, x.reorder)) - (y.stock / Math.max(1, y.reorder)) || x.name.localeCompare(y.name),
+            name: (x, y) => x.name.localeCompare(y.name),
+            'stock-asc': (x, y) => x.stock - y.stock, 'stock-desc': (x, y) => y.stock - x.stock,
+            days: (x, y) => (x.days ?? 1e9) - (y.days ?? 1e9)
+        };
+        return a.sort(by[PF.sort]);
+    }
+    const PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1z"/></svg>';
+    function renderStock() {
+        if ($('.re-input')) return;                                   // huwag burahin ang reorder level na ine-edit
+        const rows = filteredProducts();
+        const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+        if (stockPage > pages) stockPage = pages;
+        if (stockPage < 1) stockPage = 1;
+        const pageRows = rows.slice((stockPage - 1) * PER_PAGE, stockPage * PER_PAGE);
 
-    const fd = new FormData();
-    fd.append('action', 'record_movement');
-    fd.append('product_id', moveState.productId);
-    fd.append('type', moveState.type);
-    fd.append('reason', reason);
-    if (moveState.type === 'adjustment') fd.append('new_stock', document.getElementById('moveNewStock').value);
-    else fd.append('quantity', document.getElementById('moveQty').value);
+        $('#stockCount').textContent = rows.length === S.products.length ? S.products.length + ' products' : rows.length + ' of ' + S.products.length + ' products';
+        $('#stockBody').innerHTML = pageRows.length ? pageRows.map(p => { const s = status(p), pct = Math.min(100, Math.max(0, p.stock / Math.max(1, p.reorder * 3) * 100));
+            const dcls = p.days == null ? 'na' : p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : 'ok';
+            const dtxt = p.days == null ? '—' : p.days <= 0 ? 'Sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d';
+            const fl = changed.get(p.id);
+            return `<tr data-id="${p.id}" ${fl ? `class="flash-${fl}"` : ''}>
+                <td class="pcell"><div class="pname">${esc(p.name)}</div><div class="pcat">${esc(p.category || '—')}</div></td>
+                <td data-l="Branch"><span class="branch-pill ${esc(p.branch)}">${esc(cap(p.branch))}</span></td>
+                <td data-l="Stock"><div class="stock-cell"><b class="sv ${s}">${num(p.stock)}</b><div class="sbar"><i class="${s}" style="width:${pct}%"></i></div>${s !== 'ok' ? `<span class="spill ${s}">${s === 'out' ? 'Out' : 'Low'}</span>` : ''}</div></td>
+                <td data-l="Reorder at"><span class="re" data-id="${p.id}"><b>${num(p.reorder)}</b><button type="button" class="re-btn" aria-label="Edit reorder level" title="Edit reorder level">${PENCIL}</button></span></td>
+                <td data-l="Avg / day">${p.vel > 0 ? p.vel.toFixed(1) : '—'}</td>
+                <td data-l="Days left"><span class="dl-cell ${dcls}">${dtxt}</span></td>
+                <td data-l="Last moved"><span style="color:var(--muted)">${rel(p.last_ts)}</span></td>
+                <td class="act"><button type="button" class="record-btn" data-rec="${p.id}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Record<span class="xt">&nbsp;Movement</span></button></td></tr>`; }).join('')
+            : `<tr class="empty-row"><td colspan="8">${S.products.length ? 'No products match your filters.' : 'No products yet.'}</td></tr>`;
+        changed = new Map();
+        buildPager($('#stockPager'), rows.length, stockPage, PER_PAGE, 'data-pg');
+    }
 
-    fetch('inventory_handler.php', { method: 'POST', body: fd })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) { showToast(data.message); closeMovement(); setTimeout(() => location.reload(), 900); }
-            else { showToast(data.message || 'Failed to record movement.', true); btn.disabled = false; btn.textContent = 'Save Movement'; }
-        })
-        .catch(() => { showToast('Network error.', true); btn.disabled = false; btn.textContent = 'Save Movement'; });
-}
+    document.addEventListener('click', e => {
+        const g = e.target.closest('[data-pg]'); if (!g || g.disabled) return;
+        stockPage = +g.dataset.pg; renderStock();
+        $('#stockSec').scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
 
-let toastTimer;
-function showToast(msg, isErr) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.className = isErr ? 'error show' : 'show';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 3200);
-}
+    /* inline reorder-level edit */
+    document.addEventListener('click', e => {
+        const b = e.target.closest('.re-btn'); if (!b) return;
+        const wrap = b.closest('.re'), p = S.products.find(x => x.id === +wrap.dataset.id);
+        wrap.innerHTML = `<input type="number" class="fi re-input" min="0" value="${p.reorder}" inputmode="numeric"><button type="button" class="re-ok" aria-label="Save">✓</button>`;
+        const inp = wrap.querySelector('input'); inp.focus(); inp.select();
+    });
+    document.addEventListener('keydown', e => {
+        if (!e.target.classList.contains('re-input')) return;
+        if (e.key === 'Enter') saveReorder(e.target.closest('.re'));
+        if (e.key === 'Escape') { e.target.remove(); renderStock(); }
+    });
+    document.addEventListener('click', e => { const ok = e.target.closest('.re-ok'); if (ok) saveReorder(ok.closest('.re')); });
+    async function saveReorder(wrap) {
+        const id = +wrap.dataset.id, v = wrap.querySelector('input').value;
+        if (v === '' || +v < 0) return;
+        const fd = new FormData(); fd.append('action', 'set_reorder'); fd.append('product_id', id); fd.append('reorder_level', v);
+        try {
+            const j = await (await fetch('admin-inventory.php', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
+            if (j.success) { S.products.find(x => x.id === id).reorder = j.reorder_level; toast('<b>Reorder level</b> updated to ' + j.reorder_level + '.', 'ok'); }
+            else toast(esc(j.message || 'Could not save.'), 'err');
+        } catch (e) { toast('Network error.', 'err'); }
+        wrap.querySelector('input')?.remove(); renderAll();
+    }
+
+    /* ───────── render all ───────── */
+    function renderAll() {
+        renderKpis(); renderChart(); renderHealth(); renderAlerts(); renderMovers(); renderControls(); renderStock();
+        document.querySelectorAll('.js-pend').forEach(b => b.style.display = b.textContent.trim() === '0' ? 'none' : '');
+        document.title = (S.kpi.out ? '(' + S.kpi.out + ' out) ' : '') + 'Inventory Management — SIPPERÉ Café';
+        refreshModal();
+    }
+
+    /* ───────── live polling ───────── */
+    let busy = false, again = false, fails = 0;
+    function applyState(ns) {
+        const old = S; S = ns; skew = S.now * 1000 - Date.now();
+        const prev = new Map(old.products.map(p => [p.id, p]));
+        S.products.forEach(p => { const o = prev.get(p.id); if (!o) return;
+            if (o.stock !== p.stock) changed.set(p.id, p.stock > o.stock ? 'up' : 'down');
+            if (!quiet && status(o) === 'ok' && status(p) !== 'ok') toast(`<b>${esc(p.name)}</b> is now ${p.stock <= 0 ? 'out of stock' : 'low (' + p.stock + ' left)'}.`, 'warn');
+        });
+        if (!quiet) S.recent.filter(m => m.id > lastSeen).reverse().slice(-3).forEach(m => { const d = m.new - m.prev;
+            toast(`<b>${esc(m.product)}</b> · ${esc(TYPES[m.type] || m.type)} ${d > 0 ? '+' : ''}${d}<br><span style="color:var(--muted)">${m.prev} → ${m.new}${m.by ? ' · by ' + esc(m.by) : ''}</span>`); });
+        lastSeen = S.maxId; quiet = false;
+        renderAll();
+    }
+    async function poll() {
+        if (busy) { again = true; return; }
+        busy = true;
+        try {
+            const r = await fetch('admin-inventory.php?ajax=1', {cache: 'no-store', credentials: 'same-origin'});
+            if (r.redirected) { location.reload(); return; }
+            const ns = await r.json(); fails = 0; applyState(ns);
+            $('#liveDot').classList.remove('off'); $('#liveTxt').textContent = 'Live';
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+        } catch (e) {
+            if (++fails >= 2) { $('#liveDot').classList.add('off'); $('#liveTxt').textContent = 'Reconnecting…'; $('#liveTime').textContent = ''; }
+        } finally { busy = false; if (again) { again = false; poll(); } }
+    }
+    setInterval(poll, 5000);
+    setInterval(renderStock, 30000);                          // keep "5m ago" fresh
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+    /* ───────── filters ───────── */
+    function setStatus(s) { PF.status = s; stockPage = 1; renderControls(); renderStock(); $('#stockSec').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    document.addEventListener('click', e => {
+        const f = e.target.closest('[data-filter]'); if (f && f.dataset.filter) { setStatus(f.dataset.filter); return; }
+        const c = e.target.closest('[data-status]'); if (c) { PF.status = c.dataset.status; stockPage = 1; renderControls(); renderStock(); }
+    });
+    $('#fSearch').addEventListener('input',  e => { PF.q = e.target.value;      stockPage = 1; renderStock(); });
+    $('#fBranch').addEventListener('change', e => { PF.branch = e.target.value; stockPage = 1; renderStock(); });
+    $('#fCat').addEventListener('change',    e => { PF.cat = e.target.value;    stockPage = 1; renderStock(); });
+    $('#fSort').addEventListener('change',   e => { PF.sort = e.target.value;   stockPage = 1; renderStock(); });
+
+    /* ───────── record-movement modal ───────── */
+    let moveState = {productId: null, currentStock: 0, type: null};
+    const modal = $('#moveModal');
+    function openMovement(id) {
+        const p = S.products.find(x => x.id === id); if (!p) return;
+        moveState = {productId: id, currentStock: p.stock, type: null};
+        $('#moveTitle').textContent = 'Record Movement — ' + p.name;
+        ['#moveQty', '#moveNewStock', '#moveReason'].forEach(s => $(s).value = '');
+        $('#saveMoveBtn').textContent = 'Save Movement';
+        selectType(null);
+        modal.classList.add('show'); refreshModal();
+    }
+    function closeMovement() { modal.classList.remove('show'); }
+    function refreshModal() {          // sabayan ang live na pagbabago ng stock habang bukas ang modal
+        if (!modal.classList.contains('show') || moveState.productId == null) return;
+        const p = S.products.find(x => x.id === moveState.productId); if (!p) return;
+        moveState.currentStock = p.stock;
+        $('#moveSub').innerHTML = 'Current stock: <b>' + num(p.stock) + '</b> unit(s) · reorder at ' + p.reorder;
+        updatePreview();
+    }
+    function selectType(type) {
+        moveState.type = type;
+        document.querySelectorAll('.type-opt').forEach(el => el.classList.toggle('selected', el.dataset.type === type));
+        const adj = type === 'adjustment';
+        $('#qtyGroup').style.display = type && !adj ? '' : 'none';
+        $('#newStockGroup').style.display = adj ? '' : 'none';
+        $('#reasonReq').style.display = adj ? '' : 'none';
+        updatePreview();
+    }
+    function updatePreview() {
+        const prev = moveState.currentStock, pv = $('#movePreview'), save = $('#saveMoveBtn');
+        if (!moveState.type) { pv.style.display = 'none'; save.disabled = true; return; }
+        let ns = null, warn = '';
+        if (moveState.type === 'adjustment') {
+            const v = $('#moveNewStock').value; if (v !== '' && !isNaN(v)) ns = Math.max(0, parseInt(v));
+        } else {
+            const q = $('#moveQty').value;
+            if (q !== '' && !isNaN(q) && parseInt(q) > 0) { const qty = parseInt(q), add = moveState.type === 'stock_in' || moveState.type === 'restock';
+                ns = add ? prev + qty : Math.max(0, prev - qty);
+                if (!add && qty > prev) warn = 'Quantity is more than the current stock — stock will be set to 0.'; }
+        }
+        if (ns === null) { pv.style.display = 'none'; save.disabled = true; return; }
+        const d = ns - prev;
+        pv.style.display = ''; save.disabled = false;
+        pv.innerHTML = 'Stock will change: <strong>' + num(prev) + '</strong> → <strong>' + num(ns) + '</strong> <span style="color:' + (d >= 0 ? 'var(--green-lt)' : 'var(--red-lt)') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' + (warn ? '<span class="warnline">' + warn + '</span>' : '');
+    }
+    async function saveMovement() {
+        if (!moveState.type) return;
+        const reason = $('#moveReason').value.trim();
+        if (moveState.type === 'adjustment' && !reason) { toast('Reason is required for manual adjustments.', 'err'); $('#moveReason').focus(); return; }
+        const btn = $('#saveMoveBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+        const fd = new FormData();
+        fd.append('action', 'record_movement'); fd.append('product_id', moveState.productId); fd.append('type', moveState.type); fd.append('reason', reason);
+        if (moveState.type === 'adjustment') fd.append('new_stock', $('#moveNewStock').value); else fd.append('quantity', $('#moveQty').value);
+        try {
+            const data = await (await fetch('inventory_handler.php', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
+            if (data.success) { toast(esc(data.message || 'Movement recorded.'), 'ok'); closeMovement(); quiet = true; poll(); }
+            else { toast(esc(data.message || 'Failed to record movement.'), 'err'); btn.disabled = false; btn.textContent = 'Save Movement'; }
+        } catch (e) { toast('Network error.', 'err'); btn.disabled = false; btn.textContent = 'Save Movement'; }
+    }
+    document.addEventListener('click', e => { const r = e.target.closest('[data-rec]'); if (r) openMovement(+r.dataset.rec); });
+    $('#typeGrid').addEventListener('click', e => { const o = e.target.closest('.type-opt'); if (o) selectType(o.dataset.type); });
+    $('#qChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+        $('#moveQty').value = b.dataset.q === 'clear' ? '' : (parseInt($('#moveQty').value) || 0) + parseInt(b.dataset.q); updatePreview(); });
+    ['#moveQty', '#moveNewStock'].forEach(s => $(s).addEventListener('input', updatePreview));
+    $('#moveCancel').addEventListener('click', closeMovement);
+    $('#saveMoveBtn').addEventListener('click', saveMovement);
+    modal.addEventListener('click', e => { if (e.target === modal) closeMovement(); });
+    modal.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !$('#saveMoveBtn').disabled) saveMovement(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeMovement();
+        if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !modal.classList.contains('show')) { e.preventDefault(); $('#fSearch').focus(); }
+    });
+
+    renderAll();
+})();
 </script>
+<?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
 </html>
