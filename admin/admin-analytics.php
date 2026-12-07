@@ -892,181 +892,878 @@ $initial = analyticsData($conn, $range);
         display:none;
         margin-left:auto;
         flex:0 0 auto;
-        width:32px;height:32px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;align-items:center;justify-content:center;font-size:13px}
-    .sb-close:hover{color:var(--cream);border-color:#e05a5a}
-    #sbOverlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:199;pointer-events:none;transition:background .3s}
-    .page-body>*,.dash-body>*{min-width:0;max-width:100%}
-    .table-card{overflow-x:auto;-webkit-overflow-scrolling:touch}
-    .section-hd{flex-wrap:wrap}
-    .modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}
-    .ocard-meta{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
-    @media(max-width:1024px){
-    #sidebar{width:min(var(--sidebar-w),86vw);height:100vh;height:100dvh;transform:translateX(-105%);visibility:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s linear .35s;z-index:200}
-    body.sb-open #sidebar{transform:none;visibility:visible;box-shadow:8px 0 40px rgba(0,0,0,.7);transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s}
-    body.sb-open{overflow:hidden}
-    body.sb-open #sbOverlay{background:rgba(0,0,0,.6);pointer-events:all}
-    #mainContent{margin-left:0}
-    .menu-btn{display:block}
-    .sb-close{display:flex}
-    .topbar{padding:0 18px;gap:12px}
-    .menu-btn + div{flex:1 1 auto;min-width:0}
-    .topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .topbar-user{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-    .topbar-right{flex:0 1 auto;min-width:0}
-    .page-body,.dash-body{padding-left:20px;padding-right:20px}
+        width:32px;
+        height:32px;
+        border:1px solid var(--border);
+        border-radius:50%;
+        background:transparent;
+        color:var(--muted);
+        cursor:pointer;
+        align-items:center;
+        justify-content:center;
+        font-size:13px
+        
     }
-    @media(max-width:900px){
-    .table-card>table{min-width:640px}
+
+    .sb-close:hover {
+        
+        color:var(--cream);
+        border-color:#e05a5a
+    
     }
-@media(max-width:768px){
-  .stat-row{grid-template-columns:1fr 1fr !important}
-  .status-row,.admin-stat-row{grid-template-columns:1fr 1fr !important}
-  .search-wrap{max-width:100%}
-  .search-wrap input{width:100%}
-  .toolbar-left{flex-wrap:wrap;width:100%}
-  .toolbar-left .search-wrap{flex:1 1 100%}
-  .filter-bar>*{flex:1 1 140px;min-width:0}
-  .filter-bar .filter-label{flex:1 1 100%}
-  .filter-input,.filter-bar select,.filter-bar input{width:100%}
-  input,select,textarea{font-size:16px !important}
-  .ocard-act input[type=text]{flex:1 1 140px;min-width:0}
-  .ocard-act form{width:100%}
-  .served-card{padding:18px}
-  .panel-body{padding:16px}
-}
-@media(max-width:560px){
-  .topbar{padding:0 12px;height:60px}
-  .topbar-title{font-size:19px}
-  .topbar-user,.topbar-period{display:none}
-  .page-body,.dash-body{padding:16px 12px 44px}
-  .form-row,.form-row.triple,.detail-row,.type-grid{grid-template-columns:1fr !important}
-  .modal-overlay{padding:12px !important}
-  .modal{padding:20px 16px}
-  .modal-header{padding:18px 16px !important}.modal-body{padding:18px 16px !important}.modal-footer{padding:14px 16px !important;flex-wrap:wrap}
-  .modal-footer .btn,.modal-footer button{flex:1 1 auto}
-  .stat-value{font-size:24px}
-  .profile-card{padding:18px}
-  .live-clock,.served-num{font-size:36px}
-  .tab-bar{width:100%}.tab-btn{flex:1;text-align:center;padding:9px 10px}
-  #toast,#restockToast{left:12px !important;right:12px !important;bottom:14px !important;max-width:none !important}
-  .faceModal-card{padding:20px 16px}
-}
-@media(max-width:380px){
-  .stat-row,.status-row,.admin-stat-row{grid-template-columns:1fr !important}
-}
+    
+    #sbOverlay {
+        
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0);
+        z-index:199;
+        pointer-events:none;
+        transition:background .3s
+    
+    }
+
+    .page-body>*,.dash-body>* {
+        
+        min-width:0;
+        max-width:100%
+    
+    }
+    
+    .table-card {
+        
+        overflow-x:auto;
+        -webkit-overflow-scrolling:touch
+    
+    }
+
+    .section-hd {
+        
+        flex-wrap:wrap
+    
+    }
+
+    .modal {
+        
+        max-height:calc(100vh - 24px);
+        max-height:calc(100dvh - 24px);
+        overflow-y:auto
+    
+    }
+
+    .ocard-meta {
+        
+        grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))
+    
+    }
+
+    @media(max-width:1024px) {
+
+        #sidebar {
+            
+            width:min(var(--sidebar-w),86vw);
+            height:100vh;
+            height:100dvh;
+            transform:translateX(-105%);
+            visibility:hidden;
+            transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s linear .35s;
+            z-index:200
+        
+        }
+
+        body.sb-open #sidebar {
+            
+            transform:none;
+            visibility:visible;
+            box-shadow:8px 0 40px rgba(0,0,0,.7);
+            transition:transform .35s cubic-bezier(.4,0,.2,1),visibility 0s
+        
+        }
+        
+        body.sb-open {
+            
+            overflow:hidden
+        
+        }
+
+        body.sb-open #sbOverlay {
+            
+            background:rgba(0,0,0,.6);
+            pointer-events:all
+        
+        }
+
+        #mainContent {
+            
+            margin-left:0
+        
+        }
+
+        .menu-btn {
+            
+            display:block
+        
+        }
+
+        .sb-close {
+            
+            display:flex
+        
+        }
+
+        .topbar {
+            
+            padding:0 18px;
+            gap:12px
+        
+        }
+
+        .menu-btn + div {
+            
+            flex:1 1 auto;
+            min-width:0
+        
+        }
+
+        .topbar-title {
+            
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis
+        
+        }
+
+        .topbar-user {
+            
+            max-width:46%;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            flex:0 1 auto
+        
+        }
+
+        .topbar-right {
+            
+            flex:0 1 auto;
+            min-width:0
+        
+        }
+
+        .page-body,.dash-body {
+            
+            padding-left:20px;
+            padding-right:20px
+        
+        }
+
+    }
+
+    @media(max-width:900px) {
+
+        .table-card>table {
+            
+            min-width:640px
+        
+        }
+        
+    }
+    
+    @media(max-width:768px) {
+
+        .stat-row {
+            
+            grid-template-columns:1fr 1fr !important
+        
+        }
+
+        .status-row,.admin-stat-row {
+            
+            grid-template-columns:1fr 1fr !important
+        
+        }
+
+        .search-wrap {
+            
+            max-width:100%
+        
+        }
+
+        .search-wrap input {
+            
+            width:100%
+        
+        }
+
+        .toolbar-left {
+            
+            flex-wrap:wrap;
+            width:100%
+        
+        }
+
+        .toolbar-left .search-wrap {
+            
+            flex:1 1 100%
+
+        }
+        
+        .filter-bar>* {
+            
+            flex:1 1 140px;
+            min-width:0
+
+        }
+
+        .filter-bar .filter-label {
+            
+            flex:1 1 100%
+
+        }
+
+        .filter-input,.filter-bar select,.filter-bar input {
+            
+            width:100%
+
+        }
+
+        input,select,textarea {
+            
+            font-size:16px !important
+
+        }
+
+        .ocard-act input[type=text] {
+            
+            flex:1 1 140px;
+            min-width:0
+
+        }
+
+        .ocard-act form {
+            
+            width:100%
+
+        }
+
+        .served-card {
+            
+            padding:18px
+
+        }
+
+        .panel-body {
+            
+            padding:16px
+
+        }
+
+    }
+
+    @media(max-width:560px) {
+
+        .topbar {
+            
+            padding:0 12px;
+            height:60px
+        
+        }
+
+        .topbar-title {
+            
+            font-size:19px
+        
+        }
+
+        .topbar-user,.topbar-period {
+            
+            display:none
+        }
+        
+        .page-body,.dash-body {
+            
+            padding:16px 12px 44px
+        
+        }
+
+        .form-row,.form-row.triple,.detail-row,.type-grid {
+            
+            grid-template-columns:1fr !important
+        
+        }
+
+        .modal-overlay {
+            
+            padding:12px !important
+        
+        }
+
+        .modal {
+            
+            padding:20px 16px
+        
+        }
+
+        .modal-header {
+            
+            padding:18px 16px !important
+        
+        }
+        
+        .modal-body {
+            
+            padding:18px 16px !important
+        
+        }
+        
+        .modal-footer {
+            
+            padding:14px 16px !important;
+            flex-wrap:wrap
+        
+        }
+
+        .modal-footer .btn,.modal-footer button {
+            
+            flex:1 1 auto
+        
+        }
+
+        .stat-value {
+            
+            font-size:24px
+        
+        }
+
+        .profile-card {
+            
+            padding:18px
+        
+        }
+
+        .live-clock,.served-num {
+            
+            font-size:36px
+        
+        }
+
+        .tab-bar {
+            
+            width:100%
+        
+        }
+        
+        .tab-btn {
+            
+            flex:1;
+            text-align:center;
+            padding:9px 10px
+        
+        }
+
+        #toast,#restockToast {
+            
+            left:12px !important;
+            right:12px !important;
+            bottom:14px !important;
+            max-width:none !important
+        
+        }
+
+        .faceModal-card {
+            
+            padding:20px 16px
+        
+        }
+
+    }
+
+    @media(max-width:380px) {
+
+        .stat-row,.status-row,.admin-stat-row {
+        
+            grid-template-columns:1fr !important
+
+        }
+        
+    }
 
 
 /* ══ SECTION HEADERS & TABLE ══ */
-.section-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.section-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream);white-space:nowrap}
-.section-hd-line{flex:1;height:1px;background:var(--border)}
-.table-card{background:var(--card);border:1px solid var(--border);overflow-x:auto}
-.table-card table{width:100%;border-collapse:collapse}
-.table-card th{padding:11px 20px;text-align:left;font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:#8c8c76;border-bottom:1px solid var(--border)}
-.table-card td{padding:12px 20px;font-size:13px;color:#c9c9b5;border-bottom:1px solid var(--border)}
-.table-card tbody tr:last-child td{border-bottom:none}
-.branch-pill{display:inline-flex;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.branch-pill.laguna{background:rgba(106,170,82,.14);color:#85c76c}
-.branch-pill.manila{background:rgba(201,168,76,.14);color:#c9a84c}
-.empty-row td{text-align:center;color:#8c8c76}
+    .section-hd {
+        
+        display:flex;
+        align-items:center;
+        gap:12px;
+        margin-bottom:14px
+    
+    }
+
+    .section-title {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:22px;
+        font-weight:600;
+        color:var(--cream);
+        white-space:nowrap
+    
+    }
+
+    .section-hd-line {
+        
+        flex:1;
+        height:1px;
+        background:var(--border)
+    
+    }
+
+    .table-card {
+        
+        background:var(--card);
+        border:1px solid var(--border);
+        overflow-x:auto
+    
+    }
+
+    .table-card table {
+        
+        width:100%;
+        border-collapse:collapse
+    
+    }
+    
+    .table-card th {
+        
+        padding:11px 20px;
+        text-align:left;
+        font-size:10px;
+        font-weight:500;
+        letter-spacing:.16em;
+        text-transform:uppercase;
+        color:#8c8c76;
+        border-bottom:1px solid var(--border)
+    
+    }
+
+    .table-card td {
+        
+        padding:12px 20px;
+        font-size:13px;
+        color:#c9c9b5;
+        border-bottom:1px solid var(--border)
+    
+    }
+
+    .table-card tbody tr:last-child td {
+        
+        border-bottom:none
+    
+    }
+
+    .branch-pill {
+        
+        display:inline-flex;
+        padding:3px 9px;
+        border-radius:3px;
+        font-size:10px;
+        font-weight:600;
+        letter-spacing:.08em;
+        text-transform:uppercase
+    
+    }
+
+    .branch-pill.laguna {
+        
+        background:rgba(106,170,82,.14);
+        color:#85c76c
+    
+    }
+
+    .branch-pill.manila {
+        
+        background:rgba(201,168,76,.14);
+        color:#c9a84c
+    
+    }
+
+    .empty-row td {
+        
+        text-align:center;
+        color:#8c8c76
+    
+    }
+
 /* ══ ANALYTICS ══ */
-.dash-body{max-width:1400px;gap:22px}
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.ranges{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
-.ranges button{flex:none;padding:9px 16px;border-radius:22px;border:1px solid var(--border);background:transparent;color:var(--muted);font:500 12.5px 'Jost',sans-serif;cursor:pointer}
-.ranges button[aria-pressed=true]{background:rgba(201,168,76,.14);border-color:var(--gold);color:var(--gold)}
-.live{display:flex;align-items:center;gap:8px;font-size:12px;color:#9a9a84}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--green-lt);animation:pulse 1.8s infinite}
-.live.off .dot{background:var(--amber);animation:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(106,170,82,.6)}70%{box-shadow:0 0 0 8px rgba(106,170,82,0)}100%{box-shadow:0 0 0 0 rgba(106,170,82,0)}}
-.card{background:linear-gradient(160deg,#1d1d18,#161612);border:1px solid var(--border);border-radius:14px;padding:20px;min-width:0}
-.insight{display:flex;align-items:center;gap:16px;border-left:4px solid var(--gold-dim)}
-.insight.up{border-left-color:var(--green-lt);background:linear-gradient(100deg,rgba(106,170,82,.13),#161612 60%)}
-.insight.down{border-left-color:#e05a5a;background:linear-gradient(100deg,rgba(224,90,90,.13),#161612 60%)}
-.insight-icon{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.06);color:var(--gold)}
-.up .insight-icon{color:var(--green-lt)}.down .insight-icon{color:#e05a5a}
-.insight b{display:block;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--cream);font-variant-numeric:lining-nums}
-.insight span{font-size:12.5px;color:#9a9a84}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.k-label,.label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c76}
-.k-value{font-family:'Cormorant Garamond',serif;font-size:clamp(24px,2.6vw,36px);font-weight:700;color:var(--cream);margin:6px 0;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
-.kpi:first-child .k-value{color:var(--gold)}
-.k-prev{font-size:11.5px;color:#8c8c76;margin-top:6px}
-.delta{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.delta.up{background:rgba(106,170,82,.16);color:#85c76c}
-.delta.down{background:rgba(224,90,90,.16);color:#ff7b72}
-.delta.flat{background:rgba(255,255,255,.07);color:#a8a892}
-.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.card-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--cream)}
-.card-sub{font-size:11.5px;color:#8c8c76}
-.legend{display:flex;gap:14px;font-size:11.5px;color:#9a9a84}
-.legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--gold);vertical-align:middle;margin-right:6px}
-.legend i.prev{border-top:2px dashed #77775f}
-.chart{width:100%;min-width:0}.chart svg{display:block;width:100%;overflow:visible}
-.chart text{fill:#8c8c76;font:10.5px 'Jost',sans-serif}
-.chart-tip{min-height:20px;font-size:12.5px;color:var(--cream);margin-top:8px;text-align:center}
-.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.branch{--accent:#6aaa52;position:relative;overflow:hidden;padding:0}
-.branch.manila{--accent:#c9a84c}
-.branch-top{padding:20px 22px 14px;background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%);border-top:3px solid var(--accent)}
-.branch-name{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.branch-name h3{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream)}
-.leader{padding:4px 11px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-.branch-sales{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:14px}
-.branch-sales strong{font-family:'Cormorant Garamond',serif;font-size:clamp(32px,4vw,46px);line-height:1;color:var(--cream);font-variant-numeric:lining-nums;overflow-wrap:anywhere}
-.branch-body{padding:0 22px 22px;display:flex;flex-direction:column;gap:16px}
-.share-line{display:flex;justify-content:space-between;font-size:12px;color:#9a9a84;margin-bottom:6px}
-.bar{height:8px;border-radius:8px;background:#292921;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:8px;background:var(--accent,var(--gold));transition:width .6s}
-.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.metric{background:rgba(0,0,0,.24);border:1px solid var(--border);border-radius:10px;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.metric b{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream);line-height:1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
-.metric .delta{padding:2px 7px;font-size:10.5px}
-.bestseller{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:10px}
-.bestseller .star{font-size:20px;color:var(--accent)}
-.bestseller div{flex:1;min-width:0}.bestseller b{display:block;font-weight:500;color:var(--cream);overflow-wrap:anywhere}
-.bestseller small{font-size:11.5px;color:#8c8c76}
-.pay{display:flex;flex-direction:column;gap:7px}
-.pay-row{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:10px;font-size:12px;color:#9a9a84}
-.pay-row .bar{height:5px}
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-.prod{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
-.prod:last-child{border-bottom:none}
-.rank{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--gold-dim);text-align:center}
-.prod-name{font-size:13.5px;color:var(--cream);overflow-wrap:anywhere}
-.prod-meta{font-size:11px;color:#8c8c76;margin:2px 0 6px}
-.prod .bar{height:4px}
-.prod-money{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.prod-money b{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);font-variant-numeric:lining-nums}
-.none{padding:28px 10px;text-align:center;color:#8c8c76;font-size:13px}
-.table-card{border-radius:14px}
-.table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.status-pill{display:inline-flex;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--amber-pale);color:var(--amber)}
-.status-pill.critical{background:var(--red-pale);color:#e05a5a}
-.restock-btn{min-height:36px;padding:7px 14px;border-radius:6px;border:1px solid var(--green);background:rgba(74,122,58,.1);color:var(--green-lt);font:500 12px 'Jost',sans-serif;cursor:pointer}
-.restock-btn:disabled{opacity:.5;cursor:wait}
-.pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border);font-size:11.5px;color:#8c8c76}
-.pager button{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:#9a9a84;cursor:pointer}
-.pager button:disabled{opacity:.3;cursor:default}
-#restockToast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);z-index:999;background:var(--card);border:1px solid var(--green);border-radius:8px;padding:12px 18px;font-size:13.5px;color:var(--cream);opacity:0;pointer-events:none;transition:.3s;max-width:calc(100vw - 24px)}
-#restockToast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:1200px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:820px){.branches{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){
-  #ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  .card{padding:16px}.branch{padding:0}.branch-top{padding:16px 16px 12px}.branch-body{padding:0 16px 16px}
-  .kpis{gap:10px}.kpi{padding:14px 12px}.k-value{font-size:23px}
-  .metrics{grid-template-columns:minmax(0,1fr)}
-  .metric{flex-direction:row;align-items:center;justify-content:space-between}
-  .insight{gap:12px}.insight b{font-size:18px}
-  .table-card{background:transparent;border:none;overflow:visible}
-  .table-header{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
-  .table-card>table{display:block;min-width:0}.table-card thead{display:none}.table-card tbody{display:block}
-  .table-card tbody tr{display:block;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px 14px;margin-bottom:10px}
-  .table-card tbody td{display:flex;justify-content:space-between;gap:12px;align-items:center;border:none;padding:9px 0;text-align:right;overflow-wrap:anywhere}
-  .table-card tbody td::before{content:attr(data-label);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8c8c76}
-  .empty-row td::before{display:none}.table-card tbody .empty-row td{justify-content:center}
-  .pager{border:none;padding:4px 0}
+    .dash-body {
+        
+        max-width:1400px;
+        gap:22px
+    
+    }
+
+    .toolbar {
+        
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px
+    
+    }
+
+    .ranges {
+        
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+        max-width:100%
+    
+    }
+
+    .ranges button {
+        
+        flex:none;
+        padding:9px 16px;
+        border-radius:22px;
+        border:1px solid var(--border);
+        background:transparent;
+        color:var(--muted);
+        font:500 12.5px 'Jost',sans-serif;
+        cursor:pointer
+    
+    }
+
+    .ranges button[aria-pressed=true] {
+        
+        background:rgba(201,168,76,.14);
+        border-color:var(--gold);
+        color:var(--gold)
+    
+    }
+
+    .live {
+        
+        display:flex;
+        align-items:center;
+        gap:8px;
+        font-size:12px;
+        color:#9a9a84
+    
+    }
+
+    .dot {
+        
+        width:9px;
+        height:9px;
+        border-radius:50%;
+        background:var(--green-lt);
+        animation:pulse 1.8s infinite
+    
+    }
+
+    .live.off .dot {
+        
+        background:var(--amber);
+        animation:none
+    
+    }
+
+    @keyframes pulse {
+        
+        0% {
+            
+            box-shadow:0 0 0 0 rgba(106,170,82,.6)
+        
+        }
+        
+        70% {
+            
+            box-shadow:0 0 0 8px rgba(106,170,82,0)
+        
+        }
+        
+        100% {
+            
+            box-shadow:0 0 0 0 rgba(106,170,82,0)
+        
+        }
+    
+    }
+
+    .card {
+        
+        background:linear-gradient(160deg,#1d1d18,#161612);
+        border:1px solid var(--border);
+        border-radius:14px;
+        padding:20px;
+        min-width:0
+    
+    }
+    
+    .insight{display:flex;align-items:center;gap:16px;border-left:4px solid var(--gold-dim)}
+    .insight.up{border-left-color:var(--green-lt);background:linear-gradient(100deg,rgba(106,170,82,.13),#161612 60%)}
+    .insight.down{border-left-color:#e05a5a;background:linear-gradient(100deg,rgba(224,90,90,.13),#161612 60%)}
+    .insight-icon{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.06);color:var(--gold)}
+    .up .insight-icon{color:var(--green-lt)}.down .insight-icon{color:#e05a5a}
+    .insight b{display:block;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--cream);font-variant-numeric:lining-nums}
+    .insight span{font-size:12.5px;color:#9a9a84}
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .k-label,.label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c76}
+    .k-value{font-family:'Cormorant Garamond',serif;font-size:clamp(24px,2.6vw,36px);font-weight:700;color:var(--cream);margin:6px 0;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+    .kpi:first-child .k-value{color:var(--gold)}
+    .k-prev{font-size:11.5px;color:#8c8c76;margin-top:6px}
+    .delta{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap}
+    .delta.up{background:rgba(106,170,82,.16);color:#85c76c}
+    .delta.down{background:rgba(224,90,90,.16);color:#ff7b72}
+    .delta.flat{background:rgba(255,255,255,.07);color:#a8a892}
+    .card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+    .card-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--cream)}
+    .card-sub{font-size:11.5px;color:#8c8c76}
+    .legend{display:flex;gap:14px;font-size:11.5px;color:#9a9a84}
+    .legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--gold);vertical-align:middle;margin-right:6px}
+    .legend i.prev{border-top:2px dashed #77775f}
+    .chart{width:100%;min-width:0}.chart svg{display:block;width:100%;overflow:visible}
+    .chart text{fill:#8c8c76;font:10.5px 'Jost',sans-serif}
+    .chart-tip{min-height:20px;font-size:12.5px;color:var(--cream);margin-top:8px;text-align:center}
+    .branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .branch{--accent:#6aaa52;position:relative;overflow:hidden;padding:0}
+    .branch.manila{--accent:#c9a84c}
+    .branch-top{padding:20px 22px 14px;background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%);border-top:3px solid var(--accent)}
+    .branch-name{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .branch-name h3{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream)}
+    .leader{padding:4px 11px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+    .branch-sales{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:14px}
+    .branch-sales strong{font-family:'Cormorant Garamond',serif;font-size:clamp(32px,4vw,46px);line-height:1;color:var(--cream);font-variant-numeric:lining-nums;overflow-wrap:anywhere}
+    .branch-body{padding:0 22px 22px;display:flex;flex-direction:column;gap:16px}
+    .share-line{display:flex;justify-content:space-between;font-size:12px;color:#9a9a84;margin-bottom:6px}
+    .bar{height:8px;border-radius:8px;background:#292921;overflow:hidden}
+    .bar i{display:block;height:100%;border-radius:8px;background:var(--accent,var(--gold));transition:width .6s}
+    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .metric{background:rgba(0,0,0,.24);border:1px solid var(--border);border-radius:10px;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+    .metric b{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream);line-height:1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+    .metric .delta{padding:2px 7px;font-size:10.5px}
+    .bestseller{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:10px}
+    .bestseller .star{font-size:20px;color:var(--accent)}
+    .bestseller div{flex:1;min-width:0}.bestseller b{display:block;font-weight:500;color:var(--cream);overflow-wrap:anywhere}
+    .bestseller small{font-size:11.5px;color:#8c8c76}
+    .pay{display:flex;flex-direction:column;gap:7px}
+    .pay-row{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:10px;font-size:12px;color:#9a9a84}
+    .pay-row .bar{height:5px}
+    .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+    .prod{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+    .prod:last-child{border-bottom:none}
+    .rank{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--gold-dim);text-align:center}
+    .prod-name{font-size:13.5px;color:var(--cream);overflow-wrap:anywhere}
+    .prod-meta{font-size:11px;color:#8c8c76;margin:2px 0 6px}
+    .prod .bar{height:4px}
+    .prod-money{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+    .prod-money b{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);font-variant-numeric:lining-nums}
+    .none{padding:28px 10px;text-align:center;color:#8c8c76;font-size:13px}
+    .table-card{border-radius:14px}
+    .table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .status-pill{display:inline-flex;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--amber-pale);color:var(--amber)}
+    .status-pill.critical{background:var(--red-pale);color:#e05a5a}
+    .restock-btn{min-height:36px;padding:7px 14px;border-radius:6px;border:1px solid var(--green);background:rgba(74,122,58,.1);color:var(--green-lt);font:500 12px 'Jost',sans-serif;cursor:pointer}
+    .restock-btn:disabled{opacity:.5;cursor:wait}
+    .pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border);font-size:11.5px;color:#8c8c76}
+    .pager button{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:#9a9a84;cursor:pointer}
+    .pager button:disabled{opacity:.3;cursor:default}
+    #restockToast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);z-index:999;background:var(--card);border:1px solid var(--green);border-radius:8px;padding:12px 18px;font-size:13.5px;color:var(--cream);opacity:0;pointer-events:none;transition:.3s;max-width:calc(100vw - 24px)}
+    #restockToast.show{opacity:1;transform:translate(-50%,0)}
+
+    @media(max-width:1200px) {
+        
+        .kpis {
+            
+            grid-template-columns:repeat(2,minmax(0,1fr))
+        
+        }
+        
+        .split {
+            
+            grid-template-columns:minmax(0,1fr)
+        
+        }
+    
+    }
+
+    @media(max-width:820px) {
+    
+        .branches {
+            
+            grid-template-columns:minmax(0,1fr)
+        
+        }
+    
+    }
+
+    @media(max-width:560px) {
+        
+        #ranges {
+            
+            display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            width:100%
+        
+        }
+
+        .card {
+            
+            padding:16px
+        
+        }
+        
+        .branch {
+            
+            padding:0
+        
+        }
+        
+        .branch-top {
+            
+            padding:16px 16px 12px
+        
+        }
+        
+        .branch-body {
+            
+            padding:0 16px 16px
+        
+        }
+
+    .kpis {
+        
+        gap:10px
+    
+    }
+    
+    .kpi {
+        
+        padding:14px 12px
+    
+    }
+    
+    .k-value {
+        
+        font-size:23px
+    
+    }
+
+    .metrics {
+        
+        grid-template-columns:minmax(0,1fr)
+    
+    }
+    
+    .metric {
+        
+        flex-direction:row;
+        align-items:center;
+        justify-content:space-between
+    
+    }
+
+    .insight {
+        
+        gap:12px
+    
+    }
+    
+    .insight b {
+        
+        font-size:18px
+    
+    }
+
+    .table-card {
+        
+        background:transparent;
+        border:none;
+        overflow:visible
+    
+    }
+
+    .table-header {
+        
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:10px;
+        margin-bottom:10px
+    
+    }
+
+    .table-card>table {
+        
+        display:block;
+        min-width:0
+    
+    }
+    
+    .table-card thead {
+        
+        display:none
+    
+    }
+    
+    .table-card tbody {
+        
+        display:block
+    
+    }
+
+    .table-card tbody tr {
+        
+        display:block;
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:10px;
+        padding:4px 14px;
+        margin-bottom:10px
+    
+    }
+
+    .table-card tbody td {
+        
+        display:flex;
+        justify-content:space-between;
+        gap:12px;
+        align-items:center;
+        border:none;
+        padding:9px 0;
+        text-align:right;
+        overflow-wrap:anywhere
+    
+    }
+
+    .table-card tbody td::before {
+        
+        content:attr(data-label);
+        font-size:10px;
+        letter-spacing:.12em;
+        text-transform:uppercase;
+        color:#8c8c76
+    
+    }
+
+    .empty-row td::before {
+        
+        display:none
+    
+    }
+    
+    .table-card tbody .empty-row td {
+        
+        justify-content:center
+    
+    }
+
+    .pager {
+        
+        border:none;
+        padding:4px 0
+    
+    }
+    
 }
     @media(max-width:360px) {
             
@@ -1340,207 +2037,588 @@ $initial = analyticsData($conn, $range);
     }
 
     function renderKpis() {
+
         const g = data.groups.all;
+        
         $('kpis').innerHTML = [
-            ['Total sales', 'sales', v => peso(v, 2)], ['Orders', 'orders', num],
-            ['Average order', 'avg', v => peso(v, 2)], ['Customers', 'customers', num]
-        ].map(([label, key, fmt]) => `<div class="card kpi"><div class="k-label">${label}</div><div class="k-value">${fmt(g.cur[key])}</div>
+            
+            ['Total sales', 'sales', v => peso(v, 2)], 
+            ['Orders', 'orders', num],
+            ['Average order', 'avg', v => peso(v, 2)], 
+            ['Customers', 'customers', num]
+        ]
+        
+        .map(([label, key, fmt]) => `<div class="card kpi"><div class="k-label">${label}</div><div class="k-value">${fmt(g.cur[key])}</div>
             ${delta(g.cur[key], g.prev[key])}<div class="k-prev">Previous: ${fmt(g.prev[key])}</div></div>`).join('');
+
     }
 
     // Line chart drawn with SVG (no external library needed)
     function lineChart(el, cur, prev, height, color, onPick, money) {
-        const W = Math.max(240, el.clientWidth), H = height, L = onPick ? 42 : 4, R = 6, T = 10, B = onPick ? 24 : 6;
+
+        const W = Math.max(240, el.clientWidth), 
+              H = height, 
+              L = onPick ? 42 : 4, 
+              R = 6, 
+              T = 10, 
+              B = onPick ? 24 : 6;
+
         const max = Math.max(1, ...cur, ...prev) * 1.08;
         const x = i => cur.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (cur.length - 1);
         const y = v => T + (H - T - B) * (1 - v / max);
         const path = a => a.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+
         let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Trend chart">`;
+
         if (onPick) {
+
             const ticks = max < 5 ? [0, 1] : [0, .25, .5, .75, 1].map(f => f * max);
-            ticks.forEach(v => s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2c2c24"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end"${money && v ? ' data-ccy-compact' : ''}>${money && v ? '₱' : ''}${short(v)}</text>`);
+            
+            ticks.forEach(v => s += `
+            
+                <line x1="${L}" 
+                    
+                    x2="${W - R}" 
+                    y1="${y(v)}" 
+                    y2="${y(v)}" 
+                    
+                stroke="#2c2c24"/>
+                    
+                <text x="${L - 7}" 
+                      y="${y(v) + 4}" 
+                      
+                      text-anchor="end"
+                      
+                    ${money && v ? ' data-ccy-compact' : ''}
+                   >${money && v ? '₱' : ''}
+                   ${short(v)}
+                    
+                </text>`);
+
             const every = Math.ceil(cur.length / Math.max(2, Math.floor(W / 70)));
-            data.labels.forEach((l, i) => { if (i % every === 0) s += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${esc(l)}</text>`; });
+            
+            data.labels.forEach((l, i) => { 
+                
+                if (i % every === 0) s += `
+                
+                    <text x="${x(i)}" y="${H - 5}" text-anchor="middle">${esc(l)}</text>`; 
+                
+            }
+        
+            );
+
         }
-        if (cur.length > 1) s += `<path d="${path(cur)}L${x(cur.length - 1)} ${H - B}L${x(0)} ${H - B}Z" fill="${color}" opacity=".12"/>`;
-        s += `<path d="${path(prev)}" fill="none" stroke="#77775f" stroke-width="1.5" stroke-dasharray="5 5"/>`;
-        s += `<path d="${path(cur)}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-        s += `<circle cx="${x(cur.length - 1)}" cy="${y(cur[cur.length - 1])}" r="4" fill="${color}"/>`;
-        if (cur.length === 1) s += `<circle cx="${x(0)}" cy="${y(prev[0])}" r="3" fill="#77775f"/>`;
+
+        if (cur.length > 1) s += `
+        
+            <path d="${path(cur)}L${x(cur.length - 1)} ${H - B}L${x(0)} ${H - B}Z" fill="${color}" opacity=".12"/>`;
+
+            s += `<path d="${path(prev)}" fill="none" stroke="#77775f" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+            s += `<path d="${path(cur)}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+            s += `<circle cx="${x(cur.length - 1)}" cy="${y(cur[cur.length - 1])}" r="4" fill="${color}"/>`;
+
+        if (cur.length === 1) s += `
+        
+            <circle cx="${x(0)}" cy="${y(prev[0])}" r="3" fill="#77775f"/>`;
+
         if (onPick) {
+
             s += `<line id="cursor" y1="${T}" y2="${H - B}" stroke="${color}" opacity="0"/>`;
+
             const step = (W - L - R) / Math.max(1, cur.length - 1);
+
             cur.forEach((v, i) => s += `<rect data-i="${i}" x="${x(i) - step / 2}" y="0" width="${step}" height="${H}" fill="transparent"/>`);
+
         }
+
         el.innerHTML = s + '</svg>';
+        
         if (onPick) el.querySelectorAll('rect[data-i]').forEach(r => {
-            const pick = () => { const c = el.querySelector('#cursor'); c.setAttribute('x1', x(+r.dataset.i)); c.setAttribute('x2', x(+r.dataset.i)); c.setAttribute('opacity', '.5'); onPick(+r.dataset.i); };
-            r.addEventListener('mouseenter', pick); r.addEventListener('click', pick);
-        });
+
+            const pick = () => { 
+                
+                const c = el.querySelector('#cursor'); 
+                
+                c.setAttribute('x1', x(+r.dataset.i)); 
+                c.setAttribute('x2', x(+r.dataset.i)); 
+                c.setAttribute('opacity', '.5'); 
+                onPick(+r.dataset.i); 
+            
+            };
+
+            r.addEventListener('mouseenter', pick); 
+            r.addEventListener('click', pick);
+
+        }
+    
+        );
+
     }
 
     function renderTrend() {
+
         const s = data.groups.all.series;
         const cur = metric === 'sales' ? s.sales : s.orders, prev = metric === 'sales' ? s.prevSales : s.prevOrders;
         const fmt = v => metric === 'sales' ? peso(v, 2) : num(v) + ' order(s)';
+        
         $('trendSub').textContent = (data.range === 'today' ? 'Per hour' : 'Per day') + ' vs ' + data.compare;
         $('tip').textContent = 'Tap or hover on the chart to see values';
         lineChart($('trend'), cur, prev, 260, '#c9a84c', i => $('tip').textContent = `${data.labels[i]}: ${fmt(cur[i])}  ·  previous: ${fmt(prev[i])}`, metric === 'sales');
+    
     }
 
     function renderBranches() {
+        
         const total = data.groups.all.cur.sales;
         const L = data.groups.laguna.cur.sales, M = data.groups.manila.cur.sales;
         const leader = L === M ? '' : (L > M ? 'laguna' : 'manila');
+        
         $('branches').innerHTML = ['laguna', 'manila'].map(key => {
+            
             const g = data.groups[key], name = key[0].toUpperCase() + key.slice(1);
             const share = total ? g.cur.sales / total * 100 : 0;
             const pays = Object.entries(g.payments).map(([m, v]) => `<div class="pay-row"><span>${esc(m)}</span><div class="bar"><i style="width:${g.cur.sales ? v / g.cur.sales * 100 : 0}%"></i></div><span>${peso(v)}</span></div>`).join('');
             const metric = (label, k, fmt) => `<div class="metric"><span class="label">${label}</span><b>${fmt(g.cur[k])}</b>${delta(g.cur[k], g.prev[k])}</div>`;
-            return `<article class="card branch ${key}">
+            
+            return `
+            
+              <article class="card branch ${key}">
+
               <div class="branch-top">
+
                 <div class="branch-name"><h3>${name} Branch</h3>${leader === key ? '<span class="leader">★ Top branch</span>' : ''}</div>
                 <div class="branch-sales"><strong>${peso(g.cur.sales, 2)}</strong>${delta(g.cur.sales, g.prev.sales)}</div>
                 <div class="card-sub">Previous: ${peso(g.prev.sales, 2)}</div>
                 <div class="chart" data-spark="${key}"></div>
+
               </div>
+
               <div class="branch-body">
+
                 <div><div class="share-line"><span>Share of total sales</span><b>${share.toFixed(1)}%</b></div><div class="bar"><i style="width:${share}%"></i></div></div>
                 <div class="metrics">${metric('Orders', 'orders', num)}${metric('Customers', 'customers', num)}${metric('Avg order', 'avg', v => peso(v))}</div>
                 <div class="bestseller"><span class="star">★</span><div><small>Best seller</small><b>${g.best ? esc(g.best.name) : 'No sales yet'}</b>${g.best ? `<small>${num(g.best.units)} sold · ${peso(g.best.revenue)}</small>` : ''}</div></div>
                 <div><div class="label" style="margin-bottom:8px">Payment methods</div><div class="pay">${pays || '<span class="card-sub">No payments yet</span>'}</div></div>
               </div>
+
             </article>`;
-        }).join('');
+
+        }
+    
+        ).join('');
+
         document.querySelectorAll('[data-spark]').forEach(el => {
+            
             const s = data.groups[el.dataset.spark].series;
             lineChart(el, s.sales, s.prevSales, 70, el.dataset.spark === 'manila' ? '#c9a84c' : '#6aaa52');
-        });
+        
+        }
+    
+        );
+
     }
 
     function renderProducts() {
+
         const top = data.products.length ? data.products[0].revenue : 0;
-        $('products').innerHTML = data.products.map((p, i) => `<div class="prod"><div class="rank">${i + 1}</div>
+        
+        $('products').innerHTML = data.products.map((p, i) => `
+        
+            <div class="prod"><div class="rank">${i + 1}</div>
             <div><div class="prod-name">${esc(p.name)}</div><div class="prod-meta">${esc([p.category, p.branch && p.branch[0].toUpperCase() + p.branch.slice(1)].filter(Boolean).join(' · '))} · ${num(p.units)} sold</div>
             <div class="bar"><i style="width:${top ? p.revenue / top * 100 : 0}%"></i></div></div>
             <div class="prod-money"><b>${peso(p.revenue)}</b>${delta(p.revenue, p.prev)}</div></div>`).join('') || '<div class="none">No products sold in this period.</div>';
     }
 
     function renderHours() {
+
         const h = data.hours, used = h.map((v, i) => v ? i : -1).filter(i => i >= 0), el = $('hours');
-        if (!used.length) { el.innerHTML = '<div class="none">No orders in this period.</div>'; $('peakSub').textContent = 'Orders by hour of the day'; return; }
+        
+        if (!used.length) { 
+            
+            el.innerHTML = '<div class="none">No orders in this period.</div>'; 
+            
+            $('peakSub').textContent = 'Orders by hour of the day'; 
+            
+            return; 
+        
+        }
+
         const hr = i => (i % 12 || 12) + (i < 12 ? 'AM' : 'PM');
         const peak = h.indexOf(Math.max(...h));
+        
         $('peakSub').textContent = `Busiest: ${hr(peak)} with ${h[peak]} order(s)`;
+
         const from = Math.max(0, Math.min(used[0], 8)), to = Math.min(23, Math.max(used[used.length - 1], 20));
         const W = Math.max(240, el.clientWidth), H = 240, n = to - from + 1, step = W / n, max = h[peak];
         const every = Math.ceil(n / Math.max(2, Math.floor(W / 44)));
+        
         let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Orders per hour">`;
+
         for (let i = from; i <= to; i++) {
+
             const x = (i - from) * step, bh = h[i] / max * (H - 50);
+
             s += `<rect x="${x + step * .18}" y="${H - 24 - bh}" width="${step * .64}" height="${Math.max(bh, 2)}" rx="3" fill="${i === peak ? '#c9a84c' : '#5c5233'}"><title>${hr(i)}: ${h[i]} order(s)</title></rect>`;
+
             if (h[i]) s += `<text x="${x + step / 2}" y="${H - 30 - bh}" text-anchor="middle">${h[i]}</text>`;
             if ((i - from) % every === 0) s += `<text x="${x + step / 2}" y="${H - 6}" text-anchor="middle">${hr(i)}</text>`;
+
         }
+
         el.innerHTML = s + '</svg>';
     }
 
     function renderLowStock() {
+
         const all = data.lowStock, per = 5, pages = Math.max(1, Math.ceil(all.length / per));
-        lowPage = Math.min(lowPage, pages);
+        
+            lowPage = Math.min(lowPage, pages);
+        
         $('lowCount').textContent = all.length + ' item(s)';
         $('lowCount').className = 'delta ' + (all.length ? 'down' : 'up');
         $('lowBody').innerHTML = all.slice((lowPage - 1) * per, lowPage * per).map(s => {
-            const stock = Number(s.stock), critical = stock <= 5, b = s.branch || 'laguna';
+
+            const stock = Number(s.stock), 
+            critical = stock <= 5, b = s.branch || 'laguna';
+
             return `<tr><td data-label="Product">${esc(s.name)}</td><td data-label="Branch"><span class="branch-pill ${b === 'manila' ? 'manila' : 'laguna'}">${esc(b)}</span></td>
               <td data-label="Stock">${stock} / ${Number(s.reorder_level)}</td><td data-label="Status"><span class="status-pill ${critical ? 'critical' : ''}">${stock <= 0 ? 'Out of stock' : critical ? 'Critical' : 'Low'}</span></td>
               <td data-label="Action"><button type="button" class="restock-btn" data-id="${Number(s.id)}">Restock</button></td></tr>`;
-        }).join('') || '<tr class="empty-row"><td colspan="5">✓ All products well-stocked.</td></tr>';
+
+        }
+    
+        ).join('') || '<tr class="empty-row"><td colspan="5">✓ All products well-stocked.</td></tr>';
+        
         $('lowInfo').textContent = all.length ? `Page ${lowPage} of ${pages}` : '';
         $('lowPrev').disabled = lowPage <= 1;
         $('lowNext').disabled = lowPage >= pages;
+
     }
 
     function render() {
+
         $('period').textContent = data.period;
-        renderInsight(); renderKpis(); renderTrend(); renderBranches(); renderProducts(); renderHours(); renderLowStock();
+
+        renderInsight(); 
+        renderKpis(); 
+        renderTrend(); 
+        renderBranches(); 
+        renderProducts(); 
+        renderHours(); 
+        renderLowStock();
+
         $('live').classList.remove('off');
         $('liveText').textContent = 'Live · updated ' + data.updated;
+    
     }
 
     // Fetch fresh numbers; only redraw when something actually changed
     function refresh(force) {
-        if (!force && (busy || document.hidden)) return;
-        busy = true;
-        const mine = ++ticket;
-        fetch('admin-analytics.php?data=1&range=' + encodeURIComponent(range), {cache: 'no-store', credentials: 'same-origin'})
-            .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+
+        if (!force && (busy || document.hidden)) 
+            
+            return;
+        
+            busy = true;
+            const mine = ++ticket;
+
+            fetch('admin-analytics.php?data=1&range=' + encodeURIComponent(range), {
+                
+                cache: 'no-store', 
+                credentials: 'same-origin'
+            
+            }
+        
+            )
+
+            .then(r => { 
+                
+                if (!r.ok) 
+                    
+                    throw new Error(r.status); 
+                    return r.json(); 
+                
+            }
+        
+            )
+
             .then(fresh => {
-                if (mine !== ticket) return; // an older request finished late
-                const same = JSON.stringify({...fresh, updated: 0}) === JSON.stringify({...data, updated: 0});
-                data = fresh;
-                if (same && !force) { $('live').classList.remove('off'); $('liveText').textContent = 'Live · updated ' + data.updated; }
+                
+                if (mine !== ticket) 
+                    
+                    return; // an older request finished late
+                
+                    const same = JSON.stringify({...fresh, updated: 0}) === JSON.stringify({...data, updated: 0});
+                    data = fresh;
+                    
+                    if (same && !force) { 
+                        
+                        $('live').classList.remove('off'); 
+                        $('liveText').textContent = 'Live · updated ' + data.updated; 
+                    
+                    }
+
                 else render();
-            })
-            .catch(() => { if (mine !== ticket) return; $('live').classList.add('off'); $('liveText').textContent = 'Connection lost. Retrying… (reload if you were logged out)'; })
-            .finally(() => { if (mine === ticket) busy = false; });
+            }
+        
+            )
+
+            .catch(() => { 
+                
+                if (mine !== ticket) 
+                    
+                    return; 
+                    
+                    $('live').classList.add('off'); 
+                    $('liveText').textContent = 'Connection lost. Retrying… (reload if you were logged out)'; 
+                
+            }
+        
+            )
+
+            .finally(() => { 
+                
+                if (mine === ticket) 
+                    
+                    busy = false; 
+                
+            }
+        
+            );
+
     }
 
     const press = (group, btn) => group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+
     $('ranges').addEventListener('click', e => {
-        const b = e.target.closest('button'); if (!b) return;
-        range = b.dataset.range; press($('ranges'), b); history.replaceState(null, '', '?range=' + range);
-        $('liveText').textContent = 'Loading…'; refresh(true);
-    });
+        
+        const b = e.target.closest('button'); 
+        
+        if (!b) 
+            
+            return;
+        
+            range = b.dataset.range; 
+            press($('ranges'), b); 
+            history.replaceState(null, '', '?range=' + range);
+
+        $('liveText').textContent = 'Loading…'; 
+        refresh(true);
+
+    }
+
+    );
+
     $('metricTabs').addEventListener('click', e => {
-        const b = e.target.closest('button'); if (!b) return;
-        metric = b.dataset.metric; press($('metricTabs'), b); renderTrend();
-    });
-    $('lowPrev').addEventListener('click', () => { lowPage--; renderLowStock(); });
-    $('lowNext').addEventListener('click', () => { lowPage++; renderLowStock(); });
+        
+        const b = e.target.closest('button'); 
+        
+        if (!b) 
+            
+            return;
+        
+        metric = b.dataset.metric; 
+        press($('metricTabs'), b); 
+        renderTrend();
+
+    }
+
+    );
+
+    $('lowPrev').addEventListener('click', () => { 
+        
+        lowPage--; 
+        renderLowStock(); 
+    
+    }
+
+    );
+
+    $('lowNext').addEventListener('click', () => { 
+        
+        lowPage++; 
+        renderLowStock(); 
+    
+    }
+
+    );
 
     let toastTimer;
+    
     function toast(msg) {
-        const t = $('restockToast'); t.textContent = msg; t.classList.add('show');
-        clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+        
+    
+        const t = $('restockToast'); 
+        
+        t.textContent = msg; 
+        t.classList.add('show');
+        
+        clearTimeout(toastTimer); 
+        toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+
     }
+
     $('lowBody').addEventListener('click', e => {
-        const btn = e.target.closest('.restock-btn'); if (!btn) return;
-        btn.disabled = true; btn.textContent = 'Working…';
+
+        const btn = e.target.closest('.restock-btn'); 
+        
+            if (!btn) 
+                
+                return;
+        
+        btn.disabled = true; 
+        btn.textContent = 'Working…';
+        
         fetch('restock_handler.php?id=' + encodeURIComponent(btn.dataset.id))
+            
             .then(r => r.json())
             .then(d => {
-                if (!d.success) throw new Error(d.message || 'Could not restock.');
-                toast((d.name || 'Product') + ' restocked to ' + d.stock + ' units.'); refresh(true);
-            })
-            .catch(err => { toast('Error: ' + err.message); btn.disabled = false; btn.textContent = 'Restock'; });
-    });
+
+                if (!d.success) 
+                    
+                    throw new Error(d.message || 'Could not restock.');
+
+                toast((d.name || 'Product') + ' restocked to ' + d.stock + ' units.'); 
+                refresh(true);
+
+            }
+        
+            )
+
+            .catch(err => { 
+                
+                toast('Error: ' + err.message); 
+                btn.disabled = false; 
+                btn.textContent = 'Restock'; 
+            
+            }
+        
+            );
+
+    }
+
+    );
 
     let resizeTimer, lastWidth = 0;
     new ResizeObserver(entries => {
+
         const w = Math.round(entries[0].contentRect.width);
         if (w === lastWidth) return; lastWidth = w;
-        clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { renderTrend(); renderBranches(); renderHours(); }, 150);
-    }).observe(document.querySelector('.dash-body'));
+
+        clearTimeout(resizeTimer); 
+        resizeTimer = setTimeout(() => { 
+            
+            renderTrend(); 
+            renderBranches(); 
+            renderHours(); 
+        
+        }, 150);
+
+    }
+
+    ).observe(document.querySelector('.dash-body'));
 
     render();
     setInterval(() => refresh(false), REFRESH_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
-})();
+
+    document.addEventListener('visibilitychange', () => { 
+        
+    
+        if (!document.hidden) 
+            
+            refresh(false); 
+        
+    }
+
+    );
+
+}
+
+)
+
+();
+
 </script>
 <script>
 /* Mobile / tablet drawer */
 (function(){
+
   var b=document.body,btn=document.getElementById('menuBtn'),ov=document.getElementById('sbOverlay'),cl=document.getElementById('sbClose');
-  if(!btn)return;
-  function setOpen(o){b.classList.toggle('sb-open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Open menu')}
-  btn.addEventListener('click',function(){setOpen(!b.classList.contains('sb-open'))});
-  if(ov)ov.addEventListener('click',function(){setOpen(false)});
-  if(cl)cl.addEventListener('click',function(){setOpen(false)});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false)});
-  document.querySelectorAll('#sidebar a.nav-item').forEach(function(a){a.addEventListener('click',function(){setOpen(false)})});
-  window.addEventListener('resize',function(){if(window.innerWidth>1024)setOpen(false)});
-})();
+
+  if(!btn)
+    
+    return;
+
+    function setOpen(o) {
+        
+        b.classList.toggle('sb-open',o);
+        btn.setAttribute('aria-expanded',o?'true':'false');
+        btn.setAttribute('aria-label',o?'Close menu':'Open menu')
+
+    }
+
+        btn.addEventListener('click',function() {
+            
+            setOpen(!b.classList.contains('sb-open'))
+        
+        }
+    
+        );
+
+    if(ov)ov.addEventListener('click',function() {
+        
+        setOpen(false)
+    
+    }
+
+    );
+
+    if(cl)cl.addEventListener('click',function() {
+        
+        setOpen(false)
+    
+    }
+
+    );
+
+        document.addEventListener('keydown',function(e) {
+            
+            if(e.key==='Escape')setOpen(false)
+            
+        }
+    
+        );
+
+        document.querySelectorAll('#sidebar a.nav-item').forEach(function(a) {
+            
+            a.addEventListener('click',function() {
+                
+                setOpen(false)
+            
+            }
+        
+            )
+        
+        }
+    
+        );
+
+        window.addEventListener('resize',function() {
+            
+            if(window.innerWidth>1024)
+                
+                setOpen(false)
+            
+        }
+    
+        );
+
+}
+
+)
+
+();
 </script>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
