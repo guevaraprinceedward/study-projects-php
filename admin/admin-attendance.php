@@ -544,243 +544,1491 @@ $usernameEsc = htmlspecialchars($adminName);
 <title>Attendance — Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;--amber-pale:rgba(212,130,10,0.1);--sidebar-w:240px}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);pointer-events:none;z-index:0}
-#sidebar{position:fixed;top:0;left:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;overflow:hidden}
-.sb-brand{display:flex;align-items:center;gap:12px;padding:20px 16px 18px;border-bottom:1px solid var(--border);min-height:72px}
-.sb-icon{width:36px;height:36px;border:1px solid rgba(192,57,43,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-title{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--cream)}
-.sb-title span{color:#e05a5a}
-.sb-sub{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
-.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.sb-nav-label{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:400;transition:background 0.18s,color 0.18s;white-space:nowrap}
-.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
-.nav-item.active{background:rgba(192,57,43,0.1);color:#e05a5a}
-.nav-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
 
-/* ── Dropdown groups ── */
-.nav-toggle{width:100%;background:none;border:none;font-family:'Jost',sans-serif;cursor:pointer;text-align:left}
-.nav-chevron{margin-left:auto;display:flex;transition:transform 0.3s ease}
-.nav-group.open > .nav-toggle .nav-chevron{transform:rotate(180deg)}
-.nav-group.open > .nav-toggle{color:var(--text)}
-.nav-group.has-active > .nav-toggle{color:#e05a5a}
+    *,*::before,*::after {
 
-.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows 0.35s ease}
-.nav-group.open > .nav-sub{grid-template-rows:1fr}
-.nav-sub-inner{
-    overflow:hidden;min-height:0;
-    display:flex;flex-direction:column;gap:2px;
-    margin-left:22px;border-left:1px solid var(--border);
-    visibility:hidden;opacity:0;
-    transition:opacity 0.3s ease, visibility 0.35s;
-}
-.nav-group.open > .nav-sub > .nav-sub-inner{visibility:visible;opacity:1}
-.nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-.nav-sub .nav-icon{width:18px;height:18px}
-.nav-sub .nav-icon svg{width:15px;height:15px}
-.nav-group.open > .nav-toggle .nav-badge{display:none}
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
 
-.sb-footer{padding:10px;border-top:1px solid var(--border)}
-.nav-item.logout{color:#e05a5a}
-.nav-item.logout:hover{background:rgba(224,90,90,0.08)}
-#mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:100;background:rgba(11,11,9,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.topbar-sub{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#e05a5a}
-.topbar-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream)}
-.topbar-user{font-size:12.5px;color:var(--muted)}
-.topbar-user span{color:var(--gold);font-weight:500}
+    }
 
-.notif-banner{position:relative;z-index:10;padding:20px 32px 0}
-.notif-card{border-radius:6px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:13.5px}
-.notif-card.warn{background:rgba(212,130,10,0.1);border:1px solid rgba(212,130,10,0.35);color:var(--amber)}
-.notif-card.danger{background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.35);color:#e05a5a}
-.notif-card.success{background:rgba(74,122,58,0.1);border:1px solid rgba(74,122,58,0.3);color:var(--green-lt)}
+    :root {
 
-.page-body{padding:24px 32px 60px;display:flex;flex-direction:column;gap:24px;max-width:1300px}
-.page-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;color:var(--cream)}
-.page-sub{font-size:13px;color:var(--muted);margin-top:4px}
-.role-pill{display:inline-flex;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-left:8px}
-.role-pill.owner{background:rgba(201,168,76,0.14);color:var(--gold)}
-.role-pill.super_admin{background:rgba(192,57,43,0.12);color:#e05a5a}
-.role-pill.admin{background:rgba(59,130,246,0.1);color:#60a5fa}
-.role-pill.manager{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.role-pill.staff{background:rgba(107,107,88,0.12);color:var(--muted)}
+        --bg: #0b0b09;
+        --surface: #131310;
+        --card: #1a1a16;
+        --border: #2c2c24;
+        --gold: #c9a84c;
+        --gold-dim: #8a6f2e;
+        --green: #4a7a3a;
+        --green-lt: #6aaa52;
+        --cream: #f0ead8;
+        --muted: #6b6b58;
+        --text: #e8e4d8;
+        --red: #c0392b;
+        --red-pale: rgba(192,57,43,0.1);
+        --amber: #d4820a;
+        --amber-pale: rgba(212,130,10,0.1);
+        --sidebar-w: 240px;
 
-.tab-bar{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px;width:fit-content}
-.tab-btn{padding:9px 22px;border-radius:4px;border:none;background:transparent;font-family:'Jost',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:none;display:inline-block}
-.tab-btn.active{background:var(--card);color:var(--gold);border:1px solid var(--border)}
+    }
 
-.status-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.status-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:20px 22px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
-.status-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
-.status-label{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted)}
-.status-value{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--cream)}
-.status-value.green{color:var(--green-lt)}
-.status-value.amber{color:var(--amber)}
-.status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase}
-.status-badge.clocked-in{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.status-badge.clocked-out{background:rgba(201,168,76,0.08);color:var(--gold)}
-.status-badge.not-in{background:var(--red-pale);color:#e05a5a}
+    html {
 
-.punct-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase}
-.punct-badge.on-time{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.punct-badge.late{background:var(--red-pale);color:#e05a5a}
-.punct-badge.none{background:rgba(107,107,88,0.1);color:var(--muted)}
+        scroll-behavior: smooth;
 
-.cam-mode-tabs{display:flex;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:3px;margin-bottom:14px;overflow:hidden}
-.cam-mode-tab{flex:1;padding:9px 10px;border:none;background:transparent;font-family:'Jost',sans-serif;font-size:11.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.cam-mode-tab.active{background:var(--card);color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+    }
 
-.upload-zone{border:2px dashed var(--border);border-radius:4px;padding:32px 20px;text-align:center;cursor:pointer;background:var(--surface);position:relative;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
-.upload-zone.has-image{border:2px solid var(--green);padding:0;overflow:hidden;cursor:default}
-.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:2}
-.upload-zone.has-image input[type=file]{display:none}
-.upload-zone-inner{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-.upload-zone-icon{width:48px;height:48px;border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.upload-zone-text{font-size:13px;color:var(--muted);line-height:1.6;text-align:center}
-.upload-zone-text strong{color:var(--cream);display:block;font-size:14px;margin-bottom:2px}
-#upload-preview{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
-.upload-mode-note{background:rgba(212,130,10,0.06);border:1px solid rgba(212,130,10,0.2);border-radius:3px;padding:10px 14px;font-size:11.5px;color:var(--muted);margin-top:10px}
-.upload-mode-note strong{color:var(--amber)}
-.upload-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;background:rgba(212,130,10,0.1);color:var(--amber);margin-left:6px}
+    body {
 
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.panel-title{font-size:14px;font-weight:500;color:var(--cream)}
-.panel-body{padding:20px}
+        font-family: 'Jost',sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        overflow-x: hidden;
 
-#video-wrap{position:relative;border-radius:4px;overflow:hidden;background:#000;aspect-ratio:4/3}
-#att-video{width:100%;height:100%;object-fit:cover;display:block}
-#face-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
-#att-preview{width:100%;border-radius:4px;display:none}
+    }
 
-.cam-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:3px;font-family:'Jost',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;border:none}
-.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-lt)}.btn-green:disabled{opacity:0.4;cursor:not-allowed}
-.btn-gold{background:rgba(201,168,76,0.1);border:1px solid var(--gold-dim);color:var(--gold)}.btn-gold:hover{background:rgba(201,168,76,0.18)}.btn-gold:disabled{opacity:0.4;cursor:not-allowed}
-.btn-red{background:var(--red-pale);border:1px solid rgba(192,57,43,0.4);color:#e05a5a}.btn-red:hover{background:rgba(192,57,43,0.2)}.btn-red:disabled{opacity:0.4;cursor:not-allowed}
-.btn-muted{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-muted:hover{border-color:var(--gold-dim);color:var(--gold)}.btn-muted:disabled{opacity:0.4;cursor:not-allowed}
+    body::before {
 
-.readiness{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.ready-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:8px 12px;background:var(--surface);border-radius:3px}
-.ready-icon{flex-shrink:0;width:16px;text-align:center}
-.ready-item.ok{color:var(--green-lt)}
-.ready-item.fail{color:#e05a5a}
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);
+        pointer-events: none;
+        z-index: 0;
 
-.action-btns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.clock-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:3px;font-family:'Jost',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;border:none}
-.clock-in-btn{background:var(--green);color:#fff}.clock-in-btn:hover:not(:disabled){background:var(--green-lt)}
-.clock-out-btn{background:#8b2e2e;color:#fff}.clock-out-btn:hover:not(:disabled){background:var(--red)}
-.clock-btn:disabled{opacity:0.35;cursor:not-allowed}
+    }
 
-#face-status{margin-top:10px;font-size:12.5px;min-height:32px}
-.fs-ok{color:var(--green-lt);display:flex;align-items:center;gap:6px}
-.fs-fail{color:#e05a5a;display:flex;align-items:center;gap:6px}
-.fs-info{color:var(--gold);display:flex;align-items:center;gap:6px}
+    #sidebar {
 
-/* CUSTOMER SERVED CARD */
-.served-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.served-count-wrap{display:flex;align-items:baseline;gap:10px}
-.served-num{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;color:var(--gold)}
-.served-label{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)}
-.served-btns{display:flex;gap:8px}
-.served-btn{width:44px;height:44px;border-radius:50%;border:none;font-size:20px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.served-btn.plus{background:var(--green);color:#fff}.served-btn.plus:hover:not(:disabled){background:var(--green-lt)}
-.served-btn.minus{background:var(--surface);border:1px solid var(--border);color:var(--muted)}.served-btn.minus:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold)}
-.served-btn:disabled{opacity:0.35;cursor:not-allowed}
-.served-hint{font-size:11.5px;color:var(--muted)}
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        width: var(--sidebar-w);
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        z-index: 100;
+        overflow: hidden;
 
-.section-hd{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.section-hd-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
-.section-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--cream)}
+    }
 
-.table-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-table{width:100%;border-collapse:collapse}
-thead th{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
-tbody td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(44,44,36,0.5);vertical-align:middle}
-tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:rgba(255,255,255,0.02)}
-.empty-row td{text-align:center;color:var(--muted);padding:32px 16px;font-size:13px}
-.att-badge{display:inline-flex;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase}
-.att-badge.complete{background:rgba(74,122,58,0.1);color:var(--green-lt)}
-.att-badge.incomplete{background:rgba(212,130,10,0.1);color:var(--amber)}
-.status-pill{display:inline-flex;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase}
-.status-pill.pending{background:var(--amber-pale);color:var(--amber)}
-.status-pill.approved{background:rgba(59,130,246,0.1);color:#60a5fa}
-.status-pill.paid{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.payslip-link{color:var(--gold);font-size:12px;text-decoration:none;letter-spacing:0.04em}
-.payslip-link:hover{text-decoration:underline}
+    .sb-brand {
 
-.live-clock{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;color:var(--gold);letter-spacing:0.04em;text-align:center;padding:14px 0 6px}
-.shift-hint{text-align:center;font-size:12px;color:var(--muted);margin-bottom:4px}
-.shift-hint strong{color:var(--cream)}
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 16px 18px;
+        border-bottom: 1px solid var(--border);
+        min-height: 72px;
 
-.filter-bar{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.filter-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)}
-.filter-input{background:var(--surface);border:1px solid var(--border);border-radius:3px;color:var(--cream);font-family:'Jost',sans-serif;font-size:13px;padding:8px 12px;outline:none}
-.filter-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--green);border:none;border-radius:3px;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#fff;cursor:pointer}
+    }
 
-.admin-stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.admin-stat{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:20px 22px;position:relative;overflow:hidden}
-.admin-stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
-.admin-stat.green-stat::before{background:linear-gradient(90deg,var(--green-lt),transparent)}
-.admin-stat.red-stat::before{background:linear-gradient(90deg,var(--red),transparent)}
-.admin-stat.gold-stat::before{background:linear-gradient(90deg,var(--gold),transparent)}
-.admin-stat-num{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:700;line-height:1}
-.admin-stat.green-stat .admin-stat-num{color:var(--green-lt)}
-.admin-stat.red-stat .admin-stat-num{color:#e05a5a}
-.admin-stat.gold-stat .admin-stat-num{color:var(--gold)}
-.admin-stat-label{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+    .sb-icon {
 
-#toast{position:fixed;bottom:28px;right:28px;z-index:999;background:var(--card);border:1px solid var(--gold-dim);border-radius:6px;padding:16px 20px;display:flex;align-items:flex-start;gap:14px;font-size:14px;color:var(--cream);box-shadow:0 8px 32px rgba(0,0,0,0.6);transform:translateY(30px);opacity:0;transition:all 0.35s cubic-bezier(0.4,0,0.2,1);pointer-events:none;max-width:380px}
-#toast.show{transform:translateY(0);opacity:1;pointer-events:all}
-#toast.success{border-color:var(--green)}
-#toast.error{border-color:var(--red)}
-#toast.warn{border-color:var(--amber)}
-.toast-title{font-weight:600;font-size:13px;margin-bottom:3px}
-.toast-msg{font-size:12.5px;color:var(--muted);line-height:1.5}
-.toast-close{margin-left:auto;flex-shrink:0;background:transparent;border:none;color:var(--muted);cursor:pointer}
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(192,57,43,0.4);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
 
-#faceModal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity 0.3s}
-#faceModal.show{opacity:1;pointer-events:all}
-.faceModal-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:28px;max-width:480px;width:92%;transform:translateY(20px);transition:transform 0.3s;position:relative}
-#faceModal.show .faceModal-card{transform:translateY(0)}
-.modal-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream);margin-bottom:6px}
-.modal-sub{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.6}
-#reg-video-wrap{position:relative;border-radius:4px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:12px}
-#reg-video{width:100%;height:100%;object-fit:cover;display:block}
-#reg-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
-#reg-preview{width:100%;border-radius:4px;display:none;margin-bottom:12px}
-.modal-close{position:absolute;top:12px;right:12px;width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.modal-close:hover{border-color:var(--gold-dim);color:var(--cream)}
+    }
 
-@media(max-width:768px){.page-body{padding:20px 16px 48px}.two-col{grid-template-columns:1fr}.status-row,.admin-stat-row{grid-template-columns:1fr 1fr}}
-@media(max-width:480px){.status-row,.admin-stat-row{grid-template-columns:1fr}}
-@keyframes spin{to{transform:rotate(360deg)}}
+    .sb-title {
 
-/* Manipis at halos hindi nakikitang scrollbar sa sidebar */
-.sb-nav{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .3s}
-.sb-nav:hover{scrollbar-color:rgba(255,255,255,0.12) transparent}
-.sb-nav::-webkit-scrollbar{width:4px}
-.sb-nav::-webkit-scrollbar-track{background:transparent}
-.sb-nav::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
-.sb-nav:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12)}
-.sb-nav::-webkit-scrollbar-thumb:hover{background:rgba(224,90,90,0.5)}
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--cream);
+
+    }
+
+    .sb-title span {
+
+        color: #e05a5a;
+
+    }
+
+    .sb-sub {
+
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 2px;
+
+    }
+
+    .sb-nav {
+
+        flex: 1;
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow-y: auto;
+
+    }
+
+    .sb-nav-label {
+
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 10px 10px 4px;
+
+    }
+
+    .nav-item {
+
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 6px;
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 400;
+        transition: background 0.18s,color 0.18s;
+        white-space: nowrap;
+
+    }
+
+    .nav-item:hover {
+
+        background: rgba(255,255,255,0.04);
+        color: var(--text);
+
+    }
+
+    .nav-item.active {
+        
+        background: rgba(192,57,43,0.1);
+        color: #e05a5a;
+
+    }
+
+    .nav-icon {
+
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+    }
+    .nav-badge {
+
+        margin-left: auto;
+        background: var(--red);
+        color: #fff;
+        border-radius: 10px;
+        padding: 1px 7px;
+        font-size: 10px;
+
+    }
+
+    /* ── Dropdown groups ── */
+    .nav-toggle {
+
+        width: 100%;
+        background: none;
+        border: none;
+        font-family: 'Jost',sans-serif;
+        cursor: pointer;
+        text-align: left;
+
+    }
+
+    .nav-chevron {
+
+        margin-left: auto;
+        display: flex;
+        transition: transform 0.3s ease;
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-chevron {
+
+        transform: rotate(180deg);
+
+    }
+
+    .nav-group.open > .nav-toggle {
+
+        color: var(--text);
+
+    }
+
+    .nav-group.has-active > .nav-toggle {
+
+        color: #e05a5a;
+
+    }
+
+    .nav-sub {
+
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.35s ease;
+
+    }
+
+    .nav-group.open > .nav-sub {
+
+        grid-template-rows: 1fr;
+
+    }
+
+    .nav-sub-inner {
+
+        overflow: hidden;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-left: 22px;
+        border-left: 1px solid var(--border);
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity 0.3s ease, visibility 0.35s;
+
+    }
+
+    .nav-group.open > .nav-sub > .nav-sub-inner {
+
+        visibility: visible;
+        opacity: 1;
+
+    }
+
+    .nav-sub .nav-item {
+
+        padding: 9px 12px 9px 18px;
+        font-size: 13px;
+
+    }
+
+    .nav-sub .nav-icon {
+
+        width: 18px;
+        height: 18px;
+
+    }
+
+    .nav-sub .nav-icon svg {
+
+        width: 15px;
+        height: 15px;
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-badge {
+
+        display: none;
+    }
+
+    .sb-footer {
+
+        padding: 10px;
+        border-top: 1px solid var(--border);
+    }
+
+    .nav-item.logout {
+
+        color: #e05a5a;
+
+    }
+
+    .nav-item.logout:hover {
+        background: rgba(224,90,90,0.08);
+    }
+
+    
+    #mainContent {
+        margin-left: var(--sidebar-w);
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+
+    }
+
+    .topbar {
+
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(11,11,9,0.9);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+        padding: 0 32px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+
+    }
+
+    .topbar-sub {
+
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #e05a5a;
+
+    }
+
+    .topbar-title {
+
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--cream);
+
+    }
+
+    .topbar-user {
+
+        font-size: 12.5px;
+        color: var(--muted);
+
+    }
+
+    .topbar-user span {
+
+        color: var(--gold);
+        font-weight: 500;
+
+    }
+
+    .notif-banner {
+        
+        position: relative;
+        z-index: 10;
+        padding: 20px 32px 0;
+
+    }
+
+    .notif-card {
+
+        border-radius: 6px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 13.5px;
+
+    }
+    .notif-card.warn {
+
+        background: rgba(212,130,10,0.1);
+        border: 1px solid rgba(212,130,10,0.35);
+        color: var(--amber);
+
+    }
+
+    .notif-card.danger {
+
+        background: rgba(192,57,43,0.1);
+        border: 1px solid rgba(192,57,43,0.35);
+        color: #e05a5a;
+
+    }
+
+    .notif-card.success {
+
+        background: rgba(74,122,58,0.1);
+        border: 1px solid rgba(74,122,58,0.3);
+        color: var(--green-lt);
+
+    }
+
+    .page-body {
+
+        padding: 24px 32px 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 1300px;
+
+    }
+
+    .page-title {
+
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--cream);
+
+    }
+
+    .page-sub {
+
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 4px;
+
+    }
+
+
+    .role-pill {
+
+        display: inline-flex;
+        padding: 3px 9px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-left: 8px;
+    }
+
+    .role-pill.owner {
+
+        background: rgba(201,168,76,0.14);
+        color: var(--gold);
+
+    }
+
+    .role-pill.super_admin {
+
+        background: rgba(192,57,43,0.12);
+        color: #e05a5a;
+
+    }
+
+    .role-pill.admin {
+
+        background: rgba(59,130,246,0.1);
+        color: #60a5fa;
+
+    }
+
+    .role-pill.manager {
+
+        background: rgba(74,122,58,0.12);
+        color: var(--green-lt);
+
+    }
+
+    .role-pill.staff {
+
+        background: rgba(107,107,88,0.12);
+        color: var(--muted);
+
+    }
+
+    .tab-bar {
+
+        display: flex;
+        gap: 4px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px;
+        width: fit-content;
+
+    }
+
+    .tab-btn {
+
+        padding: 9px 22px;
+        border-radius: 4px;
+        border: none;
+        background: transparent;
+        font-family: 'Jost',sans-serif;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+
+    }
+
+    .tab-btn.active {
+
+        background: var(--card);
+        color: var(--gold);
+        border: 1px solid var(--border);
+
+    }
+
+    .status-row {
+
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 16px;
+
+    }
+
+    .status-card {
+
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: relative;
+        overflow: hidden;
+
+    }
+
+    .status-card::before {
+
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg,var(--gold-dim),transparent);
+
+    }
+
+    .status-label {
+
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+
+    }
+
+    .status-value {
+
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--cream);
+    }
+    .status-value.green {
+
+        color: var(--green-lt);
+
+    }
+
+    .status-value.amber {
+
+        color: var(--amber);
+
+    }
+
+    .status-badge {
+
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+
+    }
+
+    .status-badge.clocked-in {
+
+        background: rgba(74,122,58,0.12);
+        color: var(--green-lt);
+
+    }
+
+    .status-badge.clocked-out {
+
+        background: rgba(201,168,76,0.08);
+        color: var(--gold);
+
+    }
+
+    .status-badge.not-in {
+
+        background: var(--red-pale);
+        color: #e05a5a;
+
+    }
+
+    .punct-badge {
+
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+
+    }
+
+    .punct-badge.on-time {
+
+        background: rgba(74,122,58,0.12);
+        color: var(--green-lt);
+
+    }
+
+    .punct-badge.late {
+
+        background: var(--red-pale);
+        color: #e05a5a;
+
+    }
+
+    .punct-badge.none {
+
+        background: rgba(107,107,88,0.1);
+        color: var(--muted);
+
+    }
+
+    .cam-mode-tabs {
+
+        display: flex;
+        gap: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        margin-bottom: 14px;
+        overflow: hidden;
+
+    }
+
+    .cam-mode-tab {
+        
+        flex: 1;
+        padding: 9px 10px;
+        border: none;
+        background: transparent;
+        font-family: 'Jost',sans-serif;
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+
+    }
+    
+    .cam-mode-tab.active {
+        background: var(--card);
+        color: var(--gold);
+        box-shadow: inset 0 -2px 0 var(--gold);
+    }
+    .upload-zone {
+        border: 2px dashed var(--border);
+        border-radius: 4px;
+        padding: 32px 20px;
+        text-align: center;
+        cursor: pointer;
+        background: var(--surface);
+        position: relative;
+        aspect-ratio: 4/3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .upload-zone.has-image {
+        border: 2px solid var(--green);
+        padding: 0;
+        overflow: hidden;
+        cursor: default;
+    }
+    .upload-zone input[type=file] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+    }
+    .upload-zone.has-image input[type=file] {
+        display: none;
+    }
+    .upload-zone-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+    }
+    .upload-zone-icon {
+        width: 48px;
+        height: 48px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+    }
+    .upload-zone-text {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+        text-align: center;
+    }
+    .upload-zone-text strong {
+        color: var(--cream);
+        display: block;
+        font-size: 14px;
+        margin-bottom: 2px;
+    }
+    #upload-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-radius: 2px;
+    }
+    .upload-mode-note {
+        background: rgba(212,130,10,0.06);
+        border: 1px solid rgba(212,130,10,0.2);
+        border-radius: 3px;
+        padding: 10px 14px;
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 10px;
+    }
+    .upload-mode-note strong {
+        color: var(--amber);
+    }
+    .upload-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(212,130,10,0.1);
+        color: var(--amber);
+        margin-left: 6px;
+    }
+    .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+    .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .panel-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .panel-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--cream);
+    }
+    .panel-body {
+        padding: 20px;
+    }
+    #video-wrap {
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #000;
+        aspect-ratio: 4/3;
+    }
+    #att-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    #face-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+    #att-preview {
+        width: 100%;
+        border-radius: 4px;
+        display: none;
+    }
+    .cam-btns {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+    }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 3px;
+        font-family: 'Jost',sans-serif;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border: none;
+    }
+    .btn-green {
+        background: var(--green);
+        color: #fff;
+    }
+    .btn-green:hover {
+        background: var(--green-lt);
+    }
+    .btn-green:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .btn-gold {
+        background: rgba(201,168,76,0.1);
+        border: 1px solid var(--gold-dim);
+        color: var(--gold);
+    }
+    .btn-gold:hover {
+        background: rgba(201,168,76,0.18);
+    }
+    .btn-gold:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .btn-red {
+        background: var(--red-pale);
+        border: 1px solid rgba(192,57,43,0.4);
+        color: #e05a5a;
+    }
+    .btn-red:hover {
+        background: rgba(192,57,43,0.2);
+    }
+    .btn-red:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .btn-muted {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+    }
+    .btn-muted:hover {
+        border-color: var(--gold-dim);
+        color: var(--gold);
+    }
+    .btn-muted:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .readiness {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+    .ready-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--muted);
+        padding: 8px 12px;
+        background: var(--surface);
+        border-radius: 3px;
+    }
+    .ready-icon {
+        flex-shrink: 0;
+        width: 16px;
+        text-align: center;
+    }
+    .ready-item.ok {
+        color: var(--green-lt);
+    }
+    .ready-item.fail {
+        color: #e05a5a;
+    }
+    .action-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 16px;
+    }
+    .clock-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 14px;
+        border-radius: 3px;
+        font-family: 'Jost',sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border: none;
+    }
+    .clock-in-btn {
+        background: var(--green);
+        color: #fff;
+    }
+    .clock-in-btn:hover:not(:disabled) {
+        background: var(--green-lt);
+    }
+    .clock-out-btn {
+        background: #8b2e2e;
+        color: #fff;
+    }
+    .clock-out-btn:hover:not(:disabled) {
+        background: var(--red);
+    }
+    .clock-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+    #face-status {
+        margin-top: 10px;
+        font-size: 12.5px;
+        min-height: 32px;
+    }
+    .fs-ok {
+        color: var(--green-lt);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .fs-fail {
+        color: #e05a5a;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .fs-info {
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    /* CUSTOMER SERVED CARD */
+    .served-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    .served-count-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+    .served-num {
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 44px;
+        font-weight: 700;
+        color: var(--gold);
+    }
+    .served-label {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .served-btns {
+        display: flex;
+        gap: 8px;
+    }
+    .served-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: none;
+        font-size: 20px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .served-btn.plus {
+        background: var(--green);
+        color: #fff;
+    }
+    .served-btn.plus:hover:not(:disabled) {
+        background: var(--green-lt);
+    }
+    .served-btn.minus {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+    }
+    .served-btn.minus:hover:not(:disabled) {
+        border-color: var(--gold-dim);
+        color: var(--gold);
+    }
+    .served-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+    .served-hint {
+        font-size: 11.5px;
+        color: var(--muted);
+    }
+    .section-hd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .section-hd-line {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg,var(--border),transparent);
+    }
+    .section-title {
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--cream);
+    }
+    .table-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    thead th {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 10px 16px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        font-weight: 500;
+    }
+    tbody td {
+        padding: 12px 16px;
+        font-size: 13px;
+        border-bottom: 1px solid rgba(44,44,36,0.5);
+        vertical-align: middle;
+    }
+    tbody tr:last-child td {
+        border-bottom: none;
+    }
+    tbody tr:hover {
+        background: rgba(255,255,255,0.02);
+    }
+    .empty-row td {
+        text-align: center;
+        color: var(--muted);
+        padding: 32px 16px;
+        font-size: 13px;
+    }
+    .att-badge {
+        display: inline-flex;
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .att-badge.complete {
+        background: rgba(74,122,58,0.1);
+        color: var(--green-lt);
+    }
+    .att-badge.incomplete {
+        background: rgba(212,130,10,0.1);
+        color: var(--amber);
+    }
+    .status-pill {
+        display: inline-flex;
+        padding: 3px 9px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+    .status-pill.pending {
+        background: var(--amber-pale);
+        color: var(--amber);
+    }
+    .status-pill.approved {
+        background: rgba(59,130,246,0.1);
+        color: #60a5fa;
+    }
+    .status-pill.paid {
+        background: rgba(74,122,58,0.12);
+        color: var(--green-lt);
+    }
+    .payslip-link {
+        color: var(--gold);
+        font-size: 12px;
+        text-decoration: none;
+        letter-spacing: 0.04em;
+    }
+    .payslip-link:hover {
+        text-decoration: underline;
+    }
+    .live-clock {
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 44px;
+        font-weight: 700;
+        color: var(--gold);
+        letter-spacing: 0.04em;
+        text-align: center;
+        padding: 14px 0 6px;
+    }
+    .shift-hint {
+        text-align: center;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 4px;
+    }
+    .shift-hint strong {
+        color: var(--cream);
+    }
+    .filter-bar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .filter-label {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .filter-input {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--cream);
+        font-family: 'Jost',sans-serif;
+        font-size: 13px;
+        padding: 8px 12px;
+        outline: none;
+    }
+    .filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        background: var(--green);
+        border: none;
+        border-radius: 3px;
+        font-family: 'Jost',sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #fff;
+        cursor: pointer;
+    }
+    .admin-stat-row {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 16px;
+    }
+    .admin-stat {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 20px 22px;
+        position: relative;
+        overflow: hidden;
+    }
+    .admin-stat::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+    }
+    .admin-stat.green-stat::before {
+        background: linear-gradient(90deg,var(--green-lt),transparent);
+    }
+    .admin-stat.red-stat::before {
+        background: linear-gradient(90deg,var(--red),transparent);
+    }
+    .admin-stat.gold-stat::before {
+        background: linear-gradient(90deg,var(--gold),transparent);
+    }
+    .admin-stat-num {
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 38px;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .admin-stat.green-stat .admin-stat-num {
+        color: var(--green-lt);
+    }
+    .admin-stat.red-stat .admin-stat-num {
+        color: #e05a5a;
+    }
+    .admin-stat.gold-stat .admin-stat-num {
+        color: var(--gold);
+    }
+    .admin-stat-label {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 6px;
+    }
+    #toast {
+        position: fixed;
+        bottom: 28px;
+        right: 28px;
+        z-index: 999;
+        background: var(--card);
+        border: 1px solid var(--gold-dim);
+        border-radius: 6px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        font-size: 14px;
+        color: var(--cream);
+        box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        transform: translateY(30px);
+        opacity: 0;
+        transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+        pointer-events: none;
+        max-width: 380px;
+    }
+    #toast.show {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: all;
+    }
+    #toast.success {
+        border-color: var(--green);
+    }
+    #toast.error {
+        border-color: var(--red);
+    }
+    #toast.warn {
+        border-color: var(--amber);
+    }
+    .toast-title {
+        font-weight: 600;
+        font-size: 13px;
+        margin-bottom: 3px;
+    }
+    .toast-msg {
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.5;
+    }
+    .toast-close {
+        margin-left: auto;
+        flex-shrink: 0;
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+    }
+    #faceModal {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0,0,0,0.75);
+        backdrop-filter: blur(6px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+    }
+    #faceModal.show {
+        opacity: 1;
+        pointer-events: all;
+    }
+    .faceModal-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 28px;
+        max-width: 480px;
+        width: 92%;
+        transform: translateY(20px);
+        transition: transform 0.3s;
+        position: relative;
+    }
+    #faceModal.show .faceModal-card {
+        transform: translateY(0);
+    }
+    .modal-title {
+        font-family: 'Cormorant Garamond',serif;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--cream);
+        margin-bottom: 6px;
+    }
+    .modal-sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 18px;
+        line-height: 1.6;
+    }
+    #reg-video-wrap {
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #000;
+        aspect-ratio: 4/3;
+        margin-bottom: 12px;
+    }
+    #reg-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    #reg-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+    #reg-preview {
+        width: 100%;
+        border-radius: 4px;
+        display: none;
+        margin-bottom: 12px;
+    }
+    .modal-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-close:hover {
+        border-color: var(--gold-dim);
+        color: var(--cream);
+    }
+    @media(max-width:768px) {
+        .page-body {
+            padding: 20px 16px 48px;
+        }
+        .two-col {
+            grid-template-columns: 1fr;
+        }
+        .status-row,.admin-stat-row {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    @media(max-width:480px) {
+        .status-row,.admin-stat-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    /* Manipis at halos hindi nakikitang scrollbar sa sidebar */
+    .sb-nav {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        transition: scrollbar-color .3s;
+    }
+    .sb-nav:hover {
+        scrollbar-color: rgba(255,255,255,0.12) transparent;
+    }
+    .sb-nav::-webkit-scrollbar {
+        width: 4px;
+    }
+    .sb-nav::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .sb-nav::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 4px;
+    }
+    .sb-nav:hover::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.12);
+    }
+    .sb-nav::-webkit-scrollbar-thumb:hover {
+        background: rgba(224,90,90,0.5);
+    }
 </style>
 </head>
 <body>
 
 <aside id="sidebar">
+
     <div class="sb-brand">
+
         <div class="sb-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <div><div class="sb-title">AyosCoffee<span>Negosyo</span></div><div class="sb-sub">Admin Panel</div></div>
+
     </div>
+
 <nav class="sb-nav">
 
     <?php include __DIR__ . '/admin-nav.php'; ?>
@@ -792,13 +2040,16 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
         <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
         View Menu
     </a>
-    </nav>
+
+</nav>
+
     <div class="sb-footer">
         <a href="admin-logout.php" class="nav-item logout">
             <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/></svg></span>
             Logout
         </a>
     </div>
+
 </aside>
 
 <div id="mainContent">
@@ -1391,256 +2642,690 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 
     }
 
-let state = { modelsLoaded:false, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null, stream:null, detecting:false };
-let regState = { stream:null, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null };
+    let state = { modelsLoaded:false, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null, stream:null, detecting:false };
+    let regState = { stream:null, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null };
 
-async function loadModels() {
-    try {
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        state.modelsLoaded = true;
-        setReady('r-models', true, 'Face recognition models loaded');
-        if (state.cameraReady) startDetection();
-    } catch(e) { setReady('r-models', false, 'Failed to load models: ' + e.message); }
-}
-async function startCamera(videoEl) {
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
-        videoEl.srcObject = stream; videoEl.play(); return stream;
-    } catch(e) { return null; }
-}
-const startCamBtn = document.getElementById('start-cam-btn');
-if (startCamBtn) startCamBtn.addEventListener('click', async function() {
-    this.disabled = true;
-    const video = document.getElementById('att-video');
-    state.stream = await startCamera(video);
-    if (!state.stream) { setReady('r-camera', false, 'Camera access denied'); this.disabled = false; return; }
-    this.style.display = 'none'; state.cameraReady = true;
-    setReady('r-camera', true, 'Camera active');
-    if (state.modelsLoaded) startDetection();
-});
-async function startDetection() { document.getElementById('capture-btn').disabled = false; detectLoop(); }
-async function detectLoop() {
-    if (state.captured || !state.cameraReady) return;
-    if (state.detecting) return;
-    const video = document.getElementById('att-video');
-    if (!video.videoWidth) { setTimeout(detectLoop, 150); return; }
-    state.detecting = true;
-    try {
-        const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
-        drawOverlay('face-overlay', det, video);
-        state.faceDetected = !!det;
-        if (det) setReady('r-face', true, faceRegistered ? 'Face detected — tap Capture' : 'Face detected — register first');
-        else setReady('r-face', false, 'No face detected');
-    } catch(e) {}
-    state.detecting = false;
-    if (!state.captured) setTimeout(detectLoop, 120);
-}
-function drawOverlay(canvasId, detection, videoEl) {
-    const canvas = document.getElementById(canvasId); if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = videoEl.videoWidth || videoEl.clientWidth;
-    canvas.height = videoEl.videoHeight || videoEl.clientHeight;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    if (!detection) return;
-    const box = detection.detection.box;
-    const sx = canvas.width/(videoEl.videoWidth||1), sy = canvas.height/(videoEl.videoHeight||1);
-    ctx.strokeStyle = '#6aaa52'; ctx.lineWidth = 2;
-    ctx.strokeRect(box.x*sx, box.y*sy, box.width*sx, box.height*sy);
-}
-function euclidDist(a,b){ let sum=0; for(let i=0;i<a.length;i++){const d=a[i]-b[i];sum+=d*d;} return Math.sqrt(sum); }
+    async function loadModels() {
 
-const captureBtn = document.getElementById('capture-btn');
-if (captureBtn) captureBtn.addEventListener('click', async function() {
-    if (!state.faceDetected) { showToast('No Face Detected','Please face the camera clearly.','error'); return; }
-    this.disabled = true;
-    const video = document.getElementById('att-video'), canvas = document.getElementById('att-canvas');
-    try {
-        const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
-        if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed','Could not read face.','error'); return; }
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('att-preview').src = dataUrl;
-        document.getElementById('att-preview').style.display = 'block';
-        document.getElementById('video-wrap').style.display = 'none';
-        state.captured = true; state.capturedDescriptor = Array.from(full.descriptor); state.capturedPhoto = dataUrl;
-        const faceStatus = document.getElementById('face-status');
-        if (faceRegistered && storedDescriptor) {
-            const dist = euclidDist(state.capturedDescriptor, storedDescriptor);
-            if (dist < FACE_THRESHOLD) { state.faceMatched = true; faceStatus.innerHTML = '<div class="fs-ok">Face matched — ready to clock in/out</div>'; }
-            else { state.faceMatched = false; faceStatus.innerHTML = '<div class="fs-fail">Face not recognized. Retake or use Upload Image.</div>'; }
-        } else if (!faceRegistered) {
-            faceStatus.innerHTML = '<div class="fs-info">Register your face first, or use the Upload Image tab.</div>';
-        }
-        document.getElementById('retake-btn').disabled = false;
-        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
-    } catch(e) { this.disabled = false; showToast('Error','Face scan failed.','error'); }
-});
-const retakeBtn = document.getElementById('retake-btn');
-if (retakeBtn) retakeBtn.addEventListener('click', function() {
-    document.getElementById('att-preview').style.display = 'none';
-    document.getElementById('video-wrap').style.display = 'block';
-    document.getElementById('face-status').innerHTML = '';
-    state.captured = false; state.faceMatched = false; state.capturedDescriptor = null; state.capturedPhoto = null;
-    this.disabled = true; document.getElementById('capture-btn').disabled = true;
-    document.getElementById('start-cam-btn').style.display = ''; document.getElementById('start-cam-btn').disabled = false;
-    setReady('r-camera', false, 'Camera not started');
-});
+        try {
 
-const clockInBtn = document.getElementById('clock-in-btn');
-if (clockInBtn) clockInBtn.addEventListener('click', async function() {
-    if (!isReadyForClock()) { showToast('Verification Required', isUploadMode() ? 'Upload a photo first.' : 'Capture and verify your face first.', 'error'); return; }
-    this.disabled = true; this.textContent = 'Processing...';
-    const fd = new FormData();
-    fd.append('action','clock_in'); fd.append('photo', getPhotoForSubmit());
-    if (!isUploadMode()) fd.append('descriptor', JSON.stringify(state.capturedDescriptor));
-    if (isUploadMode()) fd.append('upload_mode','1');
-    try {
-        const res = await fetch('admin-attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) {
-            showToast(data.punctuality==='late' ? '⚠️ Clocked In — Late' : '✅ Clocked In — On Time!', data.message, data.punctuality==='late'?'warn':'success');
-            setTimeout(() => location.reload(), 1800);
-        } else { showToast('Clock In Failed', data.message, 'error'); this.disabled = false; this.textContent = 'Clock In'; }
-    } catch(e) { showToast('Network Error','Please try again.','error'); this.disabled = false; }
-});
-const clockOutBtn = document.getElementById('clock-out-btn');
-if (clockOutBtn) clockOutBtn.addEventListener('click', async function() {
-    if (!isReadyForClock()) { showToast('Verification Required', isUploadMode() ? 'Upload a photo first.' : 'Capture and verify your face first.', 'error'); return; }
-    this.disabled = true; this.textContent = 'Processing...';
-    const fd = new FormData();
-    fd.append('action','clock_out'); fd.append('photo', getPhotoForSubmit());
-    if (isUploadMode()) fd.append('upload_mode','1');
-    try {
-        const res = await fetch('admin-attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) { showToast('✅ Clocked Out', data.message + ' — ' + data.duration, 'success'); setTimeout(() => location.reload(), 1800); }
-        else { showToast('Clock Out Failed', data.message, 'error'); this.disabled = false; this.textContent = 'Clock Out'; }
-    } catch(e) { showToast('Network Error','Please try again.','error'); this.disabled = false; }
-});
+            await Promise.all( [
 
-// ── CUSTOMER SERVED ──────────────────────────────────────────────────────
-async function markServed(undo) {
-    const plusBtn = document.getElementById('servedPlusBtn'), minusBtn = document.getElementById('servedMinusBtn');
-    plusBtn.disabled = true; minusBtn.disabled = true;
-    const fd = new FormData();
-    fd.append('action','mark_served');
-    if (undo) fd.append('undo','1');
-    try {
-        const res = await fetch('admin-attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) { document.getElementById('servedNum').textContent = data.customers_served; }
-        else { showToast('Cannot Update', data.message, 'error'); }
-    } catch(e) { showToast('Network Error','Please try again.','error'); }
-    plusBtn.disabled = false; minusBtn.disabled = false;
-}
+                faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+            ]
+        
+            );
 
-// ── FACE REGISTRATION MODAL ──────────────────────────────────────────────
-function openFaceModal() { document.getElementById('faceModal').classList.add('show'); startRegCamera(); }
-function closeFaceModal() {
-    document.getElementById('faceModal').classList.remove('show');
-    if (regState.stream) { regState.stream.getTracks().forEach(t => t.stop()); regState.stream = null; }
-    regState.cameraReady = false; regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-status').textContent = '';
-}
-document.getElementById('faceModal').addEventListener('click', function(e){ if (e.target===this) closeFaceModal(); });
-async function startRegCamera() {
-    const regVideo = document.getElementById('reg-video');
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-status').textContent = 'Starting camera...';
-    regState.stream = await startCamera(regVideo);
-    if (!regState.stream) { document.getElementById('reg-status').textContent = 'Camera access denied.'; document.getElementById('reg-status').style.color = '#e05a5a'; return; }
-    regState.cameraReady = true;
-    document.getElementById('reg-status').textContent = '';
-    if (state.modelsLoaded) startRegDetection();
-}
-
-async function startRegDetection() { document.getElementById('reg-capture-btn').disabled = false; regDetectLoop(); }
-
-async function regDetectLoop() {
-    if (regState.captured || !regState.cameraReady) return;
-    const video = document.getElementById('reg-video');
-    if (!video.videoWidth) { setTimeout(regDetectLoop, 150); return; }
-    try {
-        const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
-        drawOverlay('reg-overlay', det, video);
-        regState.faceDetected = !!det;
-        document.getElementById('reg-status').textContent = det ? 'Face detected — ready to capture' : 'No face detected';
-        document.getElementById('reg-status').style.color = det ? 'var(--green-lt)' : 'var(--muted)';
-    } catch(e) {}
-    if (!regState.captured) setTimeout(regDetectLoop, 120);
-}
-
-    document.getElementById('reg-capture-btn').addEventListener('click', async function() {
-
-        if (!regState.faceDetected) { 
+            state.modelsLoaded = true;
+            setReady('r-models', true, 'Face recognition models loaded');
             
-            showToast('No Face','No face detected.','error'); 
+            if (state.cameraReady) 
+                
+                startDetection();
+
+        } catch(e) { 
+            
+            setReady('r-models', false, 'Failed to load models: ' + e.message); 
+        
+        }
+    
+    }
+
+    async function startCamera(videoEl) {
+
+        try {
+
+            const stream = await navigator.mediaDevices.getUserMedia( { 
+                
+                video:{ 
+                    
+                    facingMode:'user', 
+                    width:{ideal:640}, 
+                    height:{ideal:480} 
+                
+                }, 
+                
+                audio:false 
+            
+            }
+        
+            );
+
+                videoEl.srcObject = stream; 
+                videoEl.play(); 
+                
+                return stream;
+
+        } catch(e) { 
+            
+            return null; 
+        
+        }
+
+    }
+
+    const startCamBtn = document.getElementById('start-cam-btn');
+
+    if (startCamBtn) startCamBtn.addEventListener('click', async function() {
+
+        this.disabled = true;
+        
+        const video = document.getElementById('att-video');
+        state.stream = await startCamera(video);
+        
+        if (!state.stream) { 
+            
+            setReady('r-camera', false, 'Camera access denied'); 
+            this.disabled = false; 
             
             return; 
         
         }
 
-        this.disabled = true;
+        this.style.display = 'none'; 
+        state.cameraReady = true;
+
+        setReady('r-camera', true, 'Camera active');
         
-        const video = document.getElementById('reg-video'), canvas = document.getElementById('reg-canvas');
+        if (state.modelsLoaded) 
+            
+            startDetection();
+
+    }
+
+    );
+
+    async function startDetection() { 
+        
+        document.getElementById('capture-btn').disabled = false; 
+        
+        detectLoop(); 
+    
+    }
+
+    async function detectLoop() {
+        
+        if (state.captured || !state.cameraReady) return;
+        if (state.detecting) return;
+
+        const video = document.getElementById('att-video');
+        
+        if (!video.videoWidth) { 
+            
+            setTimeout(detectLoop, 150); 
+            
+            return; 
+        
+        }
+
+        state.detecting = true;
         
         try {
+
+            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
             
+            drawOverlay('face-overlay', det, video);
+            state.faceDetected = !!det;
+            
+            if (det) setReady('r-face', true, faceRegistered ? 'Face detected — tap Capture' : 'Face detected — register first');
+            else setReady('r-face', false, 'No face detected');
+        
+        } catch(e) {}
+        
+        state.detecting = false;
+        
+        if (!state.captured) setTimeout(detectLoop, 120);
+
+    }
+
+    function drawOverlay(canvasId, detection, videoEl) {
+
+        const canvas = document.getElementById(canvasId); 
+        
+            if (!canvas) return;
+            
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = videoEl.videoWidth || videoEl.clientWidth;
+        canvas.height = videoEl.videoHeight || videoEl.clientHeight;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+
+        if (!detection) return;
+
+        const box = detection.detection.box;
+        const sx = canvas.width/(videoEl.videoWidth||1), sy = canvas.height/(videoEl.videoHeight||1);
+        ctx.strokeStyle = '#6aaa52'; ctx.lineWidth = 2;
+        ctx.strokeRect(box.x*sx, box.y*sy, box.width*sx, box.height*sy);
+
+    }
+
+    function euclidDist(a,b) { 
+        
+        let sum=0; 
+        
+        for(let i=0;i<a.length;i++) {
+            
+            const d=a[i]-b[i];sum+=d*d;
+        
+        } 
+        
+        return Math.sqrt(sum); 
+    
+    }
+
+    const captureBtn = document.getElementById('capture-btn');
+
+    if (captureBtn) captureBtn.addEventListener('click', async function() {
+
+        if (!state.faceDetected) { 
+            
+            showToast('No Face Detected','Please face the camera clearly.','error'); 
+            
+            return; 
+        
+        }
+
+            this.disabled = true;
+            const video = document.getElementById('att-video'), canvas = document.getElementById('att-canvas');
+        
+        try {
+
             const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
             
-            if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed','Try again.','error'); return; }
-            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-            canvas.getContext('2d').drawImage(video, 0, 0);
-            document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
-            document.getElementById('reg-preview').style.display = 'block';
-            document.getElementById('reg-video-wrap').style.display = 'none';
-            regState.captured = true; regState.capturedDescriptor = Array.from(full.descriptor);
-            document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
-            document.getElementById('reg-status').style.color = 'var(--green-lt)';
-            document.getElementById('reg-save-btn').disabled = false;
-            document.getElementById('reg-retake-btn').disabled = false;
-            if (regState.stream) regState.stream.getTracks().forEach(t => t.stop());
-        } catch(e) { this.disabled = false; showToast('Error','Face scan failed.','error'); }
-    });
-document.getElementById('reg-retake-btn').addEventListener('click', async function() {
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-status').textContent = '';
-    await startRegCamera();
-});
-document.getElementById('reg-save-btn').addEventListener('click', async function() {
-    if (!regState.capturedDescriptor) { showToast('No Face','No face captured.','error'); return; }
-    const origHTML = this.innerHTML; this.disabled = true; this.textContent = 'Saving...';
-    const fd = new FormData();
-    fd.append('action','register_face'); fd.append('descriptor', JSON.stringify(regState.capturedDescriptor));
-    try {
-        const res = await fetch('admin-attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) { showToast('Face Registered!','You can now clock in/out with face recognition.','success'); closeFaceModal(); setTimeout(() => location.reload(), 1200); }
-        else { showToast('Failed', data.message, 'error'); this.disabled = false; this.innerHTML = origHTML; }
-    } catch(e) { showToast('Network Error','Please try again.','error'); this.disabled = false; this.innerHTML = origHTML; }
-});
+            if (!full || !full.descriptor) { 
+                
+                this.disabled = false; 
+                
+                showToast('Scan Failed','Could not read face.','error'); 
+                
+                return; 
+            
+            }
 
-loadModels();
+            canvas.width = video.videoWidth; 
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+            document.getElementById('att-preview').src = dataUrl;
+            document.getElementById('att-preview').style.display = 'block';
+            document.getElementById('video-wrap').style.display = 'none';
+
+            state.captured = true; 
+            state.capturedDescriptor = Array.from(full.descriptor); 
+            state.capturedPhoto = dataUrl;
+
+            const faceStatus = document.getElementById('face-status');
+
+            if (faceRegistered && storedDescriptor) {
+
+                const dist = euclidDist(state.capturedDescriptor, storedDescriptor);
+
+                if (dist < FACE_THRESHOLD) { 
+                    
+                    state.faceMatched = true; 
+                    faceStatus.innerHTML = '<div class="fs-ok">Face matched — ready to clock in/out</div>'; 
+                
+                }
+
+                else { 
+                    
+                    state.faceMatched = false; 
+                    faceStatus.innerHTML = '<div class="fs-fail">Face not recognized. Retake or use Upload Image.</div>'; 
+                
+                }
+
+            } else if (!faceRegistered) {
+
+                faceStatus.innerHTML = '<div class="fs-info">Register your face first, or use the Upload Image tab.</div>';
+            
+            }
+
+            document.getElementById('retake-btn').disabled = false;
+            
+            if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+
+        } catch(e) { 
+            
+            this.disabled = false; 
+            showToast('Error','Face scan failed.','error'); 
+        
+        }
+
+    }
+
+    );
+
+    const retakeBtn = document.getElementById('retake-btn');
+
+    if (retakeBtn) retakeBtn.addEventListener('click', function() {
+
+        document.getElementById('att-preview').style.display = 'none';
+        document.getElementById('video-wrap').style.display = 'block';
+        document.getElementById('face-status').innerHTML = '';
+
+        state.captured = false; 
+        state.faceMatched = false; 
+        state.capturedDescriptor = null; 
+        state.capturedPhoto = null;
+
+        this.disabled = true; 
+        
+        document.getElementById('capture-btn').disabled = true;
+        document.getElementById('start-cam-btn').style.display = ''; 
+        document.getElementById('start-cam-btn').disabled = false;
+        
+        setReady('r-camera', false, 'Camera not started');
+    }
+
+    );
+
+    const clockInBtn = document.getElementById('clock-in-btn');
+
+    if (clockInBtn) clockInBtn.addEventListener('click', async function() {
+
+        if (!isReadyForClock()) { 
+            
+            showToast('Verification Required', isUploadMode() ? 'Upload a photo first.' : 'Capture and verify your face first.', 'error'); 
+            
+            return; 
+        
+        }
+
+        this.disabled = true; 
+        this.textContent = 'Processing...';
+
+        const fd = new FormData();
+
+        fd.append('action','clock_in'); 
+        fd.append('photo', getPhotoForSubmit());
+
+        if (!isUploadMode()) fd.append('descriptor', JSON.stringify(state.capturedDescriptor));
+        if (isUploadMode()) fd.append('upload_mode','1');
+
+        try {
+
+            const res = await fetch('admin-attendance.php', { 
+                
+                method:'POST', 
+                body:fd 
+            
+            }
+        
+            );
+
+            const data = await res.json();
+            
+            if (data.success) {
+
+                showToast(data.punctuality==='late' ? '⚠️ Clocked In — Late' : '✅ Clocked In — On Time!', data.message, data.punctuality==='late'?'warn':'success');
+                setTimeout(() => location.reload(), 1800);
+
+            } else { 
+                
+                showToast('Clock In Failed', data.message, 'error'); 
+                
+                this.disabled = false; 
+                this.textContent = 'Clock In'; 
+            
+            }
+
+        } catch(e) { 
+            
+            showToast('Network Error','Please try again.','error'); 
+            
+            this.disabled = false; 
+        
+        }
+
+    }
+
+    );
+
+    const clockOutBtn = document.getElementById('clock-out-btn');
+
+    if (clockOutBtn) clockOutBtn.addEventListener('click', async function() {
+
+        if (!isReadyForClock()) { 
+            
+            showToast('Verification Required', isUploadMode() ? 'Upload a photo first.' : 'Capture and verify your face first.', 'error'); 
+            
+            return; 
+        
+        }
+
+        this.disabled = true; 
+        this.textContent = 'Processing...';
+
+        const fd = new FormData();
+        
+        fd.append('action','clock_out'); 
+        fd.append('photo', getPhotoForSubmit());
+
+        if (isUploadMode()) fd.append('upload_mode','1');
+
+        try {
+
+            const res = await fetch('admin-attendance.php', { 
+                
+                method:'POST', 
+                body:fd 
+            
+            }
+        
+            );
+
+            const data = await res.json();
+            
+            if (data.success) { 
+                
+                showToast('✅ Clocked Out', data.message + ' — ' + data.duration, 'success'); 
+                setTimeout(() => location.reload(), 1800); 
+            
+            }
+
+            else { 
+                
+                showToast('Clock Out Failed', data.message, 'error'); 
+                
+                this.disabled = false; 
+                this.textContent = 'Clock Out'; 
+            
+            }
+
+        } catch(e) { 
+            
+            showToast('Network Error','Please try again.','error'); 
+            
+            this.disabled = false; 
+        
+        }
+
+    }
+
+    );
+
+    // ── CUSTOMER SERVED ──────────────────────────────────────────────────────
+    async function markServed(undo) {
+
+        const plusBtn = document.getElementById('servedPlusBtn'), 
+              minusBtn = document.getElementById('servedMinusBtn');
+
+        plusBtn.disabled = true; 
+        minusBtn.disabled = true;
+
+        const fd = new FormData();
+        fd.append('action','mark_served');
+        
+        if (undo) fd.append('undo','1');
+
+        try {
+
+            const res = await fetch('admin-attendance.php', { method:'POST', body:fd });
+            const data = await res.json();
+
+            if (data.success) { 
+                
+                document.getElementById('servedNum').textContent = data.customers_served; 
+            
+            }
+
+            else { 
+                
+                showToast('Cannot Update', data.message, 'error'); 
+            
+            }
+
+        } catch(e) { 
+            
+            showToast('Network Error','Please try again.','error'); 
+        
+        }
+
+        plusBtn.disabled = false; 
+        minusBtn.disabled = false;
+
+    }
+
+    // ── FACE REGISTRATION MODAL ──────────────────────────────────────────────
+    function openFaceModal() { 
+        
+        document.getElementById('faceModal').classList.add('show'); 
+        
+        startRegCamera(); 
+    
+    }
+
+    function closeFaceModal() {
+        
+        document.getElementById('faceModal').classList.remove('show');
+        
+        if (regState.stream) { 
+            
+            regState.stream.getTracks().forEach(t => t.stop()); 
+            regState.stream = null; 
+        
+        }
+
+        regState.cameraReady = false; 
+        regState.captured = false; 
+        regState.capturedDescriptor = null;
+
+        document.getElementById('reg-preview').style.display = 'none';
+        document.getElementById('reg-video-wrap').style.display = 'block';
+        document.getElementById('reg-capture-btn').disabled = true;
+        document.getElementById('reg-save-btn').disabled = true;
+        document.getElementById('reg-retake-btn').disabled = true;
+        document.getElementById('reg-status').textContent = '';
+
+    }
+
+    document.getElementById('faceModal').addEventListener('click', function(e) { 
+        
+        if (e.target===this) 
+            
+            closeFaceModal(); 
+        
+    }
+
+    );
+
+    async function startRegCamera() {
+        
+        const regVideo = document.getElementById('reg-video');
+        
+        document.getElementById('reg-preview').style.display = 'none';
+        document.getElementById('reg-video-wrap').style.display = 'block';
+        regState.captured = false; regState.capturedDescriptor = null;
+        document.getElementById('reg-capture-btn').disabled = true;
+        document.getElementById('reg-save-btn').disabled = true;
+        document.getElementById('reg-retake-btn').disabled = true;
+        document.getElementById('reg-status').textContent = 'Starting camera...';
+        regState.stream = await startCamera(regVideo);
+
+        if (!regState.stream) { 
+            
+            document.getElementById('reg-status').textContent = 'Camera access denied.'; 
+            document.getElementById('reg-status').style.color = '#e05a5a'; 
+            
+            return; 
+        
+        }
+
+        regState.cameraReady = true;
+        document.getElementById('reg-status').textContent = '';
+        
+        if (state.modelsLoaded) 
+            
+            startRegDetection();
+
+    }
+
+    async function startRegDetection() { 
+        
+        document.getElementById('reg-capture-btn').disabled = false; 
+        
+        regDetectLoop(); 
+    
+    }
+
+    async function regDetectLoop() {
+        
+        if (regState.captured || !regState.cameraReady) return;
+
+        const video = document.getElementById('reg-video');
+        
+        if (!video.videoWidth) { 
+            
+            setTimeout(regDetectLoop, 150); 
+            
+            return; 
+        
+        }
+
+        try {
+            
+            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
+            drawOverlay('reg-overlay', det, video);
+            
+            regState.faceDetected = !!det;
+            document.getElementById('reg-status').textContent = det ? 'Face detected — ready to capture' : 'No face detected';
+            document.getElementById('reg-status').style.color = det ? 'var(--green-lt)' : 'var(--muted)';
+
+        } catch(e) {}
+        
+        if (!regState.captured) 
+            
+            setTimeout(regDetectLoop, 120);
+
+    }
+
+        document.getElementById('reg-capture-btn').addEventListener('click', async function() {
+
+            if (!regState.faceDetected) { 
+                
+                showToast('No Face','No face detected.','error'); 
+                
+                return; 
+            
+            }
+
+            this.disabled = true;
+            
+            const video = document.getElementById('reg-video'), canvas = document.getElementById('reg-canvas');
+            
+            try {
+                
+                const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
+                
+                if (!full || !full.descriptor) { 
+                    
+                    this.disabled = false; 
+                    
+                    showToast('Scan Failed','Try again.','error'); 
+                    
+                    return; 
+                
+                }
+
+                canvas.width = video.videoWidth; 
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+
+                document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
+                document.getElementById('reg-preview').style.display = 'block';
+                document.getElementById('reg-video-wrap').style.display = 'none';
+
+                regState.captured = true; 
+                regState.capturedDescriptor = Array.from(full.descriptor);
+
+                document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
+                document.getElementById('reg-status').style.color = 'var(--green-lt)';
+                document.getElementById('reg-save-btn').disabled = false;
+                document.getElementById('reg-retake-btn').disabled = false;
+
+                if (regState.stream) 
+                    
+                    regState.stream.getTracks().forEach(t => t.stop());
+
+            } catch(e) { 
+                
+                this.disabled = false; 
+                
+                showToast('Error','Face scan failed.','error'); 
+            
+            }
+
+        }
+    
+        );
+
+    document.getElementById('reg-retake-btn').addEventListener('click', async function() {
+
+        document.getElementById('reg-preview').style.display = 'none';
+        document.getElementById('reg-video-wrap').style.display = 'block';
+        regState.captured = false; regState.capturedDescriptor = null;
+        document.getElementById('reg-save-btn').disabled = true;
+        document.getElementById('reg-retake-btn').disabled = true;
+        document.getElementById('reg-capture-btn').disabled = true;
+        document.getElementById('reg-status').textContent = '';
+
+        await startRegCamera();
+    }
+
+    );
+
+    document.getElementById('reg-save-btn').addEventListener('click', async function() {
+
+        if (!regState.capturedDescriptor) { 
+            
+            showToast('No Face','No face captured.','error'); 
+            
+            return; 
+        
+        }
+
+        const origHTML = this.innerHTML; 
+                         this.disabled = true; 
+                         this.textContent = 'Saving...';
+
+        const fd = new FormData();
+
+        fd.append('action','register_face'); 
+        fd.append('descriptor', JSON.stringify(regState.capturedDescriptor));
+
+        try {
+
+            const res = await fetch('admin-attendance.php', { 
+                
+                method:'POST', 
+                body:fd 
+            
+            }
+        
+            );
+
+            const data = await res.json();
+            if (data.success) { showToast('Face Registered!','You can now clock in/out with face recognition.','success'); closeFaceModal(); setTimeout(() => location.reload(), 1200); }
+            else { showToast('Failed', data.message, 'error'); this.disabled = false; this.innerHTML = origHTML; }
+        } catch(e) { 
+            
+            showToast('Network Error','Please try again.','error'); 
+            
+            this.disabled = false; 
+            this.innerHTML = origHTML; 
+
+        }
+
+    }
+
+    );
+
+    loadModels();
+
 </script>
 </body>
 </html>
