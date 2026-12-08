@@ -3,12 +3,14 @@
     include 'admin-config.php';
     requireAdmin();
 
+    // Identify the current page and the logged-in administrator's role.
     $currentPage = basename($_SERVER['PHP_SELF']);
     $isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
     $ordOpen  = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
     $invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
     $attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
 
+    // Prepare notification badge counts for pending requests.
     $pendingCount = 0;
 
     if ($isOwner) {
@@ -26,6 +28,7 @@
 
     }
 
+// Count pending delivery orders for the navigation badge.
 // Pending delivery orders (badge for Orders & Sales)
     $dlvPendingCount = 0;
 
@@ -39,6 +42,7 @@
         
     }
 
+// Count paid payroll records that the employee has not confirmed receiving.
 // Paid salaries not yet confirmed (badge for non-owners)
     $toConfirm = 0;
 
@@ -65,6 +69,7 @@
 
     }
 
+// Set the available analytics date ranges.
 // ── PERIODS ────────────────────────────────────────────────────────────────
     $periods = [
         
@@ -77,6 +82,7 @@
 
     $range = (isset($_GET['range']) && is_string($_GET['range']) && isset($periods[$_GET['range']])) ? $_GET['range'] : 'month';
 
+    // Run a query and return all rows as associative arrays.
     function fetchRows($conn, $sql) {
 
         $res = $conn->query($sql);
@@ -93,8 +99,10 @@
  * All dashboard numbers for one period, compared with the previous period
  * up to the same point in time (e.g. month-to-date vs last month-to-date).
  */
+    // Build dashboard statistics for the selected period and its comparison period.
     function analyticsData($conn, $range) {
 
+    // Use the database time to keep analytics dates consistent with order timestamps.
     // Use the database clock so the ranges match orders.created_at
         $now = new DateTime(fetchRows($conn, 'SELECT NOW() AS n')[0]['n']);
         $today = (clone $now)->setTime(0, 0);
@@ -155,6 +163,7 @@
                 
     );
 
+    // Prepare chart labels: hourly for today, daily for longer periods.
     // Chart buckets: hours for "today", days for everything else
     $labels = [];
     
@@ -172,6 +181,7 @@
 
     }
 
+    // Create empty chart series and summary groups for both branches and all branches.
     $zero = array_fill(0, count($labels), 0);
     $bucket = function (DateTime $t, DateTime $from) use ($range) {
 
@@ -208,6 +218,7 @@
 
     $hours = array_fill(0, 24, 0);
 
+    // Process each order and add its sales, order count, customers, and payment totals.
     foreach ($orders as $o) {
 
         $isCur = $o['created_at'] >= $s;
@@ -247,6 +258,7 @@
 
     }
 
+    // Retrieve product sales totals for the current and previous periods.
     $items = fetchRows($conn, "
 
         SELECT o.branch AS sold_at, oi.product_id, p.name, p.category, p.branch,
@@ -261,6 +273,7 @@
         
     );
 
+    // Prepare product rankings and best-selling products by branch.
     $products = []; 
     $best = [];
 
@@ -330,6 +343,7 @@
 
     unset($g);
 
+    // Find products that have reached or fallen below their reorder level.
     $lowStock = fetchRows($conn, "SELECT id, name, stock, reorder_level, branch FROM products WHERE stock <= reorder_level ORDER BY stock ASC");
 
     return [
@@ -348,9 +362,11 @@
 
 }
 
+// Return fresh analytics data when the page requests its live data endpoint.
 // ── LIVE DATA ENDPOINT (polled by the page) ────────────────────────────────
 $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 
+// Handle background refresh requests separately from the normal page display.
 if (isset($_GET['data'])) {
 
     session_write_close(); // do not block other pages while polling
@@ -376,12 +392,14 @@ if (isset($_GET['data'])) {
 
 }
 
+// Ensure the analytics-required database columns exist before loading the dashboard.
     $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
     $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
     $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'cash'");
     $conn->query("ALTER TABLE order_items ADD COLUMN IF NOT EXISTS price decimal(10,2) DEFAULT NULL");
     $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
 
+// Load the first set of analytics data for the initial page render.
 $initial = analyticsData($conn, $range);
 
 ?>
@@ -392,6 +410,8 @@ $initial = analyticsData($conn, $range);
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Live Analytics — SIPPERÉ Café</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Page styling: layout, navigation, dashboard cards, charts, tables, and responsive rules. -->
+<style>
 <style>
 
     *,*::before,*::after {
@@ -615,6 +635,7 @@ $initial = analyticsData($conn, $range);
     
     }
 
+/* Sidebar navigation dropdown styles. */
 /* ── Dropdown groups ── */
     .nav-toggle {
         
@@ -793,6 +814,7 @@ $initial = analyticsData($conn, $range);
     
     }
 
+/* Responsive layout for tablet and mobile screens. */
 /* ══ RESPONSIVE SHELL (mobile/tablet drawer + fluid content) ══ */
     html,body {
         
@@ -1289,6 +1311,7 @@ $initial = analyticsData($conn, $range);
     }
 
 
+/* Shared section headings and table styles. */
 /* ══ SECTION HEADERS & TABLE ══ */
     .section-hd {
         
@@ -1393,6 +1416,7 @@ $initial = analyticsData($conn, $range);
     
     }
 
+/* Dashboard-specific styles for analytics cards, charts, branches, and stock alerts. */
 /* ══ ANALYTICS ══ */
     .dash-body {
         
@@ -2423,6 +2447,8 @@ $initial = analyticsData($conn, $range);
 </head>
 <body>
 
+<!-- Sidebar navigation and main dashboard page structure. -->
+<div id="sbOverlay"></div>
 <div id="sbOverlay"></div>
 <aside id="sidebar" aria-label="Admin navigation">
     <div class="sb-brand">
@@ -2432,6 +2458,7 @@ $initial = analyticsData($conn, $range);
     </div>
 <nav class="sb-nav">
 
+    <!-- Load the main admin navigation and additional feature links. -->
     <?php include __DIR__ . '/admin-nav.php'; ?>
 
     <?php include __DIR__ . '/features-menu.php'; ?>
@@ -2451,6 +2478,7 @@ $initial = analyticsData($conn, $range);
 </aside>
 
 <div id="mainContent">
+    <!-- Top bar with the mobile menu, page title, and selected reporting period. -->
     <div class="topbar">
         <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span><span></span><span></span></button>
         <div><div class="topbar-sub">Admin Panel</div><div class="topbar-title">Live Analytics</div></div>
@@ -2458,6 +2486,7 @@ $initial = analyticsData($conn, $range);
     </div>
 
     <div class="dash-body">
+        <!-- Date range controls and live connection status. -->
         <div class="toolbar">
             <div class="ranges" id="ranges" role="group" aria-label="Period">
                 <?php foreach ($periods as $k => $label): ?>
@@ -2467,6 +2496,7 @@ $initial = analyticsData($conn, $range);
             <div class="live" id="live"><span class="dot"></span><span id="liveText">Live</span></div>
         </div>
 
+        <!-- JavaScript fills these containers with live analytics results. -->
         <div class="card insight" id="insight"></div>
         <div class="kpis" id="kpis"></div>
 
@@ -2483,11 +2513,13 @@ $initial = analyticsData($conn, $range);
             <div class="chart-tip" id="tip"></div>
         </div>
 
+        <!-- Side-by-side performance summaries for Laguna and Manila. -->
         <div>
             <div class="section-hd"><div class="section-title">Branch Performance</div><div class="section-hd-line"></div></div>
             <div class="branches" id="branches"></div>
         </div>
 
+        <!-- Product rankings and busiest ordering hours. -->
         <div class="split">
             <div class="card">
                 <div class="card-head"><div><div class="card-title">Top 6 Products</div><div class="card-sub">By revenue, all branches</div></div></div>
@@ -2499,6 +2531,7 @@ $initial = analyticsData($conn, $range);
             </div>
         </div>
 
+        <!-- Products that need restocking, with paging controls. -->
         <div class="table-card">
             <div class="table-header"><div class="card-title">Low Stock Alert</div><span class="delta down" id="lowCount"></span></div>
             <table>
@@ -2511,6 +2544,9 @@ $initial = analyticsData($conn, $range);
 </div>
 
 <div id="restockToast" role="status"></div>
+<script>
+    // Open and close sidebar navigation dropdown groups.
+    document.querySelectorAll('.nav-toggle')
 <script>
     
     document.querySelectorAll('.nav-toggle').forEach(btn => {
@@ -2528,14 +2564,19 @@ $initial = analyticsData($conn, $range);
     
     );
 
+/* Main dashboard script: formatting, rendering, live updates, and user interactions. */
 /* ══ LIVE ANALYTICS ══ */
 (function () {
 
+    // Refresh dashboard data every 15 seconds.
+    const REFRESH_MS = 15000;
     const REFRESH_MS = 15000;
     let data = <?= json_encode($initial, $flags) ?>;
     let range = data.range, metric = 'sales', lowPage = 1, busy = false, ticket = 0;
     const $ = id => document.getElementById(id);
 
+    // Escape dynamic text before placing it into HTML.
+    const esc = s =>
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
         
         '&':'&amp;',
@@ -2550,6 +2591,8 @@ $initial = analyticsData($conn, $range);
 
     );
 
+    // Format currency and number values for display.
+    const peso = (n, d = 0) =>
     const peso = (n, d = 0) => '₱' + Number(n).toLocaleString('en-PH', {
         
         minimumFractionDigits: d, 
@@ -2589,6 +2632,7 @@ $initial = analyticsData($conn, $range);
 
     }
 
+    // Show whether total sales increased, decreased, or stayed the same.
     function renderInsight() {
         
         const c = data.groups.all.cur.sales, p = data.groups.all.prev.sales, diff = c - p;
@@ -2622,6 +2666,7 @@ $initial = analyticsData($conn, $range);
              </div>`;
     }
 
+    // Render the main sales, order, average order, and customer statistics.
     function renderKpis() {
 
         const g = data.groups.all;
@@ -2741,6 +2786,7 @@ $initial = analyticsData($conn, $range);
 
     }
 
+    // Update the performance chart based on the selected metric.
     function renderTrend() {
 
         const s = data.groups.all.series;
@@ -2753,6 +2799,7 @@ $initial = analyticsData($conn, $range);
     
     }
 
+    // Render branch sales, comparisons, payment methods, and best sellers.
     function renderBranches() {
         
         const total = data.groups.all.cur.sales;
@@ -2804,6 +2851,7 @@ $initial = analyticsData($conn, $range);
 
     }
 
+    // Display the top-selling products ranked by revenue.
     function renderProducts() {
 
         const top = data.products.length ? data.products[0].revenue : 0;
@@ -2816,6 +2864,7 @@ $initial = analyticsData($conn, $range);
             <div class="prod-money"><b>${peso(p.revenue)}</b>${delta(p.revenue, p.prev)}</div></div>`).join('') || '<div class="none">No products sold in this period.</div>';
     }
 
+    // Build the hourly order chart and identify the busiest hour.
     function renderHours() {
 
         const h = data.hours, used = h.map((v, i) => v ? i : -1).filter(i => i >= 0), el = $('hours');
@@ -2855,6 +2904,7 @@ $initial = analyticsData($conn, $range);
         el.innerHTML = s + '</svg>';
     }
 
+    // Display low-stock products in pages of five records.
     function renderLowStock() {
 
         const all = data.lowStock, per = 5, pages = Math.max(1, Math.ceil(all.length / per));
@@ -2882,6 +2932,8 @@ $initial = analyticsData($conn, $range);
 
     }
 
+    // Refresh all dashboard sections using the latest data.
+    function render() {
     function render() {
 
         $('period').textContent = data.period;
@@ -2900,6 +2952,7 @@ $initial = analyticsData($conn, $range);
     }
 
     // Fetch fresh numbers; only redraw when something actually changed
+    // Request updated data from PHP and refresh the dashboard when needed.
     function refresh(force) {
 
         if (!force && (busy || document.hidden)) 
@@ -2977,6 +3030,7 @@ $initial = analyticsData($conn, $range);
 
     const press = (group, btn) => group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
 
+    // Switch the reporting period when a date-range button is selected.
     $('ranges').addEventListener('click', e => {
         
         const b = e.target.closest('button'); 
@@ -2996,6 +3050,7 @@ $initial = analyticsData($conn, $range);
 
     );
 
+    // Switch the trend chart between sales and order counts.
     $('metricTabs').addEventListener('click', e => {
         
         const b = e.target.closest('button'); 
@@ -3032,6 +3087,7 @@ $initial = analyticsData($conn, $range);
 
     let toastTimer;
     
+    // Show a short status message after a restock action.
     function toast(msg) {
         
     
@@ -3045,6 +3101,7 @@ $initial = analyticsData($conn, $range);
 
     }
 
+    // Handle restock button clicks and send the selected product ID to the server.
     $('lowBody').addEventListener('click', e => {
 
         const btn = e.target.closest('.restock-btn'); 
@@ -3086,6 +3143,7 @@ $initial = analyticsData($conn, $range);
 
     );
 
+    // Redraw responsive charts when the dashboard container changes width.
     let resizeTimer, lastWidth = 0;
     new ResizeObserver(entries => {
 
@@ -3127,6 +3185,7 @@ $initial = analyticsData($conn, $range);
 
 </script>
 <script>
+/* Mobile and tablet sidebar open/close controls. */
 /* Mobile / tablet drawer */
 (function(){
 
@@ -3136,6 +3195,7 @@ $initial = analyticsData($conn, $range);
     
     return;
 
+    // Update the sidebar state and accessibility labels.
     function setOpen(o) {
         
         b.classList.toggle('sb-open',o);
@@ -3206,6 +3266,8 @@ $initial = analyticsData($conn, $range);
 
 ();
 </script>
+<!-- Load the shared currency converter widget. -->
+<?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
 </html>
