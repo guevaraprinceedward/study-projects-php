@@ -1,195 +1,459 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
+    include 'admin-config.php';
+    requireAdmin();
 
-$adminId   = (int)($_SESSION['admin']['id'] ?? 0);
-$adminName = $_SESSION['admin']['username'] ?? 'Admin';
-$adminRole = $_SESSION['admin']['role'] ?? 'staff';
-$isOwner   = $adminRole === 'owner';
+    $adminId   = (int)($_SESSION['admin']['id'] ?? 0);
+    $adminName = $_SESSION['admin']['username'] ?? 'Admin';
+    $adminRole = $_SESSION['admin']['role'] ?? 'staff';
+    $isOwner   = $adminRole === 'owner';
 
-// Only Admin and Staff clock a "customers served" count — Owner and Super Admin don't serve customers directly.
-$canServeCustomers = in_array($adminRole, ['admin', 'staff'], true);
 
-$roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','manager'=>'Manager','staff'=>'Staff'];
-$currentPage = basename($_SERVER['PHP_SELF']);
-$ordOpen = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
-$invOpen = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+    // Only Admin and Staff clock a "customers served" count — Owner and Super Admin don't serve customers directly.
+    $canServeCustomers = in_array($adminRole, ['admin', 'staff'], true);
 
-// Pending count para sa badge (Owner lang). Naka-try/catch kasi baka wala pa ang tables.
-$pendingCount = 0;
-if ($isOwner) {
-    try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
+    $roleLabels = [
+        
+        'owner'=>'Owner',
+        'super_admin'=>'Super Admin',
+        'admin'=>'Admin','manager'=>'Manager',
+        'staff'=>'Staff'
+        
+    ];
 
-// Pending delivery orders (badge para sa Orders & Sales)
-$dlvPendingCount = 0;
-try {
-    $dlvPendingCount = (int)$conn->query("SELECT COUNT(*) c FROM orders WHERE service_type='delivery' AND status='pending'")->fetch_assoc()['c'];
-} catch (Throwable $e) { $dlvPendingCount = 0; }
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $ordOpen = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
+    $invOpen = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $attOpen = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
 
-// Bilang ng sweldong Paid na hindi pa na-confirm (para sa badge, hindi para sa Owner)
-$toConfirm = 0;
-if (!$isOwner) {
-    try {
-        $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
-        $toConfirm = (int)$conn->query("
-            SELECT COUNT(*) c FROM payroll p
-            JOIN employees e ON e.id = p.employee_id
-            WHERE e.admin_id = $adminId AND p.status = 'paid' AND p.received_at IS NULL
-        ")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $toConfirm = 0; }
-}
+    // Pending count para sa badge (Owner lang). Naka-try/catch kasi baka wala pa ang tables.
+    $pendingCount = 0;
 
-// ── Ensure tables / columns exist ───────────────────────────────────────────
-$conn->query("
-    CREATE TABLE IF NOT EXISTS attendance (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT DEFAULT NULL,
-        admin_id INT DEFAULT NULL,
-        type ENUM('user','admin') NOT NULL DEFAULT 'user',
-        clock_in DATETIME DEFAULT NULL,
-        clock_out DATETIME DEFAULT NULL,
-        date DATE NOT NULL,
-        photo_in TEXT DEFAULT NULL,
-        photo_out TEXT DEFAULT NULL,
-        status VARCHAR(20) DEFAULT 'present',
-        punctuality VARCHAR(20) DEFAULT NULL,
-        minutes_late INT DEFAULT 0,
-        upload_mode TINYINT(1) DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS punctuality VARCHAR(20) DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS minutes_late INT DEFAULT 0");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS upload_mode TINYINT(1) DEFAULT 0");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS actor_role VARCHAR(20) DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS shift_notes TEXT DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS customers_served INT DEFAULT 0");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS face_descriptors (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT DEFAULT NULL,
-        admin_id INT DEFAULT NULL,
-        type ENUM('user','admin') NOT NULL DEFAULT 'user',
-        descriptor TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-");
-
-define('SHIFT_START_HOUR', 8);
-define('SHIFT_START_MIN', 0);
-
-function getPunctuality($clockInTime) {
-    $clockIn = new DateTime($clockInTime);
-    $shiftStart = new DateTime($clockIn->format('Y-m-d') . ' 08:00:00');
-    if ($clockIn <= $shiftStart) return ['status' => 'on_time', 'minutes_late' => 0];
-    $diff = $shiftStart->diff($clockIn);
-    return ['status' => 'late', 'minutes_late' => ($diff->h * 60) + $diff->i];
-}
-
-// ── AJAX ACTIONS ─────────────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    header('Content-Type: application/json');
-    $action = $_POST['action'];
-
-    if ($action === 'register_face') {
-        $descriptor = trim($_POST['descriptor'] ?? '');
-        if (empty($descriptor)) { echo json_encode(['success'=>false,'message'=>'No face descriptor provided.']); exit(); }
-        $existing = $conn->query("SELECT id FROM face_descriptors WHERE admin_id = $adminId AND type = 'admin' LIMIT 1");
-        if ($existing && $existing->num_rows > 0) {
-            $conn->query("UPDATE face_descriptors SET descriptor = '$descriptor', updated_at = NOW() WHERE admin_id = $adminId AND type = 'admin'");
-        } else {
-            $conn->query("INSERT INTO face_descriptors (admin_id, type, descriptor) VALUES ($adminId, 'admin', '$descriptor')");
+    if ($isOwner) {
+        
+        try {
+            
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
+        
+        } catch (Throwable $e) { 
+            
+            $pendingCount = 0; 
+            
         }
-        echo json_encode(['success'=>true,'message'=>'Face registered successfully!']);
-        exit();
+        
     }
 
-    if ($action === 'clock_in') {
-        $descriptor  = trim($_POST['descriptor'] ?? '');
-        $photo       = $_POST['photo'] ?? '';
-        $uploadMode  = isset($_POST['upload_mode']) ? 1 : 0;
-        $today       = date('Y-m-d');
-        $roleEsc     = $conn->real_escape_string($adminRole);
+    // Pending delivery orders (badge para sa Orders & Sales)
+    $dlvPendingCount = 0;
 
-        $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE admin_id = $adminId AND date = '$today' AND type = 'admin' LIMIT 1");
-        if ($existing && $existing->num_rows > 0) {
+    try {
+        
+        $dlvPendingCount = (int)$conn->query("SELECT COUNT(*) c FROM orders WHERE service_type='delivery' AND status='pending'")->fetch_assoc()['c'];
+    
+    } catch (Throwable $e) { 
+        
+        $dlvPendingCount = 0; 
+        
+    }
+
+    // Bilang ng sweldong Paid na hindi pa na-confirm (para sa badge, hindi para sa Owner)
+    $toConfirm = 0;
+
+    if (!$isOwner) {
+
+        try {
+
+            $conn->query(
+                
+                "ALTER TABLE payroll 
+                 ADD COLUMN IF NOT EXISTS received_at 
+                 TIMESTAMP NULL DEFAULT NULL"
+                 
+            );
+
+            $toConfirm = (int)$conn->query("
+                
+                SELECT COUNT(*) c FROM payroll p
+                JOIN employees e ON e.id = p.employee_id
+                WHERE e.admin_id = $adminId AND p.status = 'paid' AND p.received_at IS NULL
+
+            ")->fetch_assoc()['c'];
+
+        } catch (Throwable $e) { 
+            
+            $toConfirm = 0; 
+            
+        }
+
+    }
+
+    // ── Ensure tables / columns exist ───────────────────────────────────────────
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS attendance (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
+            admin_id INT DEFAULT NULL,
+            type ENUM('user','admin') NOT NULL DEFAULT 'user',
+            clock_in DATETIME DEFAULT NULL,
+            clock_out DATETIME DEFAULT NULL,
+            date DATE NOT NULL,
+            photo_in TEXT DEFAULT NULL,
+            photo_out TEXT DEFAULT NULL,
+            status VARCHAR(20) DEFAULT 'present',
+            punctuality VARCHAR(20) DEFAULT NULL,
+            minutes_late INT DEFAULT 0,
+            upload_mode TINYINT(1) DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+        )
+
+    ");
+
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS punctuality VARCHAR(20) DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS minutes_late INT DEFAULT 0");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS upload_mode TINYINT(1) DEFAULT 0");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS actor_role VARCHAR(20) DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS shift_notes TEXT DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS customers_served INT DEFAULT 0");
+
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS face_descriptors (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
+            admin_id INT DEFAULT NULL,
+            type ENUM('user','admin') NOT NULL DEFAULT 'user',
+            descriptor TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+
+    ");
+
+    define('SHIFT_START_HOUR', 8);
+    define('SHIFT_START_MIN', 0);
+
+    function getPunctuality($clockInTime) {
+
+        $clockIn = new DateTime($clockInTime);
+        $shiftStart = new DateTime($clockIn->format('Y-m-d') . ' 08:00:00');
+
+        if ($clockIn <= $shiftStart) 
+            
+            return ['status' => 'on_time', 'minutes_late' => 0];
+
+        $diff = $shiftStart->diff($clockIn);
+        
+        return ['status' => 'late', 'minutes_late' => ($diff->h * 60) + $diff->i];
+
+    }
+
+    // ── AJAX ACTIONS ─────────────────────────────────────────────────────────
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+
+            header('Content-Type: application/json');
+            $action = $_POST['action'];
+
+        if ($action === 'register_face') {
+
+            $descriptor = trim($_POST['descriptor'] ?? '');
+            
+            if (empty($descriptor)) { 
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'No face descriptor provided.'
+                    
+                ]
+                
+                ); 
+                
+                    exit(); 
+                    
+            }
+
+            $existing = $conn->query(
+                
+                "SELECT id FROM face_descriptors 
+                 WHERE admin_id = $adminId 
+                 AND type = 'admin' 
+                 LIMIT 1"
+                 
+            );
+
+            if ($existing && $existing->num_rows > 0) {
+                
+                $conn->query(
+                    
+                    "UPDATE face_descriptors 
+                    SET descriptor = '$descriptor', updated_at = NOW() 
+                    WHERE admin_id = $adminId
+                    AND type = 'admin'"
+                    
+                );
+
+            } else {
+                
+                $conn->query(
+                    
+                    "INSERT INTO face_descriptors (admin_id, type, descriptor) VALUES ($adminId, 'admin', '$descriptor')"
+                    
+                );
+
+            }
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Face registered successfully!'
+                
+            ]
+            
+            );
+
+            exit();
+        
+        }
+
+        if ($action === 'clock_in') {
+
+            $descriptor  = trim($_POST['descriptor'] ?? '');
+            $photo       = $_POST['photo'] ?? '';
+            $uploadMode  = isset($_POST['upload_mode']) ? 1 : 0;
+            $today       = date('Y-m-d');
+            $roleEsc     = $conn->real_escape_string($adminRole);
+
+            $existing = $conn->query(
+                
+                "SELECT id, clock_in FROM attendance 
+                 WHERE admin_id = $adminId 
+                 AND date = '$today' 
+                 AND type = 'admin' LIMIT 1"
+                 
+            );
+
+            if ($existing && $existing->num_rows > 0) {
+
+                $row = $existing->fetch_assoc();
+
+                if ($row['clock_in']) { 
+                    
+                    echo json_encode( [
+                        
+                        'success'=>false,
+                        'message'=>'Already clocked in today at '.date('h:i A',strtotime($row['clock_in']))]); 
+                        
+                        exit(); 
+                        
+                }
+
+            }
+
+            if (!$uploadMode) {
+
+                $faceRec = $conn->query(
+                    
+                    "SELECT descriptor FROM face_descriptors 
+                     WHERE admin_id = $adminId 
+                     AND type = 'admin' 
+                     LIMIT 1"
+                     
+                );
+
+                if (!$faceRec || $faceRec->num_rows === 0) { 
+                    
+                    echo json_encode( [
+                        
+                        'success'=>false,
+                        'message'=>'No registered face found. Please register your face first.'
+                        
+                    ]
+                    
+                    ); 
+                    
+                    exit(); 
+                    
+                }
+                
+            }
+
+                $now      = date('Y-m-d H:i:s');
+                $punct    = getPunctuality($now);
+                $pStatus  = $punct['status'];
+                $minsLate = $punct['minutes_late'];
+
+            // Owner owns the system/shift — never flagged as late.
+            if ($adminRole === 'owner') { 
+                
+                $pStatus = 'on_time'; 
+                $minsLate = 0; 
+                
+            }
+            
+            $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
+
+            $conn->query(
+                
+                    "INSERT INTO attendance (admin_id, type, clock_in, date, photo_in, status, punctuality, minutes_late, upload_mode, actor_role, customers_served)
+                     VALUES ($adminId, 'admin', '$now', '$today', '$photoEsc', 'present', '$pStatus', $minsLate, $uploadMode, '$roleEsc', 0)"
+                     
+            );
+
+            $modeLabel = $uploadMode ? ' (Photo Upload)' : '';
+            $msg = $pStatus === 'late'
+                ? 'Clocked In at '.date('h:i A').' — You are '.$minsLate.' minute(s) late.'.$modeLabel
+                : 'Clocked In at '.date('h:i A').' — On Time! Great job!'.$modeLabel;
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>$msg,
+                'time'=>date('h:i A'),
+                'punctuality'=>$pStatus,
+                'minutes_late'=>$minsLate,
+                'upload_mode'=>$uploadMode
+                
+            ]
+            
+            );
+
+            exit();
+        }
+
+        if ($action === 'clock_out') {
+
+            $photo      = $_POST['photo'] ?? '';
+            $uploadMode = isset($_POST['upload_mode']) ? 1 : 0;
+            $today      = date('Y-m-d');
+
+            $existing = $conn->query(
+                
+                "SELECT id, clock_in FROM attendance 
+                 WHERE admin_id = $adminId 
+                 AND date = '$today' 
+                 AND type = 'admin' 
+                 AND clock_out IS NULL LIMIT 1"
+                
+            );
+
+            if (!$existing || $existing->num_rows === 0) { 
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'No active clock-in found for today.'
+                    
+                ]
+                
+                ); 
+                
+                exit(); 
+                
+            }
+
+            $row      = $existing->fetch_assoc();
+            $attId    = (int)$row['id'];
+            $now      = date('Y-m-d H:i:s');
+            $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
+            $clockIn  = new DateTime($row['clock_in']);
+            $clockOut = new DateTime($now);
+            $diff     = $clockIn->diff($clockOut);
+            $hours    = $diff->h + ($diff->days * 24);
+            $mins     = $diff->i;
+
+            $conn->query(
+                
+                "UPDATE attendance 
+                 SET clock_out = '$now', photo_out = '$photoEsc' 
+                 WHERE id = $attId"
+                 
+            );
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Clock Out recorded at '.date('h:i A'),
+                'time'=>date('h:i A'),
+                'duration'=>$hours.'h '.$mins.'m'
+                
+            ]
+            
+            );
+
+            exit();
+        
+        }
+
+        // Customer-service counter — increments today's attendance row so it feeds directly
+        // into payroll's total_customers_served (see payroll_handler.php generate_payroll).
+        if ($action === 'mark_served') {
+
+            if (!in_array($adminRole, ['admin', 'staff'], true)) {
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'Customer-served tracking is only for Admin and Staff accounts.'
+                    
+                ]
+                
+                ); 
+                
+                exit();
+
+            }
+
+            $today = date('Y-m-d');
+            $delta = isset($_POST['undo']) ? -1 : 1;
+
+            $existing = $conn->query(
+                
+                "SELECT id, customers_served FROM attendance 
+                 WHERE admin_id = $adminId 
+                 AND date = '$today' 
+                 AND type = 'admin' 
+                 AND clock_in IS NOT NULL LIMIT 1"
+                 
+            );
+
+            if (!$existing || $existing->num_rows === 0) { 
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'Clock in first before marking customers served.'
+                    
+                ]
+                
+                ); 
+                
+                exit(); 
+                
+            }
+            
             $row = $existing->fetch_assoc();
-            if ($row['clock_in']) { echo json_encode(['success'=>false,'message'=>'Already clocked in today at '.date('h:i A',strtotime($row['clock_in']))]); exit(); }
+            $newCount = max(0, (int)$row['customers_served'] + $delta);
+            $conn->query("UPDATE attendance SET customers_served = $newCount WHERE id = " . (int)$row['id']);
+            echo json_encode(['success'=>true,'customers_served'=>$newCount]);
+
+            exit();
+
         }
 
-        if (!$uploadMode) {
-            $faceRec = $conn->query("SELECT descriptor FROM face_descriptors WHERE admin_id = $adminId AND type = 'admin' LIMIT 1");
-            if (!$faceRec || $faceRec->num_rows === 0) { echo json_encode(['success'=>false,'message'=>'No registered face found. Please register your face first.']); exit(); }
-        }
+        echo json_encode( [
+            
+            'success'=>false,
+            'message'=>'Unknown action.'
+            
+        ]
+        
+        );
 
-        $now      = date('Y-m-d H:i:s');
-        $punct    = getPunctuality($now);
-        $pStatus  = $punct['status'];
-        $minsLate = $punct['minutes_late'];
-        // Owner owns the system/shift — never flagged as late.
-        if ($adminRole === 'owner') { $pStatus = 'on_time'; $minsLate = 0; }
-        $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
-
-        $conn->query("INSERT INTO attendance (admin_id, type, clock_in, date, photo_in, status, punctuality, minutes_late, upload_mode, actor_role, customers_served)
-                      VALUES ($adminId, 'admin', '$now', '$today', '$photoEsc', 'present', '$pStatus', $minsLate, $uploadMode, '$roleEsc', 0)");
-
-        $modeLabel = $uploadMode ? ' (Photo Upload)' : '';
-        $msg = $pStatus === 'late'
-            ? 'Clocked In at '.date('h:i A').' — You are '.$minsLate.' minute(s) late.'.$modeLabel
-            : 'Clocked In at '.date('h:i A').' — On Time! Great job!'.$modeLabel;
-
-        echo json_encode(['success'=>true,'message'=>$msg,'time'=>date('h:i A'),'punctuality'=>$pStatus,'minutes_late'=>$minsLate,'upload_mode'=>$uploadMode]);
         exit();
+    
     }
-
-    if ($action === 'clock_out') {
-        $photo      = $_POST['photo'] ?? '';
-        $uploadMode = isset($_POST['upload_mode']) ? 1 : 0;
-        $today      = date('Y-m-d');
-
-        $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE admin_id = $adminId AND date = '$today' AND type = 'admin' AND clock_out IS NULL LIMIT 1");
-        if (!$existing || $existing->num_rows === 0) { echo json_encode(['success'=>false,'message'=>'No active clock-in found for today.']); exit(); }
-        $row      = $existing->fetch_assoc();
-        $attId    = (int)$row['id'];
-        $now      = date('Y-m-d H:i:s');
-        $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
-        $clockIn  = new DateTime($row['clock_in']);
-        $clockOut = new DateTime($now);
-        $diff     = $clockIn->diff($clockOut);
-        $hours    = $diff->h + ($diff->days * 24);
-        $mins     = $diff->i;
-        $conn->query("UPDATE attendance SET clock_out = '$now', photo_out = '$photoEsc' WHERE id = $attId");
-        echo json_encode(['success'=>true,'message'=>'Clock Out recorded at '.date('h:i A'),'time'=>date('h:i A'),'duration'=>$hours.'h '.$mins.'m']);
-        exit();
-    }
-
-    // Customer-service counter — increments today's attendance row so it feeds directly
-    // into payroll's total_customers_served (see payroll_handler.php generate_payroll).
-    if ($action === 'mark_served') {
-        if (!in_array($adminRole, ['admin', 'staff'], true)) {
-            echo json_encode(['success'=>false,'message'=>'Customer-served tracking is only for Admin and Staff accounts.']); exit();
-        }
-        $today = date('Y-m-d');
-        $delta = isset($_POST['undo']) ? -1 : 1;
-
-        $existing = $conn->query("SELECT id, customers_served FROM attendance WHERE admin_id = $adminId AND date = '$today' AND type = 'admin' AND clock_in IS NOT NULL LIMIT 1");
-        if (!$existing || $existing->num_rows === 0) { echo json_encode(['success'=>false,'message'=>'Clock in first before marking customers served.']); exit(); }
-        $row = $existing->fetch_assoc();
-        $newCount = max(0, (int)$row['customers_served'] + $delta);
-        $conn->query("UPDATE attendance SET customers_served = $newCount WHERE id = " . (int)$row['id']);
-        echo json_encode(['success'=>true,'customers_served'=>$newCount]);
-        exit();
-    }
-
-    echo json_encode(['success'=>false,'message'=>'Unknown action.']);
-    exit();
-}
 
 // ── TODAY STATUS (own) ──────────────────────────────────────────────────
 $today = date('Y-m-d');
