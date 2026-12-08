@@ -412,7 +412,6 @@ $initial = analyticsData($conn, $range);
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <!-- Page styling: layout, navigation, dashboard cards, charts, tables, and responsive rules. -->
 <style>
-<style>
 
     *,*::before,*::after {
 
@@ -2449,7 +2448,6 @@ $initial = analyticsData($conn, $range);
 
 <!-- Sidebar navigation and main dashboard page structure. -->
 <div id="sbOverlay"></div>
-<div id="sbOverlay"></div>
 <aside id="sidebar" aria-label="Admin navigation">
     <div class="sb-brand">
         <div class="sb-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
@@ -2560,6 +2558,63 @@ $initial = analyticsData($conn, $range);
     }
 
     );
+
+    // Control the responsive sidebar drawer on mobile and tablet widths.
+    (function () {
+
+        const menuButton = document.getElementById('menuBtn');
+        const overlay = document.getElementById('sbOverlay');
+        const closeButton = document.getElementById('sbClose');
+
+        if (!menuButton)
+
+            return;
+
+        function setSidebarOpen(isOpen) {
+
+            document.body.classList.toggle('sb-open', isOpen);
+            menuButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            menuButton.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+
+        }
+
+        menuButton.addEventListener('click', () => {
+
+            setSidebarOpen(!document.body.classList.contains('sb-open'));
+
+        });
+
+        if (overlay)
+
+            overlay.addEventListener('click', () => setSidebarOpen(false));
+
+        if (closeButton)
+
+            closeButton.addEventListener('click', () => setSidebarOpen(false));
+
+        document.addEventListener('keydown', event => {
+
+            if (event.key === 'Escape')
+
+                setSidebarOpen(false);
+
+        });
+
+        document.querySelectorAll('#sidebar a.nav-item').forEach(link => {
+
+            link.addEventListener('click', () => setSidebarOpen(false));
+
+        });
+
+        window.addEventListener('resize', () => {
+
+            if (window.innerWidth > 1024)
+
+                setSidebarOpen(false);
+
+        });
+
+    })();
 
 /* Main dashboard script: formatting, rendering, live updates, and user interactions. */
 /* ══ LIVE ANALYTICS ══ */
@@ -3160,7 +3215,6 @@ $initial = analyticsData($conn, $range);
 
 </script>
 <!-- Load the shared currency converter widget. -->
-<?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
 </html>
