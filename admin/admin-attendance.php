@@ -1216,7 +1216,7 @@ $usernameEsc = htmlspecialchars($adminName);
     }
 
     .cam-mode-tab {
-        
+
         flex: 1;
         padding: 9px 10px;
         border: none;
