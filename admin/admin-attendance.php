@@ -1135,104 +1135,261 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 
 <script src="https://cdn.jsdelivr.net/npm/face-api.js/dist/face-api.min.js"></script>
 <script>
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
-const FACE_THRESHOLD = 0.5;
-const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
-const storedDescriptor = <?= $storedDescriptor ? $storedDescriptor : 'null' ?>;
-const faceRegistered = <?= $faceRegistered ? 'true' : 'false' ?>;
 
-function updateClock() {
-    const now = new Date();
-    let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
-    const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
-    const el = document.getElementById('liveClock');
-    if (el) el.textContent = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ampm;
-    const shiftEl = document.querySelector('.shift-hint');
-    if (shiftEl) {
-        const shift = new Date(); shift.setHours(8,0,0,0);
-        const diffMs = shift - now; const diffMin = Math.floor(diffMs / 60000);
-        if (diffMin > 0 && diffMin <= 30) { shiftEl.innerHTML = `⚠️ Shift starts in <strong>${diffMin} min</strong>`; shiftEl.style.color='var(--amber)'; }
-        else if (diffMs < 0 && diffMs > -3600000) { shiftEl.innerHTML = `🔴 You are <strong>${Math.abs(diffMin)} min late</strong>`; shiftEl.style.color='#e05a5a'; }
-        else { shiftEl.innerHTML = 'Shift starts at <strong>8:00 AM</strong> sharp'; shiftEl.style.color='var(--muted)'; }
-    }
-}
-setInterval(updateClock, 1000); updateClock();
+    document.querySelectorAll('.nav-toggle').forEach(btn => {
 
-let uploadState = { photo: null, ready: false };
-function switchCamMode(mode) {
-    const isCamera = mode === 'camera';
-    document.getElementById('camera-mode-section').style.display = isCamera ? '' : 'none';
-    document.getElementById('upload-mode-section').style.display = isCamera ? 'none' : '';
-    document.getElementById('mode-cam-btn').classList.toggle('active', isCamera);
-    document.getElementById('mode-upload-btn').classList.toggle('active', !isCamera);
-    if (!isCamera) {
-        if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
-        setReady('r-camera', false, 'Upload mode active');
-        setReady('r-face', uploadState.ready, uploadState.ready ? 'Photo uploaded — ready' : 'No photo uploaded yet');
-    } else {
-        clearUpload();
-        setReady('r-camera', false, 'Camera not started');
-        setReady('r-face', faceRegistered, faceRegistered ? 'Face registered ✓' : 'Face not registered');
-        document.getElementById('att-preview').style.display = 'none';
-        document.getElementById('video-wrap').style.display = 'block';
-        document.getElementById('start-cam-btn').style.display = '';
-        document.getElementById('start-cam-btn').disabled = false;
-        document.getElementById('capture-btn').disabled = true;
-        document.getElementById('retake-btn').disabled = true;
-        document.getElementById('face-status').innerHTML = '';
-        state.captured = false; state.faceMatched = false; state.capturedDescriptor = null; state.capturedPhoto = null;
+        btn.addEventListener('click', () => {
+
+            const group = btn.closest('.nav-group');
+            const isOpen = group.classList.toggle('open');
+            
+            btn.setAttribute('aria-expanded', isOpen);
+        
+        }
+    
+        );
+
     }
-}
-function handleImageUpload(input) {
-    const file = input.files[0]; if (!file) return;
-    if (file.size > 5*1024*1024) { showToast('File Too Large','Max 5MB.', 'error'); input.value=''; return; }
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        uploadState.photo = e.target.result; uploadState.ready = true;
-        const preview = document.getElementById('upload-preview');
-        preview.src = e.target.result; preview.style.display = 'block';
-        document.getElementById('upload-zone-inner').style.display = 'none';
-        document.getElementById('upload-zone').classList.add('has-image');
-        document.getElementById('upload-retake-btn').style.display = '';
-        document.getElementById('upload-face-status').innerHTML = '<div class="fs-ok">Photo ready — proceed to clock in/out below</div>';
-        setReady('r-face', true, 'Photo uploaded — manual reference mode');
+
+    );
+
+    const FACE_THRESHOLD = 0.5;
+    const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+    const storedDescriptor = <?= $storedDescriptor ? $storedDescriptor : 'null' ?>;
+    const faceRegistered = <?= $faceRegistered ? 'true' : 'false' ?>;
+
+    function updateClock() {
+
+        const now = new Date();
+
+        let h = now.getHours(), 
+            m = now.getMinutes(), 
+            s = now.getSeconds();
+
+        const ampm = h >= 12 ? 'PM' : 'AM'; 
+                     h = h % 12 || 12;
+
+        const el = document.getElementById('liveClock');
+        
+        if (el) el.textContent = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+' '+ampm;
+        const shiftEl = document.querySelector('.shift-hint');
+
+        if (shiftEl) {
+
+            const shift = new Date(); 
+            shift.setHours(8,0,0,0);
+
+            const diffMs = shift - now; 
+            const diffMin = Math.floor(diffMs / 60000);
+
+            if (diffMin > 0 && diffMin <= 30) { 
+                
+                shiftEl.innerHTML = `⚠️ Shift starts in <strong>${diffMin} min</strong>`; 
+                shiftEl.style.color='var(--amber)'; 
+            
+            }
+
+            else if (diffMs < 0 && diffMs > -3600000) { 
+                
+                shiftEl.innerHTML = `🔴 You are <strong>${Math.abs(diffMin)} min late</strong>`; 
+                shiftEl.style.color='#e05a5a'; 
+            
+            }
+
+            else { 
+                
+                shiftEl.innerHTML = 'Shift starts at <strong>8:00 AM</strong> sharp'; 
+                shiftEl.style.color='var(--muted)'; 
+            
+            }
+
+        }
+
+    }
+
+    setInterval(updateClock, 1000); 
+    updateClock();
+
+    let uploadState = { 
+        
+        photo: null, 
+        ready: false 
+    
     };
-    reader.readAsDataURL(file);
-}
-function clearUpload() {
-    uploadState = { photo: null, ready: false };
-    const preview = document.getElementById('upload-preview'); if (preview) { preview.style.display='none'; preview.src=''; }
-    const inner = document.getElementById('upload-zone-inner'); if (inner) inner.style.display='';
-    const zone = document.getElementById('upload-zone'); if (zone) zone.classList.remove('has-image');
-    const retakeBtn = document.getElementById('upload-retake-btn'); if (retakeBtn) retakeBtn.style.display='none';
-    const statusEl = document.getElementById('upload-face-status'); if (statusEl) statusEl.innerHTML='';
-    const inputEl = document.getElementById('att-upload-input'); if (inputEl) inputEl.value='';
-}
-function isUploadMode() { const el = document.getElementById('upload-mode-section'); return el && el.style.display !== 'none'; }
-function getPhotoForSubmit() { return isUploadMode() ? uploadState.photo : (state.capturedPhoto || null); }
-function isReadyForClock() { if (isUploadMode()) return uploadState.ready; return state.captured && state.faceMatched; }
 
-function setReady(id, ok, msg) {
-    const el = document.getElementById(id); if (!el) return;
-    el.className = 'ready-item ' + (ok ? 'ok' : 'fail');
-    el.textContent = (ok ? '✓ ' : '✗ ') + msg;
-}
+    function switchCamMode(mode) {
 
-let toastTimer;
-function showToast(title, msg, type='success') {
-    const toast = document.getElementById('toast');
-    document.getElementById('toast-title').textContent = title;
-    document.getElementById('toast-msg').textContent = msg;
-    toast.className = 'show ' + type;
-    clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 4000);
-}
-function hideToast() { document.getElementById('toast').className = ''; }
+        const isCamera = mode === 'camera';
+        
+        document.getElementById('camera-mode-section').style.display = isCamera ? '' : 'none';
+        document.getElementById('upload-mode-section').style.display = isCamera ? 'none' : '';
+        document.getElementById('mode-cam-btn').classList.toggle('active', isCamera);
+        document.getElementById('mode-upload-btn').classList.toggle('active', !isCamera);
+
+        if (!isCamera) {
+
+            if (state.stream) { 
+                
+                state.stream.getTracks().forEach(t => t.stop()); 
+                state.stream = null; 
+            
+            }
+
+            setReady('r-camera', false, 'Upload mode active');
+            setReady('r-face', uploadState.ready, uploadState.ready ? 'Photo uploaded — ready' : 'No photo uploaded yet');
+
+        } else {
+
+            clearUpload();
+            setReady('r-camera', false, 'Camera not started');
+            setReady('r-face', faceRegistered, faceRegistered ? 'Face registered ✓' : 'Face not registered');
+
+            document.getElementById('att-preview').style.display = 'none';
+            document.getElementById('video-wrap').style.display = 'block';
+            document.getElementById('start-cam-btn').style.display = '';
+            document.getElementById('start-cam-btn').disabled = false;
+            document.getElementById('capture-btn').disabled = true;
+            document.getElementById('retake-btn').disabled = true;
+            document.getElementById('face-status').innerHTML = '';
+
+            state.captured = false; 
+            state.faceMatched = false; 
+            state.capturedDescriptor = null; 
+            state.capturedPhoto = null;
+
+        }
+
+    }
+
+    function handleImageUpload(input) {
+
+        const file = input.files[0]; 
+        if (!file) return;
+
+        if (file.size > 5*1024*1024) { 
+            
+            showToast('File Too Large','Max 5MB.', 'error'); 
+            input.value=''; 
+            
+            return; 
+        
+        }
+
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+
+            uploadState.photo = e.target.result; uploadState.ready = true;
+            const preview = document.getElementById('upload-preview');
+            preview.src = e.target.result; preview.style.display = 'block';
+            document.getElementById('upload-zone-inner').style.display = 'none';
+            document.getElementById('upload-zone').classList.add('has-image');
+            document.getElementById('upload-retake-btn').style.display = '';
+            document.getElementById('upload-face-status').innerHTML = '<div class="fs-ok">Photo ready — proceed to clock in/out below</div>';
+            setReady('r-face', true, 'Photo uploaded — manual reference mode');
+
+        };
+
+        reader.readAsDataURL(file);
+
+    }
+
+    function clearUpload() {
+
+        uploadState = { 
+            
+            photo: null, 
+            ready: false 
+        
+        };
+
+        const preview = document.getElementById('upload-preview'); 
+        
+            if (preview) { 
+                
+                preview.style.display='none'; 
+                preview.src=''; 
+            
+            }
+
+        const inner = document.getElementById('upload-zone-inner'); 
+        
+            if (inner) inner.style.display='';
+
+        const zone = document.getElementById('upload-zone'); 
+        
+            if (zone) zone.classList.remove('has-image');
+
+        const retakeBtn = document.getElementById('upload-retake-btn'); 
+        
+            if (retakeBtn) retakeBtn.style.display='none';
+        
+        const statusEl = document.getElementById('upload-face-status'); 
+            
+            if (statusEl) statusEl.innerHTML='';
+
+        const inputEl = document.getElementById('att-upload-input'); 
+        
+            if (inputEl) inputEl.value='';
+
+    }
+
+    function isUploadMode() { 
+        
+        const el = document.getElementById('upload-mode-section'); 
+        
+            return el && el.style.display !== 'none'; 
+        
+    }
+
+    function getPhotoForSubmit() { 
+        
+        return isUploadMode() ? uploadState.photo : (state.capturedPhoto || null); 
+    
+    }
+    
+    function isReadyForClock() { 
+        
+        if (isUploadMode()) 
+            
+            return uploadState.ready; 
+            return state.captured && state.faceMatched; 
+        
+    }
+
+
+    function setReady(id, ok, msg) {
+
+        const el = document.getElementById(id); 
+        
+        if (!el) return;
+
+        el.className = 'ready-item ' + (ok ? 'ok' : 'fail');
+        el.textContent = (ok ? '✓ ' : '✗ ') + msg;
+    
+    }
+
+    let toastTimer;
+
+    function showToast(title, msg, type='success') {
+
+        const toast = document.getElementById('toast');
+
+        document.getElementById('toast-title').textContent = title;
+        document.getElementById('toast-msg').textContent = msg;
+        toast.className = 'show ' + type;
+
+        clearTimeout(toastTimer); 
+        
+        toastTimer = setTimeout(hideToast, 4000);
+
+    }
+
+    function hideToast() { 
+            
+        document.getElementById('toast').className = ''; 
+
+    }
 
 let state = { modelsLoaded:false, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null, stream:null, detecting:false };
 let regState = { stream:null, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null };
@@ -1428,26 +1585,38 @@ async function regDetectLoop() {
     if (!regState.captured) setTimeout(regDetectLoop, 120);
 }
 
-document.getElementById('reg-capture-btn').addEventListener('click', async function() {
-    if (!regState.faceDetected) { showToast('No Face','No face detected.','error'); return; }
-    this.disabled = true;
-    const video = document.getElementById('reg-video'), canvas = document.getElementById('reg-canvas');
-    try {
-        const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
-        if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed','Try again.','error'); return; }
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('reg-preview').style.display = 'block';
-        document.getElementById('reg-video-wrap').style.display = 'none';
-        regState.captured = true; regState.capturedDescriptor = Array.from(full.descriptor);
-        document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
-        document.getElementById('reg-status').style.color = 'var(--green-lt)';
-        document.getElementById('reg-save-btn').disabled = false;
-        document.getElementById('reg-retake-btn').disabled = false;
-        if (regState.stream) regState.stream.getTracks().forEach(t => t.stop());
-    } catch(e) { this.disabled = false; showToast('Error','Face scan failed.','error'); }
-});
+    document.getElementById('reg-capture-btn').addEventListener('click', async function() {
+
+        if (!regState.faceDetected) { 
+            
+            showToast('No Face','No face detected.','error'); 
+            
+            return; 
+        
+        }
+
+        this.disabled = true;
+        
+        const video = document.getElementById('reg-video'), canvas = document.getElementById('reg-canvas');
+        
+        try {
+            
+            const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
+            
+            if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed','Try again.','error'); return; }
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('reg-preview').style.display = 'block';
+            document.getElementById('reg-video-wrap').style.display = 'none';
+            regState.captured = true; regState.capturedDescriptor = Array.from(full.descriptor);
+            document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
+            document.getElementById('reg-status').style.color = 'var(--green-lt)';
+            document.getElementById('reg-save-btn').disabled = false;
+            document.getElementById('reg-retake-btn').disabled = false;
+            if (regState.stream) regState.stream.getTracks().forEach(t => t.stop());
+        } catch(e) { this.disabled = false; showToast('Error','Face scan failed.','error'); }
+    });
 document.getElementById('reg-retake-btn').addEventListener('click', async function() {
     document.getElementById('reg-preview').style.display = 'none';
     document.getElementById('reg-video-wrap').style.display = 'block';
