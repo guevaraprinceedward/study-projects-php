@@ -1500,76 +1500,662 @@ $initial = analyticsData($conn, $range);
     
     }
     
-    .insight{display:flex;align-items:center;gap:16px;border-left:4px solid var(--gold-dim)}
-    .insight.up{border-left-color:var(--green-lt);background:linear-gradient(100deg,rgba(106,170,82,.13),#161612 60%)}
-    .insight.down{border-left-color:#e05a5a;background:linear-gradient(100deg,rgba(224,90,90,.13),#161612 60%)}
-    .insight-icon{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.06);color:var(--gold)}
-    .up .insight-icon{color:var(--green-lt)}.down .insight-icon{color:#e05a5a}
-    .insight b{display:block;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--cream);font-variant-numeric:lining-nums}
-    .insight span{font-size:12.5px;color:#9a9a84}
-    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-    .k-label,.label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c76}
-    .k-value{font-family:'Cormorant Garamond',serif;font-size:clamp(24px,2.6vw,36px);font-weight:700;color:var(--cream);margin:6px 0;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
-    .kpi:first-child .k-value{color:var(--gold)}
-    .k-prev{font-size:11.5px;color:#8c8c76;margin-top:6px}
-    .delta{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap}
-    .delta.up{background:rgba(106,170,82,.16);color:#85c76c}
-    .delta.down{background:rgba(224,90,90,.16);color:#ff7b72}
-    .delta.flat{background:rgba(255,255,255,.07);color:#a8a892}
-    .card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-    .card-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--cream)}
-    .card-sub{font-size:11.5px;color:#8c8c76}
-    .legend{display:flex;gap:14px;font-size:11.5px;color:#9a9a84}
-    .legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--gold);vertical-align:middle;margin-right:6px}
-    .legend i.prev{border-top:2px dashed #77775f}
-    .chart{width:100%;min-width:0}.chart svg{display:block;width:100%;overflow:visible}
-    .chart text{fill:#8c8c76;font:10.5px 'Jost',sans-serif}
-    .chart-tip{min-height:20px;font-size:12.5px;color:var(--cream);margin-top:8px;text-align:center}
-    .branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-    .branch{--accent:#6aaa52;position:relative;overflow:hidden;padding:0}
-    .branch.manila{--accent:#c9a84c}
-    .branch-top{padding:20px 22px 14px;background:radial-gradient(110% 120% at 100% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%);border-top:3px solid var(--accent)}
-    .branch-name{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-    .branch-name h3{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream)}
-    .leader{padding:4px 11px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-    .branch-sales{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:14px}
-    .branch-sales strong{font-family:'Cormorant Garamond',serif;font-size:clamp(32px,4vw,46px);line-height:1;color:var(--cream);font-variant-numeric:lining-nums;overflow-wrap:anywhere}
-    .branch-body{padding:0 22px 22px;display:flex;flex-direction:column;gap:16px}
-    .share-line{display:flex;justify-content:space-between;font-size:12px;color:#9a9a84;margin-bottom:6px}
-    .bar{height:8px;border-radius:8px;background:#292921;overflow:hidden}
-    .bar i{display:block;height:100%;border-radius:8px;background:var(--accent,var(--gold));transition:width .6s}
-    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .metric{background:rgba(0,0,0,.24);border:1px solid var(--border);border-radius:10px;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-    .metric b{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--cream);line-height:1;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
-    .metric .delta{padding:2px 7px;font-size:10.5px}
-    .bestseller{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);border-radius:10px}
-    .bestseller .star{font-size:20px;color:var(--accent)}
-    .bestseller div{flex:1;min-width:0}.bestseller b{display:block;font-weight:500;color:var(--cream);overflow-wrap:anywhere}
-    .bestseller small{font-size:11.5px;color:#8c8c76}
-    .pay{display:flex;flex-direction:column;gap:7px}
-    .pay-row{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:10px;font-size:12px;color:#9a9a84}
-    .pay-row .bar{height:5px}
-    .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-    .prod{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
-    .prod:last-child{border-bottom:none}
-    .rank{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--gold-dim);text-align:center}
-    .prod-name{font-size:13.5px;color:var(--cream);overflow-wrap:anywhere}
-    .prod-meta{font-size:11px;color:#8c8c76;margin:2px 0 6px}
-    .prod .bar{height:4px}
-    .prod-money{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-    .prod-money b{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);font-variant-numeric:lining-nums}
-    .none{padding:28px 10px;text-align:center;color:#8c8c76;font-size:13px}
-    .table-card{border-radius:14px}
-    .table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .status-pill{display:inline-flex;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--amber-pale);color:var(--amber)}
-    .status-pill.critical{background:var(--red-pale);color:#e05a5a}
-    .restock-btn{min-height:36px;padding:7px 14px;border-radius:6px;border:1px solid var(--green);background:rgba(74,122,58,.1);color:var(--green-lt);font:500 12px 'Jost',sans-serif;cursor:pointer}
-    .restock-btn:disabled{opacity:.5;cursor:wait}
-    .pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border);font-size:11.5px;color:#8c8c76}
-    .pager button{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:#9a9a84;cursor:pointer}
-    .pager button:disabled{opacity:.3;cursor:default}
-    #restockToast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);z-index:999;background:var(--card);border:1px solid var(--green);border-radius:8px;padding:12px 18px;font-size:13.5px;color:var(--cream);opacity:0;pointer-events:none;transition:.3s;max-width:calc(100vw - 24px)}
-    #restockToast.show{opacity:1;transform:translate(-50%,0)}
+    .insight { 
+        
+        display:flex;
+        align-items:center;
+        gap:16px;
+        border-left:4px solid var(--gold-dim)
+    
+    }
+
+    .insight.up {
+        
+        border-left-color:var(--green-lt);
+        background:linear-gradient(100deg,rgba(106,170,82,.13),#161612 60%)
+    
+    }
+
+    .insight.down {
+        
+        border-left-color:#e05a5a;
+        background:linear-gradient(100deg,rgba(224,90,90,.13),#161612 60%)
+    
+    }
+
+    .insight-icon {
+        
+        flex:none;
+        width:46px;
+        height:46px;
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-size:20px;
+        background:rgba(255,255,255,.06);color:var(--gold)
+    
+    }
+
+    .up .insight-icon {
+        
+        color:var(--green-lt)
+    
+    }
+    
+    .down .insight-icon {
+        
+        color:#e05a5a
+    
+    }
+
+    .insight b {
+        
+        display:block;
+        font-family:'Cormorant Garamond',serif;
+        font-size:21px;
+        color:var(--cream);
+        font-variant-numeric:lining-nums
+    
+    }
+
+    .insight span {
+        
+        font-size:12.5px;
+        color:#9a9a84
+    
+    }
+
+    .kpis {
+        
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        gap:14px
+    
+    }
+
+    .k-label,.label {
+        
+        font-size:10.5px;
+        letter-spacing:.14em;
+        text-transform:uppercase;
+        color:#8c8c76
+    
+    }
+
+    .k-value {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:clamp(24px,2.6vw,36px);
+        font-weight:700;
+        color:var(--cream);
+        margin:6px 0;
+        line-height:1.1;
+        overflow-wrap:anywhere;
+        font-variant-numeric:lining-nums
+    
+    }
+
+    .kpi:first-child .k-value {
+        
+        color:var(--gold)
+    
+    }
+
+    .k-prev {
+        
+        font-size:11.5px;
+        color:#8c8c76;
+        margin-top:6px
+    
+    }
+
+    .delta {
+        
+        display:inline-flex;
+        align-items:center;
+        gap:4px;
+        padding:3px 9px;
+        border-radius:20px;
+        font-size:11.5px;
+        font-weight:600;
+        white-space:nowrap
+    
+    }
+
+    .delta.up {
+        
+        background:rgba(106,170,82,.16);
+        color:#85c76c
+    
+    }
+
+    .delta.down {
+        
+        background:rgba(224,90,90,.16);
+        color:#ff7b72
+    
+    }
+
+    .delta.flat {
+        
+        background:rgba(255,255,255,.07);
+        color:#a8a892
+    
+    }
+
+    .card-head {
+        
+        display:flex;
+        flex-wrap:wrap;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        margin-bottom:14px
+    
+    }
+
+    .card-title {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:20px;
+        font-weight:600;
+        color:var(--cream)
+    
+    }
+
+    .card-sub {
+        
+        font-size:11.5px;
+        color:#8c8c76
+    
+    }
+
+    .legend {
+        
+        display:flex;
+        gap:14px;
+        font-size:11.5px;
+        color:#9a9a84
+    
+    }
+
+    .legend i {
+        
+        display:inline-block;
+        width:18px;
+        height:0;
+        border-top:2px solid var(--gold);
+        vertical-align:middle;
+        margin-right:6px
+    
+    }
+    
+    .legend i.prev {
+
+        border-top: 2px dashed #77775f;
+    }
+
+    .chart {
+
+        width: 100%;
+        min-width: 0;
+
+    }
+
+    .chart svg {
+
+        display: block;
+        width: 100%;
+        overflow: visible;
+
+    }
+
+    .chart text {
+
+        fill: #8c8c76;
+        font: 10.5px 'Jost', sans-serif;
+
+    }
+
+    .chart-tip {
+
+        min-height: 20px;
+        font-size: 12.5px;
+        color: var(--cream);
+        margin-top: 8px;
+        text-align: center;
+
+    }
+
+    .branches {
+        
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+
+    }
+
+    .branch {
+
+        --accent: #6aaa52;
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+
+    }
+
+    .branch.manila {
+
+        --accent: #c9a84c;
+
+    }
+
+    .branch-top {
+
+        padding: 20px 22px 14px;
+        background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%);
+        border-top: 3px solid var(--accent);
+
+    }
+
+    .branch-name {
+
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+
+    }
+
+    .branch-name h3 {
+
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 23px;
+        color: var(--cream);
+
+    }
+
+    .leader {
+
+        padding: 4px 11px;
+        border-radius: 20px;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+
+    }
+
+    .branch-sales {
+
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+        margin-top: 14px;
+
+    }
+
+    .branch-sales strong {
+
+        font-family: 'Cormorant Garamond', serif;
+        font-size: clamp(32px, 4vw, 46px);
+        line-height: 1;
+        color: var(--cream);
+        font-variant-numeric: lining-nums;
+        overflow-wrap: anywhere;
+
+    }
+
+    .branch-body {
+
+        padding: 0 22px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+
+    }
+
+    .share-line {
+
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #9a9a84;
+        margin-bottom: 6px;
+
+    }
+
+    .bar {
+
+        height: 8px;
+        border-radius: 8px;
+        background: #292921;
+        overflow: hidden;
+
+    }
+
+    .bar i {
+
+        display: block;
+        height: 100%;
+        border-radius: 8px;
+        background: var(--accent, var(--gold));
+        transition: width .6s;
+
+    }
+
+    .metrics {
+
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+
+    }
+
+    .metric {
+
+        background: rgba(0, 0, 0, .24);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        min-width: 0;
+
+    }
+
+    .metric b {
+
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 23px;
+        color: var(--cream);
+        line-height: 1;
+        overflow-wrap: anywhere;
+        font-variant-numeric: lining-nums;
+
+    }
+
+    .metric .delta {
+
+        padding: 2px 7px;
+        font-size: 10.5px;
+
+    }
+
+    .bestseller {
+
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+        border-radius: 10px;
+
+    }
+
+    .bestseller .star {
+
+        font-size: 20px;
+        color: var(--accent);
+
+    }
+
+    .bestseller div {
+
+        flex: 1;
+        min-width: 0;
+
+    }
+
+    .bestseller b {
+
+        display: block;
+        font-weight: 500;
+        color: var(--cream);
+        overflow-wrap: anywhere;
+
+    }
+
+    .bestseller small {
+
+        font-size: 11.5px;
+        color: #8c8c76;
+
+    }
+
+    .pay {
+
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+
+    }
+
+    .pay-row {
+
+        display: grid;
+        grid-template-columns: 70px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: #9a9a84;
+
+    }
+
+    .pay-row .bar {
+
+        height: 5px;
+
+    }
+
+    .split {
+
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+
+    }
+
+    .prod {
+
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--border);
+
+    }
+
+    .prod:last-child {
+
+        border-bottom: none;
+
+    }
+
+    .rank {
+
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--gold-dim);
+        text-align: center;
+
+    }
+
+    .prod-name {
+
+        font-size: 13.5px;
+        color: var(--cream);
+        overflow-wrap: anywhere;
+
+    }
+
+    .prod-meta {
+        
+        font-size: 11px;
+        color: #8c8c76;
+        margin: 2px 0 6px;
+
+    }
+
+    .prod .bar {
+
+        height: 4px;
+
+    }
+
+    .prod-money {
+
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+
+    }
+
+    .prod-money b {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:18px;
+        color:var(--gold);
+        font-variant-numeric:lining-nums
+    
+    }
+
+    .none {
+        
+        padding:28px 10px;
+        text-align:center;
+        color:#8c8c76;
+        font-size:13px
+    
+    }
+
+    .table-card {
+        
+        border-radius:14px
+    
+    }
+
+    .table-header {
+        
+        padding:16px 20px;
+        border-bottom:1px solid var(--border);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px
+    
+    }
+
+    .status-pill {
+        
+        display:inline-flex;
+        padding:3px 8px;
+        border-radius:3px;
+        font-size:10px;
+        font-weight:600;
+        letter-spacing:.08em;
+        text-transform:uppercase;
+        background:var(--amber-pale);
+        color:var(--amber)
+    
+    }
+
+    .status-pill.critical{
+        
+        background:var(--red-pale);
+        color:#e05a5a
+    
+    }
+
+    .restock-btn {
+        
+        min-height:36px;
+        padding:7px 14px;
+        border-radius:6px;
+        border:1px solid var(--green);
+        background:rgba(74,122,58,.1);
+        color:var(--green-lt);
+        font:500 12px 'Jost',sans-serif;
+        cursor:pointer
+    
+    }
+
+    .restock-btn:disabled {
+        
+        opacity:.5;
+        cursor:wait
+    
+    }
+
+    .pager {
+        
+    
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:12px 16px;
+        border-top:1px solid var(--border);
+        font-size:11.5px;
+        color:#8c8c76
+    
+    }
+
+    .pager button {
+        
+        padding:7px 14px;
+        border-radius:6px;
+        border:1px solid var(--border);
+        background:transparent;
+        color:#9a9a84;
+        cursor:pointer
+    
+    }
+
+    .pager button:disabled {
+        
+        opacity:.3;
+        cursor:default
+    
+    }
+
+    #restockToast {
+        
+        position:fixed;
+        bottom:28px;
+        left:50%;
+        transform:translate(-50%,16px);
+        z-index:999;
+        background:var(--card);
+        border:1px solid var(--green);
+        border-radius:8px;
+        padding:12px 18px;
+        font-size:13.5px;
+        color:var(--cream);
+        opacity:0;
+        pointer-events:none;
+        transition:.3s;
+        max-width:calc(100vw - 24px)
+    
+    }
+
+    #restockToast.show {
+        
+        opacity:1;
+        transform:translate(-50%,0)
+    
+    }
 
     @media(max-width:1200px) {
         
