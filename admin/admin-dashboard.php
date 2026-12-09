@@ -2208,43 +2208,147 @@ body.sb-open .menu-btn span:nth-child(3) {
         
         fd.append('action', 'upload_photo');
         fd.append('photo', file);
+        
         fetch('admin-profile_handler.php', { method: 'POST', body: fd })
+
             .then(r => r.json())
             .then(data => {
-                if (data.success) { showToast('Profile photo updated!'); setTimeout(() => location.reload(), 900); }
-                else { showToast(data.message || 'Upload failed.', true); }
-            })
+
+                if (data.success) { 
+                    
+                    showToast('Profile photo updated!'); 
+                    setTimeout(() => location.reload(), 900); 
+                
+                }
+
+                else { 
+                    
+                    showToast(data.message || 'Upload failed.', true); 
+                
+                }
+
+            }
+        
+            )
+
             .catch(() => showToast('Network error.', true));
+    
     }
 
-function removePhoto() {
-    if (!confirm('Remove your profile photo?')) return;
-    const fd = new FormData();
-    fd.append('action', 'remove_photo');
-    fetch('admin-profile_handler.php', { method: 'POST', body: fd })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) { showToast('Photo removed.'); setTimeout(() => location.reload(), 700); }
-            else showToast(data.message || 'Failed.', true);
-        })
-        .catch(() => showToast('Network error.', true));
-}
+    function removePhoto() {
+        
+        if (!confirm('Remove your profile photo?')) return;
+        const fd = new FormData();
+
+        fd.append('action', 'remove_photo');
+
+        fetch('admin-profile_handler.php', { 
+            
+            method: 'POST', 
+            body: fd 
+        
+        }
+    
+        )
+
+            .then(r => r.json())
+            .then(data => {
+
+                if (data.success) { 
+                    
+                    showToast('Photo removed.'); 
+                    setTimeout(() => location.reload(), 700); 
+                
+                }
+
+                else showToast(data.message || 'Failed.', true);
+            
+            }
+        
+            )
+
+            .catch(() => showToast('Network error.', true));
+    
+    }
+
 </script>
 
 <script>
-/* Mobile / tablet drawer */
-(function(){
-  var b=document.body,btn=document.getElementById('menuBtn'),ov=document.getElementById('sbOverlay'),cl=document.getElementById('sbClose');
-  if(!btn)return;
-  function setOpen(o){b.classList.toggle('sb-open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Open menu')}
-  btn.addEventListener('click',function(){setOpen(!b.classList.contains('sb-open'))});
-  if(ov)ov.addEventListener('click',function(){setOpen(false)});
-  if(cl)cl.addEventListener('click',function(){setOpen(false)});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false)});
-  document.querySelectorAll('#sidebar a.nav-item').forEach(function(a){a.addEventListener('click',function(){setOpen(false)})});
-  window.addEventListener('resize',function(){if(window.innerWidth>1024)setOpen(false)});
-})();
+
+    /* Mobile / tablet drawer */
+    (function(){
+
+    var b=document.body,
+        btn=document.getElementById('menuBtn'),
+        ov=document.getElementById('sbOverlay'),
+        cl=document.getElementById('sbClose');
+
+    if(!btn)
+        
+        return;
+
+    function setOpen(o) {
+        
+        b.classList.toggle('sb-open',o);
+        btn.setAttribute('aria-expanded',o?'true':'false');
+        btn.setAttribute('aria-label',o?'Close menu':'Open menu')
+    
+    }
+
+    btn.addEventListener('click',function() {
+        
+        setOpen(!b.classList.contains('sb-open'))
+    
+    }
+
+    );
+
+    if(ov)ov.addEventListener('click',function(){setOpen(false)});
+    if(cl)cl.addEventListener('click',function(){setOpen(false)});
+
+    document.addEventListener('keydown',function(e){
+        
+        if(e.key==='Escape')
+            
+            setOpen(false)
+        
+    }
+
+    );
+
+    document.querySelectorAll('#sidebar a.nav-item').forEach(function(a) {
+        
+        a.addEventListener('click',function() {
+            
+            setOpen(false)
+        
+        }
+    
+        )
+    
+    }
+
+    );
+
+    window.addEventListener('resize',function() {
+        
+        if(window.innerWidth>1024)
+            
+            setOpen(false)
+        
+    }
+
+    );
+    
+    }
+
+    )
+    
+    ();
+
 </script>
-<?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
+
+    <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
+
 </body>
 </html>
