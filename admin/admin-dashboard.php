@@ -1,103 +1,168 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
 
-$currentPage = basename($_SERVER['PHP_SELF']);
-$isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    include 'admin-config.php';
+    requireAdmin();
 
-// Mga dropdown group (bukas kapag nasa loob ng group ang kasalukuyang page)
-$ordOpen  = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
-$invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$custOpen = in_array($currentPage, ['admin-customers.php', 'admin-users.php']);
-$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php', 'admin-payroll.php']);
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
 
-// Bilang ng pending delivery orders (para sa badge)
-// Kapareho ng column na gamit sa admin-orders.php
-$dlvPendingCount = 0;
-try {
-    $dlvPendingCount = (int)$conn->query("
-        SELECT COUNT(*) c FROM orders
-        WHERE service_type = 'delivery' AND status = 'pending'
-    ")->fetch_assoc()['c'];
-} catch (Throwable $e) { $dlvPendingCount = 0; }
+    // Mga dropdown group (bukas kapag nasa loob ng group ang kasalukuyang page)
+    $ordOpen  = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
+    $invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $custOpen = in_array($currentPage, ['admin-customers.php', 'admin-users.php']);
+    $attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php', 'admin-payroll.php']);
 
-$pendingCount = 0;
-if ($isOwner) {
+    // Bilang ng pending delivery orders (para sa badge)
+    // Kapareho ng column na gamit sa admin-orders.php
+    $dlvPendingCount = 0;
+    
     try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
 
-// Bilang ng sweldong Paid na hindi pa na-confirm (para sa badge, hindi para sa Owner)
-$toConfirm = 0;
-if (!$isOwner) {
-    try {
-        $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
-        $myEmpAdminId = (int)($_SESSION['admin']['id'] ?? 0);
-        $toConfirm = (int)$conn->query("
-            SELECT COUNT(*) c FROM payroll p
-            JOIN employees e ON e.id = p.employee_id
-            WHERE e.admin_id = $myEmpAdminId AND p.status = 'paid' AND p.received_at IS NULL
+        $dlvPendingCount = (int)$conn->query("
+
+            SELECT COUNT(*) c FROM orders
+            WHERE service_type = 'delivery' AND status = 'pending'
+        
         ")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $toConfirm = 0; }
-}
 
-$conn->query("ALTER TABLE admins ADD COLUMN IF NOT EXISTS profile_photo TEXT DEFAULT NULL");
-$conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
-$conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
-$conn->query("ALTER TABLE order_items ADD COLUMN IF NOT EXISTS price decimal(10,2) DEFAULT NULL");
+    } catch (Throwable $e) { 
+        
+        $dlvPendingCount = 0; 
+        
+    }
 
-$adminId   = (int)($_SESSION['admin']['id'] ?? 0);
-$adminRow  = $conn->query("SELECT username, role, profile_photo FROM admins WHERE id = $adminId LIMIT 1")->fetch_assoc();
-$adminName = $adminRow['username'] ?? ($_SESSION['admin']['username'] ?? 'Admin');
-$adminRole = $adminRow['role'] ?? ($_SESSION['admin']['role'] ?? 'staff');
-$adminPhoto = $adminRow['profile_photo'] ?? null;
-$roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','manager'=>'Manager','staff'=>'Staff'];
+    $pendingCount = 0;
 
-// Pull a bit of employee context (position, branch) if linked
-$myEmployee = $conn->query("SELECT position, branch, pay_type, rate FROM employees WHERE admin_id = $adminId LIMIT 1")->fetch_assoc();
+    if ($isOwner) {
 
-// Today's own attendance snapshot for the little status line
-$today = date('Y-m-d');
-$todayAtt = $conn->query("SELECT clock_in, clock_out FROM attendance WHERE admin_id = $adminId AND type = 'admin' AND date = '$today' LIMIT 1")->fetch_assoc();
+        try {
 
-$month = (int)date('n');
-$year  = (int)date('Y');
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
 
-$totalSales = $conn->query("
-    SELECT COALESCE(SUM(oi.quantity * oi.price), 0) AS total
-    FROM orders o JOIN order_items oi ON o.id = oi.order_id
-    WHERE MONTH(o.created_at) = $month AND YEAR(o.created_at) = $year AND o.status != 'cancelled'
-")->fetch_assoc()['total'] ?? 0;
+        } catch (Throwable $e) { 
+            
+            $pendingCount = 0; 
+            
+        }
 
-$totalOrders = $conn->query("
-    SELECT COUNT(*) AS cnt FROM orders
-    WHERE MONTH(created_at) = $month AND YEAR(created_at) = $year AND status != 'cancelled'
-")->fetch_assoc()['cnt'] ?? 0;
+    }
 
-$totalCustomers = $conn->query("SELECT COUNT(DISTINCT user_id) AS cnt FROM orders WHERE status != 'cancelled'")->fetch_assoc()['cnt'] ?? 0;
-$avgOrder = $totalOrders > 0 ? $totalSales / $totalOrders : 0;
+    // Bilang ng sweldong Paid na hindi pa na-confirm (para sa badge, hindi para sa Owner)
+    $toConfirm = 0;
 
-$lowStockCount = $conn->query("SELECT COUNT(*) AS c FROM products WHERE stock <= reorder_level")->fetch_assoc()['c'] ?? 0;
+    if (!$isOwner) {
 
-$recentOrders = $conn->query("
-    SELECT o.id, o.created_at, o.status, COALESCE(o.total, 0) AS total,
-           (SELECT COALESCE(SUM(oi.quantity * oi.price), 0) FROM order_items oi WHERE oi.order_id = o.id) AS computed_total,
-           CASE
-               WHEN u.username IS NOT NULL THEN u.username
-               WHEN o.guest_name IS NOT NULL AND o.guest_name != '' THEN CONCAT(o.guest_name, ' (Guest)')
-               ELSE 'Guest'
-           END AS customer,
-           COALESCE(o.branch, 'laguna') AS branch
-    FROM orders o
-    LEFT JOIN users u ON o.user_id = u.id
-    ORDER BY o.created_at DESC
-    LIMIT 10
-")->fetch_all(MYSQLI_ASSOC);
+        try {
 
-$initials = strtoupper(substr($adminName, 0, 2));
+            $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
+            $myEmpAdminId = (int)($_SESSION['admin']['id'] ?? 0);
+            $toConfirm = (int)$conn->query("
+
+                SELECT COUNT(*) c FROM payroll p
+                JOIN employees e ON e.id = p.employee_id
+                WHERE e.admin_id = $myEmpAdminId AND p.status = 'paid' AND p.received_at IS NULL
+
+            ")->fetch_assoc()['c'];
+
+        } catch (Throwable $e) { 
+            
+            $toConfirm = 0; 
+            
+        }
+
+    }
+
+    $conn->query("ALTER TABLE admins ADD COLUMN IF NOT EXISTS profile_photo TEXT DEFAULT NULL");
+    $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
+    $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
+    $conn->query("ALTER TABLE order_items ADD COLUMN IF NOT EXISTS price decimal(10,2) DEFAULT NULL");
+
+    $adminId   = (int)($_SESSION['admin']['id'] ?? 0);
+    $adminRow  = $conn->query("SELECT username, role, profile_photo FROM admins WHERE id = $adminId LIMIT 1")->fetch_assoc();
+    $adminName = $adminRow['username'] ?? ($_SESSION['admin']['username'] ?? 'Admin');
+    $adminRole = $adminRow['role'] ?? ($_SESSION['admin']['role'] ?? 'staff');
+    $adminPhoto = $adminRow['profile_photo'] ?? null;
+    $roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','manager'=>'Manager','staff'=>'Staff'];
+
+    // Pull a bit of employee context (position, branch) if linked
+    $myEmployee = $conn->query(
+        
+        "SELECT position, branch, pay_type, rate FROM employees 
+         WHERE admin_id = $adminId 
+         LIMIT 1
+         
+    ")->fetch_assoc();
+
+    // Today's own attendance snapshot for the little status line
+    $today = date('Y-m-d');
+    $todayAtt = $conn->query(
+        
+        "SELECT clock_in, clock_out FROM attendance 
+         WHERE admin_id = $adminId 
+         AND type = 'admin' 
+         AND date = '$today' 
+         LIMIT 1
+         
+    ")->fetch_assoc();
+
+    $month = (int)date('n');
+    $year  = (int)date('Y');
+
+    $totalSales = $conn->query("
+
+        SELECT COALESCE(SUM(oi.quantity * oi.price), 0) AS total
+        FROM orders o JOIN order_items oi ON o.id = oi.order_id
+        WHERE MONTH(o.created_at) = $month AND YEAR(o.created_at) = $year AND o.status != 'cancelled'
+
+    ")->fetch_assoc()['total'] ?? 0;
+
+    $totalOrders = $conn->query("
+
+        SELECT COUNT(*) AS cnt FROM orders
+        WHERE MONTH(created_at) = $month AND YEAR(created_at) = $year AND status != 'cancelled'
+
+    ")->fetch_assoc()['cnt'] ?? 0;
+
+    $totalCustomers = $conn->query(
+        
+        "SELECT COUNT(DISTINCT user_id) 
+         AS cnt FROM orders 
+         WHERE status != 'cancelled'
+         
+         ")->fetch_assoc()['cnt'] ?? 0;
+
+    $avgOrder = $totalOrders > 0 ? $totalSales / $totalOrders : 0;
+
+    $lowStockCount = $conn->query(
+        
+        "SELECT COUNT(*) 
+         AS c FROM products 
+         WHERE stock <= reorder_level
+         
+    ")->fetch_assoc()['c'] ?? 0;
+
+    $recentOrders = $conn->query("
+
+        SELECT o.id, o.created_at, o.status, COALESCE(o.total, 0) AS total,
+            (SELECT COALESCE(SUM(oi.quantity * oi.price), 0) FROM order_items oi WHERE oi.order_id = o.id) AS computed_total,
+            CASE
+                WHEN u.username IS NOT NULL THEN u.username
+                WHEN o.guest_name IS NOT NULL AND o.guest_name != '' THEN CONCAT(o.guest_name, ' (Guest)')
+                ELSE 'Guest'
+            END AS customer,
+            COALESCE(o.branch, 'laguna') AS branch
+        FROM orders o
+        LEFT JOIN users u ON o.user_id = u.id
+        ORDER BY o.created_at DESC
+        LIMIT 10
+
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    $initials = strtoupper(substr($adminName, 0, 2));
+
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,6 +171,7 @@ $initials = strtoupper(substr($adminName, 0, 2));
 <title>Admin Dashboard — SIPPERÉ Café</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
+    
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--gold-pale:rgba(201,168,76,0.08);--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;--amber-pale:rgba(212,130,10,0.1);--sidebar-w:240px}
 html{scroll-behavior:smooth}
