@@ -3610,261 +3610,624 @@
 <div id="toast"></div>
 
 <script>
-/* ───────── sidebar dropdowns ───────── */
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
 
-/* ───────── helpers ───────── */
-const $  = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const peso = n => '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const mins = v => v == null ? '—' : v;
-const TRIP_MIN = 25;                       // assumed trip length used only to animate the rider
-let VIEW = <?= $history ? "'done'" : "'active'" ?>;
-let state = <?= json_encode($state, $jsonFlags) ?>;
-let skew = state.now * 1000 - Date.now();  // server clock vs this browser
-const nowSec = () => (Date.now() + skew) / 1000;
-const fmt = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
-    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
+    /* ───────── sidebar dropdowns ───────── */
+    document.querySelectorAll('.nav-toggle').forEach(btn => {
 
-/* ───────── toast + beep ───────── */
-function toast(html, cls = '') {
-    const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html;
-    $('#toast').appendChild(t); setTimeout(() => t.remove(), 5000);
-}
-function beep() {
-    try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
-        o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5);
-        o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .5); } catch (e) {}
-}
+        btn.addEventListener('click', () => {
 
-/* ───────── THE SCOOTER DRAWING ───────── */
-function scooterSVG() {
-    const wheel = x => `<g transform="translate(${x} 44)"><g class="wheel"><circle r="8" fill="#111" stroke="#cfcfc0" stroke-width="2"/><line x1="-8" y1="0" x2="8" y2="0" stroke="#cfcfc0" stroke-width="1.5"/><line x1="0" y1="-8" x2="0" y2="8" stroke="#cfcfc0" stroke-width="1.5"/></g></g>`;
-    return `
-    <ellipse cx="38" cy="53" rx="34" ry="3" fill="#000" opacity=".35"/>
-    <g class="speed"><line x1="-34" y1="18" x2="-14" y2="18"/><line x1="-44" y1="30" x2="-18" y2="30"/><line x1="-30" y1="42" x2="-12" y2="42"/></g>
-    <g class="bob">
-        <rect x="-6" y="6" width="24" height="22" rx="3" fill="#c0392b"/>
-        <rect x="-6" y="13" width="24" height="4" fill="#e8b4a8"/>
-        <text x="6" y="25" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="Jost,sans-serif">SIPPERÉ</text>
-        <path d="M14 38 Q15 27 28 27 L46 27 L46 38 Z" fill="#c9a84c"/>
-        <rect x="26" y="37" width="36" height="5" rx="2" fill="#8a6f2e"/>
-        <path d="M61 40 L56 14" stroke="#cfcfc0" stroke-width="3" stroke-linecap="round"/>
-        <path d="M51 12 L62 12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="62" cy="20" r="3.2" fill="#ffe58a"/><polygon points="64,17 82,10 82,32 64,23" fill="#ffe58a" opacity=".12"/>
-        <path d="M30 27 L28 12" stroke="#4a7a3a" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="29" cy="3" r="6.5" fill="#f0c9a0"/><path d="M22.5 3a6.5 6.5 0 0 1 13 0z" fill="#c0392b"/>
-        <path d="M30 15 L53 13" stroke="#4a7a3a" stroke-width="4" stroke-linecap="round"/>
-        <path d="M28 27 L40 33 L43 41" stroke="#2c2c24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    </g>
-    ${wheel(14)}${wheel(62)}`;
-}
-const LANES = [100, 116, 132];            // y positions → wheels land on the road
-let SCENE_W = 1000;                       // scene width in SVG units — 480 on phones so the scooter stays big
-const mqPhone = window.matchMedia('(max-width:700px)');
-function sizeScene() {
-    SCENE_W = mqPhone.matches ? 480 : 1000;
-    $('#scene').setAttribute('viewBox', '0 0 ' + SCENE_W + ' 230');
-    document.querySelectorAll('#scene .endg').forEach(g => g.setAttribute('transform', 'translate(' + (SCENE_W - 1000) + ' 0)'));
-    renderRoad();
-}
+            const group = btn.closest('.nav-group');
+            const isOpen = group.classList.toggle('open');
+            btn.setAttribute('aria-expanded', isOpen);
 
-/* ───────── ROAD SCENE (persistent nodes so transitions stay smooth) ───────── */
-const riderNodes = new Map();
-function makeRider(key) {
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.setAttribute('class', 'rider');
-    g.innerHTML = `<g class="tag"><rect rx="4" height="26" y="-34" fill="#0b0b09" fill-opacity=".85" stroke="#c9a84c" stroke-opacity=".5"/>
-        <text class="tagtxt" x="8" y="-21"></text><text class="tagsub" x="8" y="-9"></text></g>` + scooterSVG();
-    $('#riders').appendChild(g); riderNodes.set(key, g); return g;
-}
-function renderRoad() {
-    const road = state.road || [], seen = new Set();
-    $('#hudRiders').textContent = road.length;
-    road.forEach((r, i) => {
-        const key = 'o' + r.id; seen.add(key);
-        const g = riderNodes.get(key) || makeRider(key);
-        g.classList.remove('parked');
-        const elapsed = Math.max(0, nowSec() - r.disp_ts), prog = Math.min(.97, Math.max(.03, elapsed / (TRIP_MIN * 60)));
-        const x = 116 + prog * (SCENE_W - 280), y = LANES[i % LANES.length];
-        g.style.transform = `translate(${x}px, ${y}px)`;
-        const left = Math.max(0, Math.ceil(TRIP_MIN - elapsed / 60));
-        const t1 = (r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code, t2 = left > 0 ? 'about ' + left + ' min left' : 'almost there';
-        const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); a.textContent = t1; b.textContent = t2;
-        g.querySelector('.tag rect').setAttribute('width', Math.max(t1.length * 6.2, t2.length * 5.2) + 16);
-    });
-    // riders no longer on the road → remove (they arrived / order changed)
-    for (const [key, g] of riderNodes) if (!seen.has(key) && key !== 'idle') { g.remove(); riderNodes.delete(key); }
-    // idle scooter parked at the café when nobody is out
-    if (!road.length) {
-        const g = riderNodes.get('idle') || makeRider('idle');
-        g.classList.add('parked'); g.style.transform = `translate(120px, ${LANES[1]}px)`;
-        const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); a.textContent = 'No rider on the road'; b.textContent = 'waiting for the next order';
-        g.querySelector('.tag rect').setAttribute('width', 140);
-    } else if (riderNodes.has('idle')) { riderNodes.get('idle').remove(); riderNodes.delete('idle'); }
-    // parcels waiting beside the café
-    const n = state.counts.ready; $('#hudParcels').textContent = n;
-    let p = ''; for (let i = 0; i < Math.min(n, 5); i++) p += `<rect x="${96 + i * 13}" y="146" width="11" height="11" fill="#c0392b" stroke="#7a2118"/><rect x="${96 + i * 13}" y="150" width="11" height="2" fill="#e8b4a8"/>`;
-    $('#parcels').innerHTML = p;
-    // readable rider list (shown instead of the tiny SVG tags on phones)
-    $('#riderList').innerHTML = road.length ? road.map(r => {
-        const left = Math.max(0, Math.ceil(TRIP_MIN - Math.max(0, nowSec() - r.disp_ts) / 60));
-        return `<div class="rchip"><b>${esc((r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code)}</b><span>${left > 0 ? '~' + left + ' min left' : 'almost there'}</span></div>`;
-    }).join('') : '<div class="rchip idle"><b>No rider on the road</b><span>waiting for the next order</span></div>';
-}
-
-/* ───────── SUPPLY CHAIN PIPELINE ───────── */
-const IC = {
-    pending:  '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-    preparing:'<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
-    ready:    '<path d="M20.5 7.3 12 2.4 3.5 7.3v9.4l8.5 4.9 8.5-4.9z"/><polyline points="3.5 7.5 12 12.5 20.5 7.5"/><line x1="12" y1="22" x2="12" y2="12.5"/>',
-    out:      '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
-    done:     '<path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/>'
-};
-function renderPipe() {
-    const c = state.counts, s = state.stages, t = state.today;
-    const nodes = [
-        {k:'pending',  label:'Order received',  n:c.pending,   avg:s.approve, sub:'avg wait for approval'},
-        {k:'preparing',label:'Kitchen',         n:c.preparing, avg:s.prep,    sub:'avg prep time'},
-        {k:'ready',    label:'Ready for pickup',n:c.ready,     avg:s.wait,    sub:'avg wait for a rider'},
-        {k:'out',      label:'On the road',     n:c.out,       avg:s.transit, sub:'avg delivery time'},
-        {k:'done',     label:'Delivered today', n:t.done,      avg:s.total,   sub:'avg order → door'}
-    ];
-    let worst = -1, wv = 0; nodes.slice(0, 4).forEach((n, i) => { if (n.avg != null && n.avg > wv) { wv = n.avg; worst = i; } });
-    let html = '';
-    nodes.forEach((n, i) => {
-        const on = i < 4 ? n.n > 0 : t.done > 0;
-        html += `<div class="pnode c-${n.k} ${on ? 'on' : ''} ${i === worst && s.n >= 3 ? 'bn' : ''}">
-            <div class="pbottle">Slowest stage</div>
-            <div class="pbubble"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[n.k]}</svg><span class="pcount">${n.n}</span></div>
-            <div class="plabel">${n.label}</div>
-            <div class="pavg">${mins(n.avg)}<small>${n.avg == null ? '' : 'min'}</small></div>
-            <div class="psub">${n.sub}</div></div>`;
-        if (i < nodes.length - 1) html += `<div class="plink ${nodes[i].n > 0 && i < 4 ? 'flow' : ''}"></div>`;
-    });
-    html += `<div class="pipe-foot"><span>${s.n ? 'Based on ' + s.n + ' completed deliveries in the last 7 days' : 'Not enough completed deliveries yet to show average times'}</span><span>Updated <span id="stamp">just now</span></span></div>`;
-    $('#pipe').innerHTML = html;
-}
-
-/* ───────── KPI / CHARTS ───────── */
-function kpi(label, val, sub) { return `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${val}</div><div class="stat-sub">${sub}</div></div>`; }
-function renderKpis() {
-    const t = state.today, s = state.stages;
-    const cancelRate = t.total ? Math.round(t.cancelled / t.total * 100) : 0;
-    $('#kpis').innerHTML =
-        kpi('Orders today', t.total, t.done + ' delivered') +
-        kpi('Revenue today', '<span style="color:var(--gold)">' + peso(t.revenue).replace(/\.00$/, '') + '</span>', 'from delivered orders') +
-        kpi('Order → door', s.total == null ? '—' : Math.round(s.total) + '<small>min</small>', '7-day average') +
-        kpi('Kitchen on time', s.ontime == null ? '—' : Math.round(s.ontime) + '<small>%</small>', 'ready before promised time') +
-        kpi('Cancelled today', t.cancelled, cancelRate + '% of today’s orders');
-}
-function renderCharts() {
-    const h = state.hourly, max = Math.max(1, ...h), hr = new Date(Date.now() + skew).getHours();
-    $('#hourly').innerHTML = h.map((v, i) => `<div class="bar ${v ? '' : 'zero'} ${i === hr ? 'now' : ''}" style="height:${v ? Math.max(6, v / max * 100) : 2}%" title="${i}:00 — ${v} order(s)">${v ? '<span>' + v + '</span>' : ''}</div>`).join('');
-    $('#top').innerHTML = state.top.length
-        ? state.top.map(r => `<div class="rowline"><span class="nm">${esc(r.name)}</span><span class="val">×${r.q}</span></div>`).join('')
-        : '<div class="empty-mini">No delivery sales yet today.</div>';
-    $('#stock').innerHTML = state.stock.length
-        ? state.stock.map(r => { const cls = r.stock <= 3 ? 'crit' : r.stock <= 10 ? 'low' : '';
-            return `<div class="rowline"><span class="nm">${esc(r.name)}${r.committed ? ' <span class="tiny">· ' + r.committed + ' in open orders</span>' : ''}</span>
-                <span class="meter"><i class="${cls}" style="width:${Math.min(100, r.stock * 10)}%"></i></span><span class="val">${r.stock}</span></div>`; }).join('')
-        : '<div class="empty-mini">Stock levels look healthy.</div>';
-}
-function renderStats() {
-    const c = state.counts;
-    $('#nPending').textContent = c.pending; $('#nPrep').textContent = c.preparing; $('#nReady').textContent = c.ready; $('#nOut').textContent = c.out;
-    $('#cardPending').classList.toggle('hot', c.pending > 0);
-    document.querySelectorAll('.js-pend').forEach(b => { b.textContent = c.pending; b.style.display = c.pending > 0 ? '' : 'none'; });
-    const active = c.pending + c.preparing + c.ready + c.out;
-    document.title = (c.pending ? '(' + c.pending + ') ' : '') + 'Delivery Orders — SIPPERÉ Café';
-}
-
-/* ───────── ORDER CARDS (patched in place) ───────── */
-const STEPS = ['pending', 'preparing', 'ready', 'out_for_delivery', 'completed'];
-const STEP_LBL = ['Placed', 'Kitchen', 'Ready', 'On the way', 'Delivered'];
-function cardHTML(o) {
-    const idx = STEPS.indexOf(o.status), cancelled = o.status === 'cancelled';
-    let trk = '';
-    if (!cancelled) {
-        trk = '<div class="trk">' + STEPS.map((s, i) => {
-            const c = i < idx || (i === idx && o.status === 'completed') ? 'done' : i === idx ? 'cur' : '';
-            return `<div class="st ${c}"><span class="dot"></span>${STEP_LBL[i]}</div>`;
-        }).join('') + '</div>';
-    }
-    let timer = '';
-    if (o.status === 'pending') timer = `<span class="tm" data-k="wait" data-ts="${o.created_ts}"></span>`;
-    else if (o.status === 'preparing' && o.eta_ts) timer = `<span class="tm" data-k="eta" data-ts="${o.eta_ts}"></span>`;
-    else if (o.status === 'ready') timer = `<span class="tm" data-k="wait" data-ts="${o.created_ts}" data-pre="Order age "></span>`;
-    else if (o.status === 'out_for_delivery' && o.disp_ts) timer = `<span class="tm" data-k="trip" data-ts="${o.disp_ts}"></span>`;
-
-    const meta = [
-        ['Deliver to', o.address], ['Contact', o.phone], ['Scheduled for', o.sched || '—'], ['Payment', o.payment], ['Total', peso(o.total)],
-        ...(o.status === 'preparing' && o.eta_fmt ? [['Ready by', o.eta_fmt + ' (' + o.eta_min + ' min)']] : []),
-        ...(o.rider ? [['Rider', o.rider + ' ' + o.rider_phone]] : []),
-        ...(o.reason ? [['Reason', o.reason]] : [])
-    ].map(([b, v]) => `<div><b>${b}</b><span>${esc(v)}</span></div>`).join('');
-
-    const items = o.items.map(it => `<div class="line">×${it.q} ${esc(it.name)}</div>` + (it.spec ? `<div class="sp">${esc(it.spec)}</div>` : '') + (it.note ? `<div class="sp">"${esc(it.note)}"</div>` : '')).join('')
-        + (o.notes ? `<div class="ocard-note">Order note: ${esc(o.notes)}</div>` : '');
-
-    const hid = d => `<input type="hidden" name="id" value="${o.id}"><input type="hidden" name="do" value="${d}">`;
-    let act = '';
-    if (o.status === 'pending') act = `<form class="act">${hid('approve')}<input type="number" name="minutes" min="1" max="240" value="20" required> <span class="hint">minutes to prepare</span><button class="btn go">Approve</button></form>
-        <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
-    else if (o.status === 'preparing') act = `<form class="act">${hid('ready')}<button class="btn go">Mark ready</button></form>
-        <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
-    else if (o.status === 'ready') act = `<form class="act">${hid('dispatch')}<input type="text" name="rider_name" placeholder="Rider name" required><input type="text" name="rider_phone" placeholder="Rider phone"><button class="btn go">Out for delivery</button></form>`;
-    else if (o.status === 'out_for_delivery') act = `<form class="act">${hid('deliver')}<button class="btn go">Mark delivered</button></form>`;
-
-    return `<div class="ocard-top"><div><div class="ocard-code">${esc(o.code)}</div><div class="ocard-placed">Placed ${esc(o.placed)}</div></div>
-        <div class="ocard-right">${timer}<span class="pill s-${o.status}">${esc(o.label)}</span></div></div>
-        ${trk}<div class="ocard-meta">${meta}</div><div class="ocard-items">${items}</div><div class="ocard-act">${act}</div>`;
-}
-const sig = o => [o.status, o.rider, o.rider_phone, o.eta_ts, o.reason, o.address, o.total].join('|');
-function renderOrders() {
-    const list = $('#list'), orders = state.orders, have = new Map([...list.children].map(el => [+el.dataset.id, el]));
-    const keep = new Set(orders.map(o => o.id));
-    for (const [id, el] of have) if (!keep.has(id)) el.remove();
-    orders.forEach(o => {
-        let el = have.get(o.id);
-        if (!el) { el = document.createElement('div'); el.dataset.id = o.id; el.dataset.sig = ''; list.appendChild(el); }
-        if (el.dataset.sig !== sig(o)) {
-            // don't wipe a form the staff is typing in — wait for the next poll unless the status itself changed
-            const typing = el.contains(document.activeElement) && el.dataset.status === o.status;
-            if (!typing) { el.className = 'ocard st-' + o.status; el.innerHTML = cardHTML(o); el.dataset.sig = sig(o); el.dataset.status = o.status; }
         }
-    });
-    // keep DOM order = queue order (only touch the DOM if it differs)
-    const want = orders.map(o => o.id).join(), cur = [...list.children].map(e => e.dataset.id).join();
-    if (want !== cur) orders.forEach(o => list.appendChild(list.querySelector(`[data-id="${o.id}"]`)));
-    const hist = VIEW === 'done';
-    $('#empty').style.display = orders.length ? 'none' : '';
-    $('#emptyH').textContent = 'No ' + (hist ? 'delivery history' : 'delivery orders') + ' yet';
-    $('#emptyP').textContent = hist ? 'Completed and cancelled deliveries will show up here.' : 'New delivery orders will appear here as customers place them.';
-    $('#listTitle').textContent = hist ? 'Delivery History' : 'Active Deliveries';
-    $('#viewToggle').textContent = hist ? '← Back to active' : 'View history →';
-    tick();
-}
+        
+        );
 
-/* ───────── per-second clocks ───────── */
-function tick() {
-    const now = nowSec();
-    document.querySelectorAll('.tm').forEach(el => {
-        const ts = +el.dataset.ts, k = el.dataset.k; let txt = '', cls = 'tm';
-        if (k === 'wait') { const d = now - ts; txt = (el.dataset.pre || 'Waiting ') + fmt(d); if (el.dataset.pre === undefined) { if (d > 600) cls += ' late'; else if (d > 300) cls += ' warn'; } }
-        else if (k === 'eta') { const d = ts - now; if (d >= 0) { txt = 'Ready in ' + fmt(d); if (d < 120) cls += ' warn'; } else { txt = 'Late ' + fmt(-d); cls += ' late'; } }
-        else if (k === 'trip') { const d = now - ts; txt = 'On the road ' + fmt(d); if (d > TRIP_MIN * 60 * 1.5) cls += ' late'; else if (d > TRIP_MIN * 60) cls += ' warn'; }
-        el.textContent = txt; el.className = cls;
-    });
-}
-setInterval(tick, 1000);
-setInterval(() => { if (state.road && state.road.length) renderRoad(); }, 10000);   // keep riders creeping between polls
+    }
+    
+    );
+
+    /* ───────── helpers ───────── */
+    const $  = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ( {
+    
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    
+    }[c])
+
+    );
+
+    const peso = n => '₱' + Number(n).toLocaleString('en-PH', {
+        
+        minimumFractionDigits: 2, 
+        maximumFractionDigits: 2
+    
+    }
+
+    );
+    
+    const mins = v => v == null ? '—' : v;
+    const TRIP_MIN = 25;                       // assumed trip length used only to animate the rider
+    
+    let VIEW = <?= $history ? "'done'" : "'active'" ?>;
+    let state = <?= json_encode($state, $jsonFlags) ?>;
+    let skew = state.now * 1000 - Date.now();  // server clock vs this browser
+
+    const nowSec = () => (Date.now() + skew) / 1000;
+
+    const fmt = sec => { 
+        
+        sec = Math.max(0, Math.floor(sec)); 
+        
+        const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+        
+        return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); 
+    
+    };
+
+    /* ───────── toast + beep ───────── */
+    function toast(html, cls = '') {
+
+        const t = document.createElement('div'); 
+        
+        t.className = 'toast ' + cls; 
+        t.innerHTML = html;
+        
+        $('#toast').appendChild(t); 
+        
+        setTimeout(() => t.remove(), 5000);
+
+    }
+
+    function beep() {
+        
+        try { 
+            
+            const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+
+            o.type = 'sine'; 
+            o.frequency.value = 880;
+
+            g.gain.setValueAtTime(.12, a.currentTime); 
+            g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5);
+
+            o.connect(g); 
+            g.connect(a.destination); 
+            o.start(); 
+            o.stop(a.currentTime + .5); 
+        
+        } catch (e) {}
+
+    }
+
+    /* ───────── THE SCOOTER DRAWING ───────── */
+    function scooterSVG() {
+
+        const wheel = x => `<g transform="translate(${x} 44)"><g class="wheel"><circle r="8" fill="#111" stroke="#cfcfc0" stroke-width="2"/><line x1="-8" y1="0" x2="8" y2="0" stroke="#cfcfc0" stroke-width="1.5"/><line x1="0" y1="-8" x2="0" y2="8" stroke="#cfcfc0" stroke-width="1.5"/></g></g>`;
+        
+        return `
+
+        <ellipse cx="38" cy="53" rx="34" ry="3" fill="#000" opacity=".35"/>
+
+        <g class="speed">
+        
+            <line x1="-34" y1="18" x2="-14" y2="18"/>
+            <line x1="-44" y1="30" x2="-18" y2="30"/>
+            <line x1="-30" y1="42" x2="-12" y2="42"/>
+            
+        </g>
+
+        <g class="bob">
+
+            <rect x="-6" y="6" width="24" height="22" rx="3" fill="#c0392b"/>
+            <rect x="-6" y="13" width="24" height="4" fill="#e8b4a8"/>
+
+            <text x="6" y="25" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="Jost,sans-serif">SIPPERÉ</text>
+            
+            <path d="M14 38 Q15 27 28 27 L46 27 L46 38 Z" fill="#c9a84c"/>
+            <rect x="26" y="37" width="36" height="5" rx="2" fill="#8a6f2e"/>
+
+            <path d="M61 40 L56 14" stroke="#cfcfc0" stroke-width="3" stroke-linecap="round"/>
+            <path d="M51 12 L62 12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+
+            <circle cx="62" cy="20" r="3.2" fill="#ffe58a"/><polygon points="64,17 82,10 82,32 64,23" fill="#ffe58a" opacity=".12"/>
+            <path d="M30 27 L28 12" stroke="#4a7a3a" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="29" cy="3" r="6.5" fill="#f0c9a0"/><path d="M22.5 3a6.5 6.5 0 0 1 13 0z" fill="#c0392b"/>
+            
+            <path d="M30 15 L53 13" stroke="#4a7a3a" stroke-width="4" stroke-linecap="round"/>
+            <path d="M28 27 L40 33 L43 41" stroke="#2c2c24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        
+        </g>
+
+        ${wheel(14)}${wheel(62)}`;
+
+    }
+
+    const LANES = [100, 116, 132];            // y positions → wheels land on the road
+    let SCENE_W = 1000;                       // scene width in SVG units — 480 on phones so the scooter stays big
+    const mqPhone = window.matchMedia('(max-width:700px)');
+
+    function sizeScene() {
+
+        SCENE_W = mqPhone.matches ? 480 : 1000;
+        $('#scene').setAttribute('viewBox', '0 0 ' + SCENE_W + ' 230');
+        
+        document.querySelectorAll('#scene .endg').forEach(g => g.setAttribute('transform', 'translate(' + (SCENE_W - 1000) + ' 0)'));
+        
+        renderRoad();
+
+    }
+
+    /* ───────── ROAD SCENE (persistent nodes so transitions stay smooth) ───────── */
+    const riderNodes = new Map();
+
+    function makeRider(key) {
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        
+        g.setAttribute('class', 'rider');
+        g.innerHTML = `
+        
+            <g class="tag"><rect rx="4" height="26" y="-34" fill="#0b0b09" fill-opacity=".85" stroke="#c9a84c" stroke-opacity=".5"/>
+
+            <text class="tagtxt" x="8" y="-21"></text>
+            <text class="tagsub" x="8" y="-9"></text>
+            
+            </g>` + scooterSVG();
+
+        $('#riders').appendChild(g); 
+        
+            riderNodes.set(key, g); 
+            
+            return g;
+
+    }
+
+    function renderRoad() {
+
+        const road = state.road || [], seen = new Set();
+
+        $('#hudRiders').textContent = road.length;
+        
+        road.forEach((r, i) => {
+
+            const key = 'o' + r.id; 
+            
+                seen.add(key);
+
+            const g = riderNodes.get(key) || makeRider(key);
+            
+                g.classList.remove('parked');
+            
+            const elapsed = Math.max(0, nowSec() - r.disp_ts), prog = Math.min(.97, Math.max(.03, elapsed / (TRIP_MIN * 60)));
+            const x = 116 + prog * (SCENE_W - 280), y = LANES[i % LANES.length];
+
+                g.style.transform = `translate(${x}px, ${y}px)`;
+                
+            const left = Math.max(0, Math.ceil(TRIP_MIN - elapsed / 60));
+            const t1 = (r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code, t2 = left > 0 ? 'about ' + left + ' min left' : 'almost there';
+            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); a.textContent = t1; b.textContent = t2;
+
+            g.querySelector('.tag rect').setAttribute('width', Math.max(t1.length * 6.2, t2.length * 5.2) + 16);
+
+        }
+    
+        );
+
+        // riders no longer on the road → remove (they arrived / order changed)
+        for (const [key, g] of riderNodes) 
+            
+            if (!seen.has(key) && key !== 'idle') { 
+                
+                g.remove(); 
+                riderNodes.delete(key); 
+            
+            }
+
+        // idle scooter parked at the café when nobody is out
+        if (!road.length) {
+
+            const g = riderNodes.get('idle') || makeRider('idle');
+
+            g.classList.add('parked'); g.style.transform = `translate(120px, ${LANES[1]}px)`;
+
+            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); 
+                           a.textContent = 'No rider on the road'; 
+                           b.textContent = 'waiting for the next order';
+
+                g.querySelector('.tag rect').setAttribute('width', 140);
+
+        } else if (riderNodes.has('idle')) { 
+            
+            riderNodes.get('idle').remove(); 
+            riderNodes.delete('idle'); 
+        
+        }
+
+        // parcels waiting beside the café
+        const n = state.counts.ready; 
+        
+            $('#hudParcels').textContent = n;
+
+        let p = ''; 
+        
+        for (let i = 0; i < Math.min(n, 5); i++) p += `
+        
+            <rect x="${96 + i * 13}" y="146" width="11" height="11" fill="#c0392b" stroke="#7a2118"/>
+            <rect x="${96 + i * 13}" y="150" width="11" height="2" fill="#e8b4a8"/>`;
+
+        $('#parcels').innerHTML = p;
+
+        // readable rider list (shown instead of the tiny SVG tags on phones)
+        $('#riderList').innerHTML = road.length ? road.map(r => {
+
+            const left = Math.max(0, Math.ceil(TRIP_MIN - Math.max(0, nowSec() - r.disp_ts) / 60));
+
+            return `
+            
+                <div class="rchip">
+                <b>${esc((r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code)}</b>
+                
+                <span>${left > 0 ? '~' + left + ' min left' : 'almost there'}</span>
+                </div>`;
+
+        }
+    
+        ).join('') : '<div class="rchip idle"><b>No rider on the road</b><span>waiting for the next order</span></div>';
+
+    }
+
+    /* ───────── SUPPLY CHAIN PIPELINE ───────── */
+    const IC = {
+        
+        pending:  '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        preparing:'<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
+        ready:    '<path d="M20.5 7.3 12 2.4 3.5 7.3v9.4l8.5 4.9 8.5-4.9z"/><polyline points="3.5 7.5 12 12.5 20.5 7.5"/><line x1="12" y1="22" x2="12" y2="12.5"/>',
+        out:      '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+        done:     '<path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/>'
+
+    };
+
+    function renderPipe() {
+
+        const c = state.counts, s = state.stages, t = state.today;
+
+        const nodes = [
+
+            {k:'pending',  label:'Order received',  n:c.pending,   avg:s.approve, sub:'avg wait for approval'},
+            {k:'preparing',label:'Kitchen',         n:c.preparing, avg:s.prep,    sub:'avg prep time'},
+            {k:'ready',    label:'Ready for pickup',n:c.ready,     avg:s.wait,    sub:'avg wait for a rider'},
+            {k:'out',      label:'On the road',     n:c.out,       avg:s.transit, sub:'avg delivery time'},
+            {k:'done',     label:'Delivered today', n:t.done,      avg:s.total,   sub:'avg order → door'}
+
+        ];
+
+        let worst = -1, wv = 0; nodes.slice(0, 4).forEach((n, i) => { 
+            
+            if (n.avg != null && n.avg > wv) {
+                
+                wv = n.avg; worst = i; 
+            
+            } 
+        
+        }
+    
+        );
+
+        let html = '';
+        
+        nodes.forEach((n, i) => {
+
+            const on = i < 4 ? n.n > 0 : t.done > 0;
+
+            html += `<div class="pnode c-${n.k} ${on ? 'on' : ''} ${i === worst && s.n >= 3 ? 'bn' : ''}">
+                <div class="pbottle">Slowest stage</div>
+                <div class="pbubble"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[n.k]}</svg><span class="pcount">${n.n}</span></div>
+                <div class="plabel">${n.label}</div>
+                <div class="pavg">${mins(n.avg)}<small>${n.avg == null ? '' : 'min'}</small></div>
+                <div class="psub">${n.sub}</div></div>`;
+
+            if (i < nodes.length - 1) html += `<div class="plink ${nodes[i].n > 0 && i < 4 ? 'flow' : ''}"></div>`;
+
+        }
+    
+        );
+
+        html += `<div class="pipe-foot"><span>${s.n ? 'Based on ' + s.n + ' completed deliveries in the last 7 days' : 'Not enough completed deliveries yet to show average times'}</span><span>Updated <span id="stamp">just now</span></span></div>`;
+        
+        $('#pipe').innerHTML = html;
+
+    }
+
+    /* ───────── KPI / CHARTS ───────── */
+    function kpi(label, val, sub) { 
+        
+        return `
+        
+            <div class="stat-card">
+
+            <div class="stat-label">${label}</div>
+            <div class="stat-value">${val}</div>
+            <div class="stat-sub">${sub}</div>
+
+            </div>`; 
+        
+    }
+
+    function renderKpis() {
+
+        const t = state.today, s = state.stages;
+        const cancelRate = t.total ? Math.round(t.cancelled / t.total * 100) : 0;
+        
+        $('#kpis').innerHTML =
+            kpi('Orders today', t.total, t.done + ' delivered') +
+            kpi('Revenue today', '<span style="color:var(--gold)">' + peso(t.revenue).replace(/\.00$/, '') + '</span>', 'from delivered orders') +
+            kpi('Order → door', s.total == null ? '—' : Math.round(s.total) + '<small>min</small>', '7-day average') +
+            kpi('Kitchen on time', s.ontime == null ? '—' : Math.round(s.ontime) + '<small>%</small>', 'ready before promised time') +
+            kpi('Cancelled today', t.cancelled, cancelRate + '% of today’s orders');
+
+    }
+
+    function renderCharts() {
+
+        const h = state.hourly, 
+              max = Math.max(1, ...h), 
+              hr = new Date(Date.now() + skew).getHours();
+
+        $('#hourly').innerHTML = h.map((v, i) => `<div class="bar ${v ? '' : 'zero'} ${i === hr ? 'now' : ''}" style="height:${v ? Math.max(6, v / max * 100) : 2}%" title="${i}:00 — ${v} order(s)">${v ? '<span>' + v + '</span>' : ''}</div>`).join('');
+        
+        $('#top').innerHTML = state.top.length
+            ? state.top.map(r => `<div class="rowline"><span class="nm">${esc(r.name)}</span><span class="val">×${r.q}</span></div>`).join('')
+            : '<div class="empty-mini">No delivery sales yet today.</div>';
+
+        $('#stock').innerHTML = state.stock.length
+            ? state.stock.map(r => { const cls = r.stock <= 3 ? 'crit' : r.stock <= 10 ? 'low' : '';
+                return `<div class="rowline"><span class="nm">${esc(r.name)}${r.committed ? ' <span class="tiny">· ' + r.committed + ' in open orders</span>' : ''}</span>
+                    <span class="meter"><i class="${cls}" style="width:${Math.min(100, r.stock * 10)}%"></i></span><span class="val">${r.stock}</span></div>`; }).join('')
+            : '<div class="empty-mini">Stock levels look healthy.</div>';
+
+    }
+
+    function renderStats() {
+
+        const c = state.counts;
+
+        $('#nPending').textContent = c.pending; 
+        $('#nPrep').textContent = c.preparing; 
+        $('#nReady').textContent = c.ready; 
+        $('#nOut').textContent = c.out;
+        $('#cardPending').classList.toggle('hot', c.pending > 0);
+
+        document.querySelectorAll('.js-pend').forEach(b => { 
+            
+            b.textContent = c.pending; 
+            b.style.display = c.pending > 0 ? '' : 'none'; 
+        
+        }
+    
+        );
+
+        const active = c.pending + c.preparing + c.ready + c.out;
+        
+        document.title = (c.pending ? '(' + c.pending + ') ' : '') + 'Delivery Orders — SIPPERÉ Café';
+
+    }
+
+    /* ───────── ORDER CARDS (patched in place) ───────── */
+    const STEPS = ['pending', 'preparing', 'ready', 'out_for_delivery', 'completed'];
+    const STEP_LBL = ['Placed', 'Kitchen', 'Ready', 'On the way', 'Delivered'];
+
+    function cardHTML(o) {
+
+        const idx = STEPS.indexOf(o.status), cancelled = o.status === 'cancelled';
+
+        let trk = '';
+
+        if (!cancelled) {
+
+            trk = '<div class="trk">' + STEPS.map((s, i) => {
+
+                const c = i < idx || (i === idx && o.status === 'completed') ? 'done' : i === idx ? 'cur' : '';
+
+                return `<div class="st ${c}"><span class="dot"></span>${STEP_LBL[i]}</div>`;
+
+            }
+        
+            ).join('') + '</div>';
+        
+        }
+
+        let timer = '';
+        
+        if (o.status === 'pending') timer = `<span class="tm" data-k="wait" data-ts="${o.created_ts}"></span>`;
+
+        else if (o.status === 'preparing' && o.eta_ts) timer = `<span class="tm" data-k="eta" data-ts="${o.eta_ts}"></span>`;
+        else if (o.status === 'ready') timer = `<span class="tm" data-k="wait" data-ts="${o.created_ts}" data-pre="Order age "></span>`;
+        else if (o.status === 'out_for_delivery' && o.disp_ts) timer = `<span class="tm" data-k="trip" data-ts="${o.disp_ts}"></span>`;
+
+        const meta = [
+
+            ['Deliver to', o.address], 
+            ['Contact', o.phone], 
+            ['Scheduled for', o.sched || '—'], 
+            ['Payment', o.payment], 
+            ['Total', peso(o.total)],
+
+            ...(o.status === 'preparing' && o.eta_fmt ? [['Ready by', o.eta_fmt + ' (' + o.eta_min + ' min)']] : []),
+            ...(o.rider ? [['Rider', o.rider + ' ' + o.rider_phone]] : []),
+            ...(o.reason ? [['Reason', o.reason]] : [])
+
+        ].map(([b, v]) => `<div><b>${b}</b><span>${esc(v)}</span></div>`).join('');
+
+        const items = o.items.map(it => `<div class="line">×${it.q} ${esc(it.name)}</div>` + (it.spec ? `<div class="sp">${esc(it.spec)}</div>` : '') + (it.note ? `<div class="sp">"${esc(it.note)}"</div>` : '')).join('')
+            + (o.notes ? `<div class="ocard-note">Order note: ${esc(o.notes)}</div>` : '');
+
+        const hid = d => `<input type="hidden" name="id" value="${o.id}"><input type="hidden" name="do" value="${d}">`;
+
+        let act = '';
+
+        if (o.status === 'pending') 
+            
+            act = `<form class="act">${hid('approve')}<input type="number" name="minutes" min="1" max="240" value="20" required> <span class="hint">minutes to prepare</span><button class="btn go">Approve</button></form>
+            <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
+        
+        else if (o.status === 'preparing') 
+            
+            act = `<form class="act">${hid('ready')}<button class="btn go">Mark ready</button></form>
+            <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
+        
+        else if (o.status === 'ready') 
+            
+            act = `<form class="act">${hid('dispatch')}<input type="text" name="rider_name" placeholder="Rider name" required><input type="text" name="rider_phone" placeholder="Rider phone"><button class="btn go">Out for delivery</button></form>`;
+        
+        else if (o.status === 'out_for_delivery') 
+            
+            act = `<form class="act">${hid('deliver')}<button class="btn go">Mark delivered</button></form>`;
+
+        return `<div class="ocard-top"><div><div class="ocard-code">${esc(o.code)}</div><div class="ocard-placed">Placed ${esc(o.placed)}</div></div>
+            <div class="ocard-right">${timer}<span class="pill s-${o.status}">${esc(o.label)}</span></div></div>
+            ${trk}<div class="ocard-meta">${meta}</div><div class="ocard-items">${items}</div><div class="ocard-act">${act}</div>`;
+
+    }
+
+    const sig = o => [o.status, o.rider, o.rider_phone, o.eta_ts, o.reason, o.address, o.total].join('|');
+
+    function renderOrders() {
+        
+        const list = $('#list'), orders = state.orders, have = new Map([...list.children].map(el => [+el.dataset.id, el]));
+        const keep = new Set(orders.map(o => o.id));
+
+        for (const [id, el] of have) 
+            
+            if (!keep.has(id)) 
+                
+                el.remove();
+
+        orders.forEach(o => {
+            
+            let el = have.get(o.id);
+            
+            if (!el) { 
+                
+                el = document.createElement('div'); 
+                el.dataset.id = o.id; 
+                el.dataset.sig = ''; 
+                
+                list.appendChild(el); 
+            
+            }
+
+            if (el.dataset.sig !== sig(o)) {
+                
+                // don't wipe a form the staff is typing in — wait for the next poll unless the status itself changed
+                const typing = el.contains(document.activeElement) && el.dataset.status === o.status;
+                
+                if (!typing) { 
+                    
+                    el.className = 'ocard st-' + o.status; 
+                    el.innerHTML = cardHTML(o); 
+                    el.dataset.sig = sig(o); 
+                    el.dataset.status = o.status; 
+                
+                }
+
+            }
+
+        }
+    
+        );
+
+        // keep DOM order = queue order (only touch the DOM if it differs)
+        const want = orders.map(o => o.id).join(), cur = [...list.children].map(e => e.dataset.id).join();
+
+        if (want !== cur) 
+            
+                orders.forEach(o => list.appendChild(list.querySelector(`[data-id="${o.id}"]`)));
+        
+        const hist = VIEW === 'done';
+        
+        $('#empty').style.display = orders.length ? 'none' : '';
+        $('#emptyH').textContent = 'No ' + (hist ? 'delivery history' : 'delivery orders') + ' yet';
+        $('#emptyP').textContent = hist ? 'Completed and cancelled deliveries will show up here.' : 'New delivery orders will appear here as customers place them.';
+        $('#listTitle').textContent = hist ? 'Delivery History' : 'Active Deliveries';
+        $('#viewToggle').textContent = hist ? '← Back to active' : 'View history →';
+
+        tick();
+    
+    }
+
+    /* ───────── per-second clocks ───────── */
+    function tick() {
+
+        const now = nowSec();
+
+        document.querySelectorAll('.tm').forEach(el => {
+
+            const ts = +el.dataset.ts, k = el.dataset.k; 
+            
+                let txt = '', cls = 'tm';
+
+            if (k === 'wait') { 
+                
+                const d = now - ts; txt = (el.dataset.pre || 'Waiting ') + fmt(d); 
+                
+                    if (el.dataset.pre === undefined) { 
+                        
+                        if (d > 600) cls += ' late'; 
+                        
+                        else if (d > 300) cls += ' warn'; 
+                    
+                    } 
+                
+            }
+
+            else if (k === 'eta') { 
+                
+                const d = ts - now; 
+                
+                    if (d >= 0) { 
+                        
+                        txt = 'Ready in ' + fmt(d); if (d < 120) cls += ' warn'; 
+                    
+                    } else { 
+                        
+                        txt = 'Late ' + fmt(-d); 
+                        cls += ' late'; 
+                    
+                    } 
+                
+            }
+
+            else if (k === 'trip') { 
+                
+                const d = now - ts; 
+                
+                    txt = 'On the road ' + fmt(d); 
+                    
+                        if (d > TRIP_MIN * 60 * 1.5) cls += ' late'; 
+                        
+                        else if (d > TRIP_MIN * 60) cls += ' warn'; 
+                    
+            }
+
+            el.textContent = txt; 
+            el.className = cls;
+
+        }
+
+        );
+
+    }
+
+    setInterval(tick, 1000);
+    setInterval(() => { 
+        
+        if (state.road && state.road.length) 
+            
+            renderRoad(); 
+        
+        }, 10000);   // keep riders creeping between polls
 
 /* ───────── live polling ───────── */
 let firstPaint = true, prevPending = state.counts.pending, busy = false, fails = 0;
@@ -3893,39 +4256,114 @@ async function poll() {
 setInterval(poll, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
-/* ───────── actions without reloading ───────── */
-document.addEventListener('submit', async ev => {
-    const f = ev.target.closest('form.act'); if (!f) return;
-    ev.preventDefault();
-    if (f.dataset.confirm && !confirm(f.dataset.confirm)) return;
-    const btn = f.querySelector('button'); btn.disabled = true;
-    try {
-        const fd = new FormData(f); fd.append('ajax', '1');
-        const r = await fetch('admin-delivery.php?view=' + VIEW, {method: 'POST', body: fd, credentials: 'same-origin'});
-        const j = await r.json();
-        state = j.state; prevPending = Math.min(prevPending, state.counts.pending); paint(false);
-        toast(esc(j.flash));
-    } catch (e) { toast('Could not reach the server. Please try again.'); btn.disabled = false; }
-});
+    /* ───────── actions without reloading ───────── */
+    document.addEventListener('submit', async ev => {
 
-/* ───────── active / history toggle ───────── */
-$('#viewToggle').addEventListener('click', () => {
-    VIEW = VIEW === 'done' ? 'active' : 'done';
-    history.replaceState(null, '', VIEW === 'done' ? '?view=done' : 'admin-delivery.php');
-    $('#list').innerHTML = ''; poll();
-});
+        const f = ev.target.closest('form.act'); 
+        
+            if (!f) return;
+            
+            ev.preventDefault();
+        
+        if (f.dataset.confirm && !confirm(f.dataset.confirm)) 
+            
+            return;
 
-/* ───────── drawer menu (tablet / phone) ───────── */
-const burger = $('#burger');
-function setNav(open) { document.body.classList.toggle('nav-open', open); burger.setAttribute('aria-expanded', open); }
-burger.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
-$('#navScrim').addEventListener('click', () => setNav(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setNav(false); });
-window.matchMedia('(min-width:1025px)').addEventListener('change', e => { if (e.matches) setNav(false); });
-mqPhone.addEventListener('change', sizeScene);
+        const btn = f.querySelector('button'); 
+        
+            btn.disabled = true;
 
-paint(false);
-sizeScene();
+        try {
+
+            const fd = new FormData(f); 
+            
+                fd.append('ajax', '1');
+
+            const r = await fetch('admin-delivery.php?view=' + VIEW, {
+                
+                method: 'POST', 
+                body: fd, 
+                credentials: 'same-origin'
+            
+            }
+        
+            );
+
+            const j = await r.json();
+            
+            state = j.state; 
+            prevPending = Math.min(prevPending, state.counts.pending); 
+            
+            paint(false);
+            toast(esc(j.flash));
+        
+        } catch (e) { 
+            
+            toast('Could not reach the server. Please try again.'); 
+            
+            btn.disabled = false; 
+        
+        }
+
+    }
+
+    );
+
+    /* ───────── active / history toggle ───────── */
+    $('#viewToggle').addEventListener('click', () => {
+
+        VIEW = VIEW === 'done' ? 'active' : 'done';
+
+        history.replaceState(null, '', VIEW === 'done' ? '?view=done' : 'admin-delivery.php');
+
+        $('#list').innerHTML = ''; 
+        
+        poll();
+
+    }
+
+    );
+
+    /* ───────── drawer menu (tablet / phone) ───────── */
+    const burger = $('#burger');
+
+    function setNav(open) { 
+        
+        document.body.classList.toggle('nav-open', open); 
+        
+        burger.setAttribute('aria-expanded', open); 
+    
+    }
+
+    burger.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+
+    $('#navScrim').addEventListener('click', () => setNav(false));
+
+    document.addEventListener('keydown', e => { 
+        
+        if (e.key === 'Escape') 
+            
+            setNav(false); 
+        
+    }
+
+    );
+
+    window.matchMedia('(min-width:1025px)').addEventListener('change', e => { 
+        
+        if (e.matches) 
+            
+            setNav(false); 
+    
+    }
+
+    );
+
+    mqPhone.addEventListener('change', sizeScene);
+
+    paint(false);
+    sizeScene();
+
 </script>
 </body>
 </html>
