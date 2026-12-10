@@ -169,229 +169,327 @@
     
     }
 
-/** Everything the live screen needs, as one array (also what ?ajax=1 returns). */
-function dlvState(mysqli $conn, bool $history): array {
+    /** Everything the live screen needs, as one array (also what ?ajax=1 returns). */
+    function dlvState(mysqli $conn, bool $history): array {
 
-    $where = $history ? "o.status IN ('completed','cancelled')" : "o.status NOT IN ('completed','cancelled')";
-    $order = $history ? 'o.id DESC LIMIT 50'
-                      : "FIELD(o.status,'pending','preparing','ready','out_for_delivery'), o.scheduled_for ASC, o.id ASC";
+        $where = $history ? "o.status IN ('completed','cancelled')" : "o.status NOT IN ('completed','cancelled')";
+        $order = $history ? 'o.id DESC LIMIT 50'
+                        : "FIELD(o.status,'pending','preparing','ready','out_for_delivery'), o.scheduled_for ASC, o.id ASC";
 
-    $rows = dlvQ($conn, 
-    
-        "SELECT o.*, UNIX_TIMESTAMP(o.created_at) 
-         AS created_ts, UNIX_TIMESTAMP(o.eta_at) 
-         AS eta_ts, UNIX_TIMESTAMP(o.dispatched_at) 
-         AS disp_ts, UNIX_TIMESTAMP() 
-         AS now_ts
-         FROM orders o 
-         WHERE o.service_type='delivery' 
-         AND $where 
-         ORDER BY $order
-         
-    ");
-
-    // items for all listed orders in one query
-    $items = [];
-
-    if ($rows) {
-
-        $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
+        $rows = dlvQ($conn, 
         
-        foreach (dlvQ($conn, "SELECT oi.order_id, oi.quantity, oi.spec, oi.item_note, oi.addons,
-                              COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name
-                              FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
-                              WHERE oi.order_id IN ($ids)") as $it) {
+            "SELECT o.*, UNIX_TIMESTAMP(o.created_at) 
+            AS created_ts, UNIX_TIMESTAMP(o.eta_at) 
+            AS eta_ts, UNIX_TIMESTAMP(o.dispatched_at) 
+            AS disp_ts, UNIX_TIMESTAMP() 
+            AS now_ts
+            FROM orders o 
+            WHERE o.service_type='delivery' 
+            AND $where 
+            ORDER BY $order
+            
+        ");
 
-                $ad = json_decode((string)$it['addons'], true);
-                $ad = is_array($ad) ? array_values(array_filter(array_map(fn($a) => is_array($a) ? ($a['name'] ?? '') : $a, $ad))) : [];
-                $sp = trim(trim((string)$it['spec']) . ($ad ? ' · + ' . implode(', ', $ad) : ''), ' ·');
+        // items for all listed orders in one query
+        $items = [];
 
-                $items[(int)$it['order_id']][] = [
+        if ($rows) {
 
-                    'q' => (int)$it['quantity'], 
-                    'name' => (string)$it['name'], 
-                    'spec' => $sp, 
-                    'note' => (string)($it['item_note'] ?? ''),
+            $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
+            
+            foreach (dlvQ($conn, "SELECT oi.order_id, oi.quantity, oi.spec, oi.item_note, oi.addons,
+                                COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name
+                                FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
+                                WHERE oi.order_id IN ($ids)") as $it) {
 
-                ];
+                    $ad = json_decode((string)$it['addons'], true);
+                    $ad = is_array($ad) ? array_values(array_filter(array_map(fn($a) => is_array($a) ? ($a['name'] ?? '') : $a, $ad))) : [];
+                    $sp = trim(trim((string)$it['spec']) . ($ad ? ' · + ' . implode(', ', $ad) : ''), ' ·');
+
+                    $items[(int)$it['order_id']][] = [
+
+                        'q' => (int)$it['quantity'], 
+                        'name' => (string)$it['name'], 
+                        'spec' => $sp, 
+                        'note' => (string)($it['item_note'] ?? ''),
+
+                    ];
+
+            }
+            
+        }
+
+        $orders = [];
+        $nowTs = time();
+        
+        foreach ($rows as $o) {
+
+            $st = strtolower((string)$o['status']); $id = (int)$o['id'];
+            $nowTs = (int)($o['now_ts'] ?? $nowTs);
+
+            $orders[] = [
+
+                'id' => $id, 'status' => $st, 'label' => dlvStatusLabel($st, 'delivery'),
+                'code' => $o['receipt_code'] ?: ('#' . str_pad((string)$id, 5, '0', STR_PAD_LEFT)),
+                'placed' => date('M j · g:i A', strtotime($o['created_at'])),
+                'address' => (string)$o['delivery_address'],
+                'phone' => (string)($o['delivery_phone'] ?: ($o['guest_phone'] ?? '')),
+                'sched' => $o['scheduled_for'] ? date('D, M j · g:i A', strtotime($o['scheduled_for'])) : '',
+                'payment' => ucfirst((string)($o['payment_method'] ?? 'cash')),
+                'total' => (float)$o['total'],
+                'eta_min' => (int)($o['eta_minutes'] ?? 0),
+                'eta_fmt' => $o['eta_at'] ? date('g:i A', strtotime($o['eta_at'])) : '',
+                'eta_ts' => $o['eta_ts'] ? (int)$o['eta_ts'] : 0,
+                'created_ts' => (int)$o['created_ts'],
+                'disp_ts' => $o['disp_ts'] ? (int)$o['disp_ts'] : 0,
+                'rider' => (string)($o['rider_name'] ?? ''), 'rider_phone' => (string)($o['rider_phone'] ?? ''),
+                'reason' => (string)($o['reject_reason'] ?? ''), 'notes' => (string)($o['notes'] ?? ''),
+                'items' => $items[$id] ?? [],
+
+            ];
 
         }
-        
-    }
 
-    $orders = [];
-    $nowTs = time();
-    
-    foreach ($rows as $o) {
+        // live counters (always the real queue, whatever tab is open)
+        $cnt = array_column(dlvQ($conn, "SELECT status, COUNT(*) c FROM orders WHERE service_type='delivery'
+                                        AND status IN ('pending','preparing','ready','out_for_delivery') GROUP BY status"), 'c', 'status');
 
-        $st = strtolower((string)$o['status']); $id = (int)$o['id'];
-        $nowTs = (int)($o['now_ts'] ?? $nowTs);
-
-        $orders[] = [
-
-            'id' => $id, 'status' => $st, 'label' => dlvStatusLabel($st, 'delivery'),
-            'code' => $o['receipt_code'] ?: ('#' . str_pad((string)$id, 5, '0', STR_PAD_LEFT)),
-            'placed' => date('M j · g:i A', strtotime($o['created_at'])),
-            'address' => (string)$o['delivery_address'],
-            'phone' => (string)($o['delivery_phone'] ?: ($o['guest_phone'] ?? '')),
-            'sched' => $o['scheduled_for'] ? date('D, M j · g:i A', strtotime($o['scheduled_for'])) : '',
-            'payment' => ucfirst((string)($o['payment_method'] ?? 'cash')),
-            'total' => (float)$o['total'],
-            'eta_min' => (int)($o['eta_minutes'] ?? 0),
-            'eta_fmt' => $o['eta_at'] ? date('g:i A', strtotime($o['eta_at'])) : '',
-            'eta_ts' => $o['eta_ts'] ? (int)$o['eta_ts'] : 0,
-            'created_ts' => (int)$o['created_ts'],
-            'disp_ts' => $o['disp_ts'] ? (int)$o['disp_ts'] : 0,
-            'rider' => (string)($o['rider_name'] ?? ''), 'rider_phone' => (string)($o['rider_phone'] ?? ''),
-            'reason' => (string)($o['reject_reason'] ?? ''), 'notes' => (string)($o['notes'] ?? ''),
-            'items' => $items[$id] ?? [],
-
-        ];
-
-    }
-
-    // live counters (always the real queue, whatever tab is open)
-    $cnt = array_column(dlvQ($conn, "SELECT status, COUNT(*) c FROM orders WHERE service_type='delivery'
-                                     AND status IN ('pending','preparing','ready','out_for_delivery') GROUP BY status"), 'c', 'status');
-
-    $counts = [
-        
-        'pending' => (int)($cnt['pending'] ?? 0), 
-        'preparing' => (int)($cnt['preparing'] ?? 0),
-        'ready' => (int)($cnt['ready'] ?? 0), 
-        'out' => (int)($cnt['out_for_delivery'] ?? 0)
-        
-        
-    ];
-
-    // riders currently on the road (for the animated scene)
-    $road = [];
-
-    foreach (dlvQ($conn, "SELECT id, receipt_code, rider_name, delivery_address, UNIX_TIMESTAMP(dispatched_at) AS disp_ts
-                          FROM orders 
-                          WHERE service_type='delivery' 
-                          AND status='out_for_delivery' 
-                          ORDER BY dispatched_at 
-                          ASC LIMIT 12") as $r) {
-
-        $road[] = [
+        $counts = [
             
-            'id' => (int)$r['id'], 
-            'code' => $r['receipt_code'] ?: ('#' . str_pad((string)$r['id'], 5, '0', STR_PAD_LEFT)),
-            'rider' => (string)$r['rider_name'], 
-            'addr' => (string)$r['delivery_address'], 
-            'disp_ts' => (int)$r['disp_ts']
+            'pending' => (int)($cnt['pending'] ?? 0), 
+            'preparing' => (int)($cnt['preparing'] ?? 0),
+            'ready' => (int)($cnt['ready'] ?? 0), 
+            'out' => (int)($cnt['out_for_delivery'] ?? 0)
+            
             
         ];
+
+        // riders currently on the road (for the animated scene)
+        $road = [];
+
+        foreach (dlvQ($conn, "SELECT id, receipt_code, rider_name, delivery_address, UNIX_TIMESTAMP(dispatched_at) AS disp_ts
+                            FROM orders 
+                            WHERE service_type='delivery' 
+                            AND status='out_for_delivery' 
+                            ORDER BY dispatched_at 
+                            ASC LIMIT 12") as $r) {
+
+            $road[] = [
+                
+                'id' => (int)$r['id'], 
+                'code' => $r['receipt_code'] ?: ('#' . str_pad((string)$r['id'], 5, '0', STR_PAD_LEFT)),
+                'rider' => (string)$r['rider_name'], 
+                'addr' => (string)$r['delivery_address'], 
+                'disp_ts' => (int)$r['disp_ts']
+                
+            ];
+
+        }
+
+        // today
+        $t = dlvQ($conn, 
         
+        
+            "SELECT COUNT(*) total, COALESCE(SUM(status='completed'),0) done, COALESCE(SUM(status='cancelled'),0) cancelled,
+            COALESCE(SUM(CASE WHEN status='completed' THEN total END),0) revenue
+            FROM orders WHERE service_type='delivery' 
+            AND DATE(created_at)=CURDATE()")[0] ?? [];
+
+        $today = [
+            
+            'total' => (int)($t['total'] ?? 0), 
+            'done' => (int)($t['done'] ?? 0),
+            'cancelled' => (int)($t['cancelled'] ?? 0), 
+            'revenue' => (float)($t['revenue'] ?? 0)
+            
+        ];
+
+        // stage timings — last 7 days of completed deliveries (minutes)
+        $s = dlvQ($conn, 
+        
+            "SELECT COUNT(*) n,
+
+                AVG(TIMESTAMPDIFF(SECOND, created_at,   approved_at))   / 60 AS approve,
+                AVG(TIMESTAMPDIFF(SECOND, approved_at,  ready_at))      / 60 AS prep,
+                AVG(TIMESTAMPDIFF(SECOND, ready_at,     dispatched_at)) / 60 AS wait,
+                AVG(TIMESTAMPDIFF(SECOND, dispatched_at, delivered_at)) / 60 AS transit,
+                AVG(TIMESTAMPDIFF(SECOND, created_at,   delivered_at))  / 60 AS total,
+                AVG(ready_at <= eta_at) * 100 AS ontime
+
+            FROM orders WHERE service_type='delivery' 
+            AND status='completed' AND delivered_at IS NOT NULL
+            AND approved_at IS NOT NULL AND ready_at IS NOT NULL AND dispatched_at IS NOT NULL
+            AND created_at >= (NOW() - INTERVAL 7 DAY)")[0] ?? [];
+
+        $r1 = fn($k) => isset($s[$k]) && $s[$k] !== null ? round((float)$s[$k], 1) : null;
+        
+        $stages = [
+            
+            'n' => (int)($s['n'] ?? 0), 
+            'approve' => $r1('approve'), 
+            'prep' => $r1('prep'), 
+            'wait' => $r1('wait'),
+            'transit' => $r1('transit'), 
+            'total' => $r1('total'), 
+            'ontime' => $r1('ontime')
+            
+        ];
+
+        // orders per hour today
+        $hourly = array_fill(0, 24, 0);
+
+        foreach (dlvQ($conn, 
+        
+            "SELECT HOUR(created_at) h, COUNT(*) c 
+            FROM orders
+            WHERE service_type='delivery' 
+            AND DATE(created_at)=CURDATE() 
+            GROUP BY HOUR(created_at)") as $r) {
+
+                $hourly[(int)$r['h']] = (int)$r['c'];
+
+        }
+
+        // best sellers today
+        $top = array_map(fn($r) => ['name' => $r['name'], 'q' => (int)$r['q']],
+            dlvQ($conn, 
+            
+                " SELECT COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name, SUM(oi.quantity) AS q
+                FROM order_items oi 
+                JOIN orders o 
+                ON o.id = oi.order_id 
+                LEFT JOIN products p 
+                ON p.id = oi.product_id
+                WHERE o.service_type='delivery' 
+                AND o.status <> 'cancelled' 
+                AND DATE(o.created_at)=CURDATE()
+                GROUP BY oi.product_id, p.name 
+                ORDER BY q 
+                DESC LIMIT 5"
+                
+        )
+                
+        );
+
+        // stock watch: low stock OR used by orders still in the kitchen pipeline
+        $stock = array_map(fn($r) => ['name' => $r['name'], 'stock' => (int)$r['stock'], 'committed' => (int)$r['committed']],
+            dlvQ($conn, "SELECT p.name, p.stock, COALESCE(c.q,0) AS committed
+                        FROM products p
+                        LEFT JOIN (SELECT oi.product_id, SUM(oi.quantity) q FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                                    WHERE o.service_type='delivery' AND o.status IN ('pending','preparing','ready')
+                                    GROUP BY oi.product_id) c ON c.product_id = p.id
+                        WHERE p.stock <= 10 OR c.q IS NOT NULL
+                        ORDER BY p.stock ASC, committed DESC LIMIT 8"));
+
+        return ['now' => $nowTs, 'counts' => $counts, 'today' => $today, 'stages' => $stages, 'hourly' => $hourly,
+                'top' => $top, 'stock' => $stock, 'road' => $road, 'orders' => $orders];
+                
     }
 
-    // today
-    $t = dlvQ($conn, "SELECT COUNT(*) total, COALESCE(SUM(status='completed'),0) done, COALESCE(SUM(status='cancelled'),0) cancelled,
-                             COALESCE(SUM(CASE WHEN status='completed' THEN total END),0) revenue
-                      FROM orders WHERE service_type='delivery' AND DATE(created_at)=CURDATE()")[0] ?? [];
-    $today = ['total' => (int)($t['total'] ?? 0), 'done' => (int)($t['done'] ?? 0),
-              'cancelled' => (int)($t['cancelled'] ?? 0), 'revenue' => (float)($t['revenue'] ?? 0)];
+    /* ───────────────────────── requests ───────────────────────── */
+    $isAjax  = isset($_GET['ajax']) || isset($_POST['ajax']);
+    $history = ($_GET['view'] ?? '') === 'done';
 
-    // stage timings — last 7 days of completed deliveries (minutes)
-    $s = dlvQ($conn, "SELECT COUNT(*) n,
-            AVG(TIMESTAMPDIFF(SECOND, created_at,   approved_at))   / 60 AS approve,
-            AVG(TIMESTAMPDIFF(SECOND, approved_at,  ready_at))      / 60 AS prep,
-            AVG(TIMESTAMPDIFF(SECOND, ready_at,     dispatched_at)) / 60 AS wait,
-            AVG(TIMESTAMPDIFF(SECOND, dispatched_at, delivered_at)) / 60 AS transit,
-            AVG(TIMESTAMPDIFF(SECOND, created_at,   delivered_at))  / 60 AS total,
-            AVG(ready_at <= eta_at) * 100 AS ontime
-         FROM orders WHERE service_type='delivery' AND status='completed' AND delivered_at IS NOT NULL
-           AND approved_at IS NOT NULL AND ready_at IS NOT NULL AND dispatched_at IS NOT NULL
-           AND created_at >= (NOW() - INTERVAL 7 DAY)")[0] ?? [];
-    $r1 = fn($k) => isset($s[$k]) && $s[$k] !== null ? round((float)$s[$k], 1) : null;
-    $stages = ['n' => (int)($s['n'] ?? 0), 'approve' => $r1('approve'), 'prep' => $r1('prep'), 'wait' => $r1('wait'),
-               'transit' => $r1('transit'), 'total' => $r1('total'), 'ontime' => $r1('ontime')];
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // orders per hour today
-    $hourly = array_fill(0, 24, 0);
-    foreach (dlvQ($conn, "SELECT HOUR(created_at) h, COUNT(*) c FROM orders
-                          WHERE service_type='delivery' AND DATE(created_at)=CURDATE() GROUP BY HOUR(created_at)") as $r) {
-        $hourly[(int)$r['h']] = (int)$r['c'];
+        $flash = dlvAction($conn);
+        
+        if ($isAjax) {
+            
+            session_write_close();
+            header('Content-Type: application/json; charset=utf-8');
+            
+            echo json_encode( [
+                
+                'ok' => true, 
+                'flash' => $flash, 
+                'state' => dlvState($conn, $history)], JSON_INVALID_UTF8_SUBSTITUTE);
+            
+                exit();
+        
+        }
+
+        $_SESSION['dlv_flash'] = $flash;
+        header('Location: admin-delivery.php' . (isset($_GET['view']) ? '?view=' . urlencode($_GET['view']) : '')); 
+        
+            exit();
+
     }
 
-    // best sellers today
-    $top = array_map(fn($r) => ['name' => $r['name'], 'q' => (int)$r['q']],
-        dlvQ($conn, "SELECT COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name, SUM(oi.quantity) AS q
-                     FROM order_items oi JOIN orders o ON o.id = oi.order_id LEFT JOIN products p ON p.id = oi.product_id
-                     WHERE o.service_type='delivery' AND o.status <> 'cancelled' AND DATE(o.created_at)=CURDATE()
-                     GROUP BY oi.product_id, p.name ORDER BY q DESC LIMIT 5"));
-
-    // stock watch: low stock OR used by orders still in the kitchen pipeline
-    $stock = array_map(fn($r) => ['name' => $r['name'], 'stock' => (int)$r['stock'], 'committed' => (int)$r['committed']],
-        dlvQ($conn, "SELECT p.name, p.stock, COALESCE(c.q,0) AS committed
-                     FROM products p
-                     LEFT JOIN (SELECT oi.product_id, SUM(oi.quantity) q FROM order_items oi JOIN orders o ON o.id = oi.order_id
-                                WHERE o.service_type='delivery' AND o.status IN ('pending','preparing','ready')
-                                GROUP BY oi.product_id) c ON c.product_id = p.id
-                     WHERE p.stock <= 10 OR c.q IS NOT NULL
-                     ORDER BY p.stock ASC, committed DESC LIMIT 8"));
-
-    return ['now' => $nowTs, 'counts' => $counts, 'today' => $today, 'stages' => $stages, 'hourly' => $hourly,
-            'top' => $top, 'stock' => $stock, 'road' => $road, 'orders' => $orders];
-}
-
-/* ───────────────────────── requests ───────────────────────── */
-$isAjax  = isset($_GET['ajax']) || isset($_POST['ajax']);
-$history = ($_GET['view'] ?? '') === 'done';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $flash = dlvAction($conn);
     if ($isAjax) {
-        session_write_close();
+
+        session_write_close();                       // don't hold the session lock while polling
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => true, 'flash' => $flash, 'state' => dlvState($conn, $history)], JSON_INVALID_UTF8_SUBSTITUTE);
+        header('Cache-Control: no-store');
+        echo json_encode(dlvState($conn, $history), JSON_INVALID_UTF8_SUBSTITUTE);
+
         exit();
+    
     }
-    $_SESSION['dlv_flash'] = $flash;
-    header('Location: admin-delivery.php' . (isset($_GET['view']) ? '?view=' . urlencode($_GET['view']) : '')); exit();
-}
-if ($isAjax) {
-    session_write_close();                       // don't hold the session lock while polling
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo json_encode(dlvState($conn, $history), JSON_INVALID_UTF8_SUBSTITUTE);
-    exit();
-}
 
-/* ── Sidebar/topbar context (same pattern as admin-dashboard.php) ── */
-$currentPage  = basename($_SERVER['PHP_SELF']);
-$isOwner      = ($_SESSION['admin']['role'] ?? '') === 'owner';
-$invOpen      = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen      = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
-$ordOpen      = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
+    /* ── Sidebar/topbar context (same pattern as admin-dashboard.php) ── */
+    $currentPage  = basename($_SERVER['PHP_SELF']);
+    $isOwner      = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    $invOpen      = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $attOpen      = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+    $ordOpen      = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
 
-$pendingCount = 0;
-if ($isOwner) {
-    try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
-$toConfirm = 0;
-if (!$isOwner) {
-    try {
-        $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
-        $myEmpAdminId = (int)($_SESSION['admin']['id'] ?? 0);
-        $toConfirm = (int)$conn->query("
-            SELECT COUNT(*) c FROM payroll p
-            JOIN employees e ON e.id = p.employee_id
-            WHERE e.admin_id = $myEmpAdminId AND p.status = 'paid' AND p.received_at IS NULL
-        ")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $toConfirm = 0; }
-}
+    $pendingCount = 0;
 
-$flash = '';
-if (!empty($_SESSION['dlv_flash'])) { $flash = $_SESSION['dlv_flash']; unset($_SESSION['dlv_flash']); }
+    if ($isOwner) {
 
-$state      = dlvState($conn, $history);
-$cntPending = $state['counts']['pending'];
-$jsonFlags  = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+        try {
+
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
+        
+        } catch (Throwable $e) { 
+            
+            $pendingCount = 0; 
+            
+        }
+
+    }
+
+    $toConfirm = 0;
+
+    if (!$isOwner) {
+        
+        try {
+
+            $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
+            $myEmpAdminId = (int)($_SESSION['admin']['id'] ?? 0);
+
+            $toConfirm = (int)$conn->query("
+
+                SELECT COUNT(*) c FROM payroll p
+                JOIN employees e ON e.id = p.employee_id
+                WHERE e.admin_id = $myEmpAdminId AND p.status = 'paid' AND p.received_at IS NULL
+
+            ")->fetch_assoc()['c'];
+
+        } catch (Throwable $e) { 
+                
+        
+            $toConfirm = 0; 
+            
+        }
+
+    }
+
+    $flash = '';
+
+    if (!empty($_SESSION['dlv_flash'])) { 
+        
+        $flash = $_SESSION['dlv_flash']; 
+        
+        unset($_SESSION['dlv_flash']); 
+        
+    }
+
+    $state      = dlvState($conn, $history);
+    $cntPending = $state['counts']['pending'];
+    $jsonFlags  = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 ?>
 <!DOCTYPE html>
 <html lang="en">
