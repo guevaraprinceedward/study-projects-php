@@ -171,37 +171,64 @@
 
 /** Everything the live screen needs, as one array (also what ?ajax=1 returns). */
 function dlvState(mysqli $conn, bool $history): array {
+
     $where = $history ? "o.status IN ('completed','cancelled')" : "o.status NOT IN ('completed','cancelled')";
     $order = $history ? 'o.id DESC LIMIT 50'
                       : "FIELD(o.status,'pending','preparing','ready','out_for_delivery'), o.scheduled_for ASC, o.id ASC";
 
-    $rows = dlvQ($conn, "SELECT o.*, UNIX_TIMESTAMP(o.created_at) AS created_ts, UNIX_TIMESTAMP(o.eta_at) AS eta_ts,
-                                UNIX_TIMESTAMP(o.dispatched_at) AS disp_ts, UNIX_TIMESTAMP() AS now_ts
-                         FROM orders o WHERE o.service_type='delivery' AND $where ORDER BY $order");
+    $rows = dlvQ($conn, 
+    
+        "SELECT o.*, UNIX_TIMESTAMP(o.created_at) 
+         AS created_ts, UNIX_TIMESTAMP(o.eta_at) 
+         AS eta_ts, UNIX_TIMESTAMP(o.dispatched_at) 
+         AS disp_ts, UNIX_TIMESTAMP() 
+         AS now_ts
+         FROM orders o 
+         WHERE o.service_type='delivery' 
+         AND $where 
+         ORDER BY $order
+         
+    ");
 
     // items for all listed orders in one query
     $items = [];
+
     if ($rows) {
+
         $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
+        
         foreach (dlvQ($conn, "SELECT oi.order_id, oi.quantity, oi.spec, oi.item_note, oi.addons,
-                                     COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name
+                              COALESCE(p.name, CONCAT('Product #', oi.product_id)) AS name
                               FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
                               WHERE oi.order_id IN ($ids)") as $it) {
-            $ad = json_decode((string)$it['addons'], true);
-            $ad = is_array($ad) ? array_values(array_filter(array_map(fn($a) => is_array($a) ? ($a['name'] ?? '') : $a, $ad))) : [];
-            $sp = trim(trim((string)$it['spec']) . ($ad ? ' · + ' . implode(', ', $ad) : ''), ' ·');
-            $items[(int)$it['order_id']][] = [
-                'q' => (int)$it['quantity'], 'name' => (string)$it['name'], 'spec' => $sp, 'note' => (string)($it['item_note'] ?? ''),
-            ];
+
+                $ad = json_decode((string)$it['addons'], true);
+                $ad = is_array($ad) ? array_values(array_filter(array_map(fn($a) => is_array($a) ? ($a['name'] ?? '') : $a, $ad))) : [];
+                $sp = trim(trim((string)$it['spec']) . ($ad ? ' · + ' . implode(', ', $ad) : ''), ' ·');
+
+                $items[(int)$it['order_id']][] = [
+
+                    'q' => (int)$it['quantity'], 
+                    'name' => (string)$it['name'], 
+                    'spec' => $sp, 
+                    'note' => (string)($it['item_note'] ?? ''),
+
+                ];
+
         }
+        
     }
 
     $orders = [];
     $nowTs = time();
+    
     foreach ($rows as $o) {
+
         $st = strtolower((string)$o['status']); $id = (int)$o['id'];
         $nowTs = (int)($o['now_ts'] ?? $nowTs);
+
         $orders[] = [
+
             'id' => $id, 'status' => $st, 'label' => dlvStatusLabel($st, 'delivery'),
             'code' => $o['receipt_code'] ?: ('#' . str_pad((string)$id, 5, '0', STR_PAD_LEFT)),
             'placed' => date('M j · g:i A', strtotime($o['created_at'])),
@@ -218,21 +245,45 @@ function dlvState(mysqli $conn, bool $history): array {
             'rider' => (string)($o['rider_name'] ?? ''), 'rider_phone' => (string)($o['rider_phone'] ?? ''),
             'reason' => (string)($o['reject_reason'] ?? ''), 'notes' => (string)($o['notes'] ?? ''),
             'items' => $items[$id] ?? [],
+
         ];
+
     }
 
     // live counters (always the real queue, whatever tab is open)
     $cnt = array_column(dlvQ($conn, "SELECT status, COUNT(*) c FROM orders WHERE service_type='delivery'
                                      AND status IN ('pending','preparing','ready','out_for_delivery') GROUP BY status"), 'c', 'status');
-    $counts = ['pending' => (int)($cnt['pending'] ?? 0), 'preparing' => (int)($cnt['preparing'] ?? 0),
-               'ready' => (int)($cnt['ready'] ?? 0), 'out' => (int)($cnt['out_for_delivery'] ?? 0)];
+
+    $counts = [
+        
+        'pending' => (int)($cnt['pending'] ?? 0), 
+        'preparing' => (int)($cnt['preparing'] ?? 0),
+        'ready' => (int)($cnt['ready'] ?? 0), 
+        'out' => (int)($cnt['out_for_delivery'] ?? 0)
+        
+        
+    ];
 
     // riders currently on the road (for the animated scene)
     $road = [];
+
     foreach (dlvQ($conn, "SELECT id, receipt_code, rider_name, delivery_address, UNIX_TIMESTAMP(dispatched_at) AS disp_ts
-                          FROM orders WHERE service_type='delivery' AND status='out_for_delivery' ORDER BY dispatched_at ASC LIMIT 12") as $r) {
-        $road[] = ['id' => (int)$r['id'], 'code' => $r['receipt_code'] ?: ('#' . str_pad((string)$r['id'], 5, '0', STR_PAD_LEFT)),
-                   'rider' => (string)$r['rider_name'], 'addr' => (string)$r['delivery_address'], 'disp_ts' => (int)$r['disp_ts']];
+                          FROM orders 
+                          WHERE service_type='delivery' 
+                          AND status='out_for_delivery' 
+                          ORDER BY dispatched_at 
+                          ASC LIMIT 12") as $r) {
+
+        $road[] = [
+            
+            'id' => (int)$r['id'], 
+            'code' => $r['receipt_code'] ?: ('#' . str_pad((string)$r['id'], 5, '0', STR_PAD_LEFT)),
+            'rider' => (string)$r['rider_name'], 
+            'addr' => (string)$r['delivery_address'], 
+            'disp_ts' => (int)$r['disp_ts']
+            
+        ];
+        
     }
 
     // today
