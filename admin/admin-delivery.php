@@ -4229,32 +4229,114 @@
         
         }, 10000);   // keep riders creeping between polls
 
-/* ───────── live polling ───────── */
-let firstPaint = true, prevPending = state.counts.pending, busy = false, fails = 0;
-function paint(isPoll) {
-    skew = state.now * 1000 - Date.now();
-    renderStats(); renderPipe(); renderKpis(); renderCharts(); renderRoad(); renderOrders();
-    $('#stamp') && ($('#stamp').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
-    if (isPoll && state.counts.pending > prevPending) {
-        const n = state.counts.pending - prevPending;
-        toast(`<b>New delivery order${n > 1 ? 's' : ''}!</b><br>${n} order${n > 1 ? 's are' : ' is'} waiting for approval.`, 'new'); beep();
+    /* ───────── live polling ───────── */
+    let firstPaint = true, 
+        prevPending = state.counts.pending, 
+        busy = false, 
+        fails = 0;
+
+    function paint(isPoll) {
+        
+        skew = state.now * 1000 - Date.now();
+        
+        renderStats(); 
+        renderPipe(); 
+        renderKpis(); 
+        renderCharts(); 
+        renderRoad(); 
+        renderOrders();
+
+        $('#stamp') && ($('#stamp').textContent = new Date().toLocaleTimeString([], {
+            
+            hour: '2-digit', 
+            minute: '2-digit', 
+            second: '2-digit'
+        
+        }
+    
+        )
+    
+        );
+
+        if (isPoll && state.counts.pending > prevPending) {
+            
+            const n = state.counts.pending - prevPending;
+            
+            toast(`<b>New delivery order${n > 1 ? 's' : ''}!</b><br>${n} order${n > 1 ? 's are' : ' is'} waiting for approval.`, 'new'); beep();
+        
+        }
+
+            prevPending = state.counts.pending;
+    
     }
-    prevPending = state.counts.pending;
-}
-async function poll() {
-    if (busy) return; busy = true;
-    try {
-        const r = await fetch('admin-delivery.php?ajax=1&view=' + VIEW, {cache: 'no-store', credentials: 'same-origin'});
-        if (r.status === 401 || r.redirected) { location.reload(); return; }
-        state = await r.json(); fails = 0; paint(true);
-        $('#liveDot').classList.remove('off'); $('#liveTxt').textContent = 'Live';
-        $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
-    } catch (e) {
-        if (++fails >= 2) { $('#liveDot').classList.add('off'); $('#liveTxt').textContent = 'Reconnecting…'; $('#liveTime').textContent = ''; }
-    } finally { busy = false; }
-}
-setInterval(poll, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+    async function poll() {
+
+        if (busy) 
+            
+            return; busy = true;
+
+        try {
+
+            const r = await fetch('admin-delivery.php?ajax=1&view=' + VIEW, {
+                
+                cache: 'no-store', 
+                credentials: 'same-origin'
+            
+            }
+        
+            );
+
+            if (r.status === 401 || r.redirected) { 
+                
+                location.reload(); 
+                
+                return; 
+            }
+
+            state = await r.json(); 
+            fails = 0; paint(true);
+
+            $('#liveDot').classList.remove('off'); 
+            $('#liveTxt').textContent = 'Live';
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {
+                
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit'
+            
+            }
+        
+            );
+
+        } catch (e) {
+            
+            if (++fails >= 2) { 
+                
+                $('#liveDot').classList.add('off'); 
+                $('#liveTxt').textContent = 'Reconnecting…'; 
+                $('#liveTime').textContent = ''; 
+            
+            }
+
+        } finally { 
+            
+            busy = false; 
+        
+        }
+
+    }
+
+    setInterval(poll, 5000);
+    document.addEventListener('visibilitychange', () => { 
+        
+        if (!document.hidden) 
+            
+            poll(); 
+        
+    }
+
+    );
 
     /* ───────── actions without reloading ───────── */
     document.addEventListener('submit', async ev => {
