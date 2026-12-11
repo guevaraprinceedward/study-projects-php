@@ -210,66 +210,120 @@
                 'out' => $byDay[$key][1] ?? 0
                 
             ];
-            
+
         }
 
         $recent = invRecent($conn, 5);
+
         return [
+
             'now' => time(),
-            'kpi' => ['products' => count($products), 'categories' => count($cats), 'units' => $units, 'low' => $low, 'out' => $out,
-                    'today' => $today, 'damaged' => $damaged, 'value' => $hasValue ? round($value, 2) : null],
-            'products' => $products, 'days' => $days, 'recent' => $recent, 'maxId' => $recent[0]['id'] ?? 0,
+            'kpi' => [
+                
+                'products' => count($products), 
+                'categories' => count($cats), 
+                'units' => $units, 
+                'low' => $low, 
+                'out' => $out,
+                'today' => $today, 
+                'damaged' => $damaged, 
+                'value' => $hasValue ? round($value, 2) : null
+                
+            ],
+
+            'products' => $products, 
+            'days' => $days, 
+            'recent' => $recent, 
+            'maxId' => $recent[0]['id'] ?? 0,
+        
         ];
+
     }
 
-$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 
-/* ───────────────────────── requests ───────────────────────── */
-// Save a new reorder level (inline edit sa stock table)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_reorder') {
-    session_write_close();
-    header('Content-Type: application/json; charset=utf-8');
-    $pid = (int)($_POST['product_id'] ?? 0);
-    $lvl = max(0, min(100000, (int)($_POST['reorder_level'] ?? 0)));
-    try {
-        $st = $conn->prepare("UPDATE products SET reorder_level = ? WHERE id = ?");
-        $st->bind_param('ii', $lvl, $pid); $st->execute();
-        echo json_encode(['success' => true, 'message' => 'Reorder level updated.', 'reorder_level' => $lvl]);
-    } catch (Throwable $e) { echo json_encode(['success' => false, 'message' => 'Could not update the reorder level.']); }
-    exit();
-}
+    /* ───────────────────────── requests ───────────────────────── */
+    // Save a new reorder level (inline edit sa stock table)
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'set_reorder') {
 
-// Live polling
-if (isset($_GET['ajax'])) {
-    session_write_close();                       // huwag harangan ang ibang page habang nagpo-poll
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo json_encode(invState($conn), $jsonFlags);
-    exit();
-}
+        session_write_close();
+        header('Content-Type: application/json; charset=utf-8');
+        
+        $pid = (int)($_POST['product_id'] ?? 0);
+        $lvl = max(0, min(100000, (int)($_POST['reorder_level'] ?? 0)));
+        
+        try {
 
-/* ───────────────────────── full page ───────────────────────── */
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INT NOT NULL DEFAULT 100");
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level INT NOT NULL DEFAULT 10");
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS inventory_movements (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        product_id INT NOT NULL,
-        type ENUM('stock_in','stock_out','damaged','restock','adjustment') NOT NULL,
-        quantity INT NOT NULL,
-        previous_stock INT NOT NULL,
-        new_stock INT NOT NULL,
-        reason VARCHAR(255) DEFAULT NULL,
-        admin_id INT DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
-$state = invState($conn);
+            $st = $conn->prepare("UPDATE products SET reorder_level = ? WHERE id = ?");
+            $st->bind_param('ii', $lvl, $pid); 
+            $st->execute();
 
-$topRight = '<div class="topbar-period"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Live</span><span id="liveTime" class="hide-sm"></span></div>';
-$css = <<<'CSS'
+            echo json_encode( [
+                
+                'success' => true, 
+                'message' => 'Reorder level updated.', 
+                'reorder_level' => $lvl
+                
+            ]
+            
+            );
+
+        } catch (Throwable $e) { 
+            
+            echo json_encode( [
+                
+                'success' => false, 
+                'message' => 'Could not update the reorder level.'
+                
+            ]
+            
+            ); 
+            
+        }
+
+        exit();
+    
+    }
+
+    // Live polling
+    if (isset($_GET['ajax'])) {
+
+        session_write_close();                       // huwag harangan ang ibang page habang nagpo-poll
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(invState($conn), $jsonFlags);
+
+        exit();
+
+    }
+
+    /* ───────────────────────── full page ───────────────────────── */
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INT NOT NULL DEFAULT 100");
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level INT NOT NULL DEFAULT 10");
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS inventory_movements (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            product_id INT NOT NULL,
+            type ENUM('stock_in','stock_out','damaged','restock','adjustment') NOT NULL,
+            quantity INT NOT NULL,
+            previous_stock INT NOT NULL,
+            new_stock INT NOT NULL,
+            reason VARCHAR(255) DEFAULT NULL,
+            admin_id INT DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+
+    ");
+
+    $state = invState($conn);
+
+    $topRight = '<div class="topbar-period"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Live</span><span id="liveTime" class="hide-sm"></span></div>';
+    $css = <<<'CSS'
+
 <style>
+
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--text)}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
 .legend .in i{background:var(--green-lt)}.legend .out i{background:var(--amber)}
@@ -359,6 +413,7 @@ tr.flash-up{animation:fup 1.8s ease}tr.flash-down{animation:fdown 1.8s ease}
   .modal-footer .btn{flex:1}
 }
 @media(pointer:coarse){.record-btn{min-height:40px}.form-input{font-size:16px;min-height:44px}.re-btn,.re-ok{width:36px;height:36px}.type-opt{padding:14px 12px}}
+
 </style>
 CSS;
 
