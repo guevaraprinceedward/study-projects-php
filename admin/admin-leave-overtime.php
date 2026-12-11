@@ -1,74 +1,115 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
 
-$conn->query("
-    CREATE TABLE IF NOT EXISTS leave_requests (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        admin_id INT NOT NULL,
-        leave_type ENUM('sick','vacation','emergency','other') NOT NULL DEFAULT 'sick',
-        date_from DATE NOT NULL,
-        date_to DATE NOT NULL,
-        reason TEXT DEFAULT NULL,
-        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
-        reviewed_by INT DEFAULT NULL,
-        reviewed_at TIMESTAMP NULL DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS overtime_requests (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        admin_id INT NOT NULL,
-        date DATE NOT NULL,
-        hours DECIMAL(4,2) NOT NULL,
-        reason TEXT DEFAULT NULL,
-        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
-        reviewed_by INT DEFAULT NULL,
-        reviewed_at TIMESTAMP NULL DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
+    include 'admin-config.php';
+    requireAdmin();
 
-$myAdminId = (int)($_SESSION['admin']['id'] ?? 0);
-$myRole    = $_SESSION['admin']['role'] ?? 'staff';
-$isOwner   = $myRole === 'owner';
-$roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','manager'=>'Manager','staff'=>'Staff'];
-$leaveTypeLabels = ['sick'=>'Sick Leave','vacation'=>'Vacation Leave','emergency'=>'Emergency Leave','other'=>'Other'];
+    $conn->query("
 
-/* ── Dropdown roles ── */
-$currentPage = basename($_SERVER['PHP_SELF']);
-$invOpen = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+        CREATE TABLE IF NOT EXISTS leave_requests (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            admin_id INT NOT NULL,
+            leave_type ENUM('sick','vacation','emergency','other') NOT NULL DEFAULT 'sick',
+            date_from DATE NOT NULL,
+            date_to DATE NOT NULL,
+            reason TEXT DEFAULT NULL,
+            status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+            reviewed_by INT DEFAULT NULL,
+            reviewed_at TIMESTAMP NULL DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 
-// ── MY REQUESTS ───────────────────────────────────────────────────────────
-$myLeaves = $conn->query("SELECT * FROM leave_requests WHERE admin_id = $myAdminId ORDER BY created_at DESC LIMIT 20")->fetch_all(MYSQLI_ASSOC);
-$myOvertime = $conn->query("SELECT * FROM overtime_requests WHERE admin_id = $myAdminId ORDER BY created_at DESC LIMIT 20")->fetch_all(MYSQLI_ASSOC);
+        )
 
-// ── OWNER: PENDING QUEUE + ALL HISTORY ───────────────────────────────────
-$pendingLeaves = $pendingOvertime = $allLeaves = $allOvertime = [];
-if ($isOwner) {
-    $pendingLeaves = $conn->query("
-        SELECT l.*, a.username, a.role FROM leave_requests l LEFT JOIN admins a ON a.id = l.admin_id
-        WHERE l.status = 'pending' ORDER BY l.created_at ASC
-    ")->fetch_all(MYSQLI_ASSOC);
-    $pendingOvertime = $conn->query("
-        SELECT o.*, a.username, a.role FROM overtime_requests o LEFT JOIN admins a ON a.id = o.admin_id
-        WHERE o.status = 'pending' ORDER BY o.created_at ASC
-    ")->fetch_all(MYSQLI_ASSOC);
-    $allLeaves = $conn->query("
-        SELECT l.*, a.username, a.role, r.username AS reviewer FROM leave_requests l
-        LEFT JOIN admins a ON a.id = l.admin_id LEFT JOIN admins r ON r.id = l.reviewed_by
-        WHERE l.status != 'pending' ORDER BY l.reviewed_at DESC LIMIT 30
-    ")->fetch_all(MYSQLI_ASSOC);
-    $allOvertime = $conn->query("
-        SELECT o.*, a.username, a.role, r.username AS reviewer FROM overtime_requests o
-        LEFT JOIN admins a ON a.id = o.admin_id LEFT JOIN admins r ON r.id = o.reviewed_by
-        WHERE o.status != 'pending' ORDER BY o.reviewed_at DESC LIMIT 30
-    ")->fetch_all(MYSQLI_ASSOC);
-}
+    ");
 
-$pendingCount = count($pendingLeaves) + count($pendingOvertime);
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS overtime_requests (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            admin_id INT NOT NULL,
+            date DATE NOT NULL,
+            hours DECIMAL(4,2) NOT NULL,
+            reason TEXT DEFAULT NULL,
+            status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+            reviewed_by INT DEFAULT NULL,
+            reviewed_at TIMESTAMP NULL DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+
+    ");
+
+    $myAdminId = (int)($_SESSION['admin']['id'] ?? 0);
+    $myRole    = $_SESSION['admin']['role'] ?? 'staff';
+    $isOwner   = $myRole === 'owner';
+
+    /* ── User Roles ── */
+    $roleLabels = [
+        
+        'owner'=>'Owner',
+        'super_admin'=>'Super Admin',
+        'admin'=>'Admin',
+        'manager'=>'Manager',
+        'staff'=>'Staff'
+        
+    ];
+
+    /* ── Leave Reasons ── */
+    $leaveTypeLabels = [
+        
+        'sick'=>'Sick Leave',
+        'vacation'=>'Vacation Leave',
+        'emergency'=>'Emergency Leave',
+        'other'=>'Other'
+        
+    ];
+
+    /* ── Dropdown roles ── */
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $invOpen = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $attOpen = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+
+    // ── MY REQUESTS ───────────────────────────────────────────────────────────
+    $myLeaves = $conn->query("SELECT * FROM leave_requests WHERE admin_id = $myAdminId ORDER BY created_at DESC LIMIT 20")->fetch_all(MYSQLI_ASSOC);
+    $myOvertime = $conn->query("SELECT * FROM overtime_requests WHERE admin_id = $myAdminId ORDER BY created_at DESC LIMIT 20")->fetch_all(MYSQLI_ASSOC);
+
+    // ── OWNER: PENDING QUEUE + ALL HISTORY ───────────────────────────────────
+    $pendingLeaves = $pendingOvertime = $allLeaves = $allOvertime = [];
+
+    if ($isOwner) {
+
+        $pendingLeaves = $conn->query("
+
+            SELECT l.*, a.username, a.role FROM leave_requests l LEFT JOIN admins a ON a.id = l.admin_id
+            WHERE l.status = 'pending' ORDER BY l.created_at ASC
+
+        ")->fetch_all(MYSQLI_ASSOC);
+
+        $pendingOvertime = $conn->query("
+
+            SELECT o.*, a.username, a.role FROM overtime_requests o LEFT JOIN admins a ON a.id = o.admin_id
+            WHERE o.status = 'pending' ORDER BY o.created_at ASC
+
+        ")->fetch_all(MYSQLI_ASSOC);
+
+        $allLeaves = $conn->query("
+
+            SELECT l.*, a.username, a.role, r.username AS reviewer FROM leave_requests l
+            LEFT JOIN admins a ON a.id = l.admin_id LEFT JOIN admins r ON r.id = l.reviewed_by
+            WHERE l.status != 'pending' ORDER BY l.reviewed_at DESC LIMIT 30
+
+        ")->fetch_all(MYSQLI_ASSOC);
+
+        $allOvertime = $conn->query("
+
+            SELECT o.*, a.username, a.role, r.username AS reviewer FROM overtime_requests o
+            LEFT JOIN admins a ON a.id = o.admin_id LEFT JOIN admins r ON r.id = o.reviewed_by
+            WHERE o.status != 'pending' ORDER BY o.reviewed_at DESC LIMIT 30
+
+        ")->fetch_all(MYSQLI_ASSOC);
+
+    }
+
+    $pendingCount = count($pendingLeaves) + count($pendingOvertime);
+    
 ?>
 <!DOCTYPE html>
 <html lang="en">
