@@ -10,91 +10,217 @@
  *      - Low stock / restock -> admin-lowstock-alerts.php
  *  • Ang pagre-record ng movement ay gumagamit pa rin ng inventory_handler.php (action=record_movement).
  */
-include 'admin-config.php';
-requireAdmin();
-require_once __DIR__ . '/admin-layout.php';
+    include 'admin-config.php';
+    requireAdmin();
+    require_once __DIR__ . '/admin-layout.php';
 
-const INV_TYPES = [
-    'stock_in'   => 'Stock In',
-    'stock_out'  => 'Stock Out',
-    'damaged'    => 'Damaged',
-    'restock'    => 'Restocked',
-    'adjustment' => 'Adjustment',
-];
+    const INV_TYPES = [
 
-/* ───────────────────────── helpers ───────────────────────── */
-function invQ(mysqli $conn, string $sql): array {
-    try { $r = $conn->query($sql); return ($r instanceof mysqli_result) ? $r->fetch_all(MYSQLI_ASSOC) : []; }
-    catch (Throwable $e) { return []; }
-}
+        'stock_in'   => 'Stock In',
+        'stock_out'  => 'Stock Out',
+        'damaged'    => 'Damaged',
+        'restock'    => 'Restocked',
+        'adjustment' => 'Adjustment',
 
-/** Pinakabagong movements (para sa live toast kapag may nag-record na iba) */
-function invRecent(mysqli $conn, int $limit): array {
-    $limit = max(1, min(20, $limit));
-    $rows = invQ($conn, "SELECT m.id, m.type, m.previous_stock, m.new_stock, a.username AS admin_username, p.name AS product_name
-                         FROM inventory_movements m
-                         LEFT JOIN products p ON p.id = m.product_id
-                         LEFT JOIN admins a   ON a.id = m.admin_id
-                         ORDER BY m.id DESC LIMIT $limit");
-    return array_map(fn($r) => [
-        'id' => (int)$r['id'], 'type' => (string)$r['type'], 'prev' => (int)$r['previous_stock'], 'new' => (int)$r['new_stock'],
-        'by' => (string)($r['admin_username'] ?? ''), 'product' => (string)($r['product_name'] ?? ''),
-    ], $rows);
-}
+    ];
 
-/** Lahat ng kailangan ng live screen — ito rin ang ibinabalik ng ?ajax=1 */
-function invState(mysqli $conn): array {
-    $prod = invQ($conn, "SELECT id, name, branch, category, stock, reorder_level FROM products ORDER BY name ASC");
+    /* ───────────────────────── helpers ───────────────────────── */
+    function invQ(mysqli $conn, string $sql): array {
+        
+        try { 
+            
+            $r = $conn->query($sql); 
+            
+            return ($r instanceof mysqli_result) ? $r->fetch_all(MYSQLI_ASSOC) : []; 
+            
+        } catch (Throwable $e) { 
+            
+            return []; 
+            
+        }
 
-    $price = [];   // optional: gagamitin lang kung may numeric `price` column ang products
-    foreach (invQ($conn, "SELECT id, price FROM products") as $r) if (isset($r['price']) && is_numeric($r['price'])) $price[(int)$r['id']] = (float)$r['price'];
+    }
 
-    $vel = [];     // average units sold per day, last 14 days (cancelled orders excluded)
-    foreach (invQ($conn, "SELECT oi.product_id AS pid, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id
-                          WHERE o.status <> 'cancelled' AND o.created_at >= (NOW() - INTERVAL 14 DAY) GROUP BY oi.product_id") as $r)
-        $vel[(int)$r['pid']] = (float)$r['q'] / 14;
+    /** Pinakabagong movements (para sa live toast kapag may nag-record na iba) */
+    function invRecent(mysqli $conn, int $limit): array {
 
-    $last = [];
-    foreach (invQ($conn, "SELECT product_id, UNIX_TIMESTAMP(MAX(created_at)) AS ts FROM inventory_movements GROUP BY product_id") as $r)
-        $last[(int)$r['product_id']] = (int)$r['ts'];
+        $limit = max(1, min(20, $limit));
+        
+        $rows = invQ($conn, 
+        
+            "SELECT m.id, m.type, m.previous_stock, m.new_stock, a.username 
+             AS admin_username, p.name 
+             AS product_name
+             FROM inventory_movements m
+             LEFT JOIN products p 
+             ON p.id = m.product_id
+             LEFT JOIN admins a   
+             ON a.id = m.admin_id
+             ORDER BY m.id 
+             DESC LIMIT $limit"
+             
+        );
 
-    $products = []; $units = 0; $low = 0; $out = 0; $value = 0.0; $hasValue = false; $cats = [];
-    foreach ($prod as $p) {
-        $id = (int)$p['id']; $stock = (int)$p['stock']; $re = (int)$p['reorder_level']; $v = $vel[$id] ?? 0.0;
-        $units += max(0, $stock);
-        if ($stock <= 0) $out++; elseif ($stock <= $re) $low++;
-        if (isset($price[$id])) { $hasValue = true; $value += max(0, $stock) * $price[$id]; }
-        $cat = trim((string)($p['category'] ?? '')); if ($cat !== '') $cats[$cat] = 1;
-        $products[] = [
-            'id' => $id, 'name' => (string)$p['name'], 'branch' => strtolower((string)($p['branch'] ?: 'laguna')),
-            'category' => $cat, 'stock' => $stock, 'reorder' => $re,
-            'vel' => round($v, 2), 'days' => $stock <= 0 ? 0 : ($v > 0 ? round($stock / $v, 1) : null),
-            'last_ts' => $last[$id] ?? 0,
+        return array_map(fn($r) => [
+
+            'id' => (int)$r['id'], 
+            'type' => (string)$r['type'], 
+            'prev' => (int)$r['previous_stock'], 
+            'new' => (int)$r['new_stock'],
+            'by' => (string)($r['admin_username'] ?? ''), 
+            'product' => (string)($r['product_name'] ?? ''),
+        
+        ], $rows);
+
+    }
+
+    /** Lahat ng kailangan ng live screen — ito rin ang ibinabalik ng ?ajax=1 */
+    function invState(mysqli $conn): array {
+
+        $prod = invQ($conn, 
+        
+            "SELECT id, name, branch, category, stock, reorder_level 
+             FROM products 
+             ORDER BY name ASC"
+             
+        );
+
+        $price = [];   // optional: gagamitin lang kung may numeric `price` column ang products
+        foreach (invQ($conn, "SELECT id, price FROM products") as $r) 
+            
+            if (isset($r['price']) && is_numeric($r['price'])) 
+                
+                $price[(int)$r['id']] = (float)$r['price'];
+
+        $vel = [];     // average units sold per day, last 14 days (cancelled orders excluded)
+        foreach (invQ($conn, 
+        
+            "SELECT oi.product_id 
+             AS pid, SUM(oi.quantity) 
+             AS q FROM order_items oi 
+             JOIN orders o 
+             ON o.id = oi.order_id
+             WHERE o.status <> 'cancelled' 
+             AND o.created_at >= (NOW() - INTERVAL 14 DAY) 
+             GROUP BY oi.product_id") as $r)
+            
+            $vel[(int)$r['pid']] = (float)$r['q'] / 14;
+
+        $last = [];
+        foreach (invQ($conn, 
+        
+            "SELECT product_id, UNIX_TIMESTAMP(MAX(created_at)) 
+             AS ts 
+             FROM inventory_movements 
+             GROUP BY product_id") as $r)
+
+            $last[(int)$r['product_id']] = (int)$r['ts'];
+
+        $products = []; 
+        $units = 0; 
+        $low = 0; 
+        $out = 0; 
+        $value = 0.0; 
+        $hasValue = false; 
+        $cats = [];
+
+        foreach ($prod as $p) {
+
+            $id = (int)$p['id']; $stock = (int)$p['stock']; $re = (int)$p['reorder_level']; $v = $vel[$id] ?? 0.0;
+            $units += max(0, $stock);
+            
+            if ($stock <= 0) 
+                
+                $out++; 
+                
+            elseif ($stock <= $re) 
+                
+            $low++;
+            
+            if (isset($price[$id])) { 
+                
+                $hasValue = true; 
+                
+                $value += max(0, $stock) * $price[$id]; 
+                
+            }
+
+            $cat = trim((string)($p['category'] ?? '')); 
+            
+            if ($cat !== '') 
+                
+                $cats[$cat] = 1;
+
+            $products[] = [
+
+                'id' => $id, 
+                'name' => (string)$p['name'], 
+                'branch' => strtolower((string)($p['branch'] ?: 'laguna')),
+                'category' => $cat, 
+                'stock' => $stock, 
+                'reorder' => $re,
+                'vel' => round($v, 2), 
+                'days' => $stock <= 0 ? 0 : ($v > 0 ? round($stock / $v, 1) : null),
+                'last_ts' => $last[$id] ?? 0,
+
+            ];
+
+        }
+
+        $today   = (int)(invQ($conn, 
+        
+            " SELECT COUNT(*) c 
+              FROM inventory_movements 
+              WHERE DATE(created_at) = CURDATE()")[0]['c'] ?? 0);
+              
+        $damaged = (int)(invQ($conn, 
+        
+            " SELECT COALESCE(SUM(ABS(quantity)),0) c 
+              FROM inventory_movements 
+              WHERE type='damaged' 
+              AND created_at >= (NOW() - INTERVAL 7 DAY)")[0]['c'] ?? 0);
+
+        // 14-day stock in / out (gamit ang totoong pagbabago ng stock)
+        $byDay = [];
+
+        foreach (invQ($conn, 
+        
+            " SELECT DATE(created_at) 
+              AS d, SUM(GREATEST(new_stock - previous_stock, 0)) 
+              AS i, SUM(GREATEST(previous_stock - new_stock, 0)) 
+              AS o
+              FROM inventory_movements 
+              WHERE created_at >= (CURDATE() - INTERVAL 13 DAY) 
+              GROUP BY DATE(created_at)") as $r)
+
+            $byDay[$r['d']] = [(int)$r['i'], (int)$r['o']];
+
+        $days = [];
+
+        for ($k = 13; $k >= 0; $k--) {
+
+            $t = strtotime("-$k day"); 
+            $key = date('Y-m-d', $t);
+            
+            $days[] = [
+                
+                'd' => date('j', $t), 
+                'label' => date('M j', $t), 
+                'in' => $byDay[$key][0] ?? 0, 
+                'out' => $byDay[$key][1] ?? 0
+                
+            ];
+            
+        }
+
+        $recent = invRecent($conn, 5);
+        return [
+            'now' => time(),
+            'kpi' => ['products' => count($products), 'categories' => count($cats), 'units' => $units, 'low' => $low, 'out' => $out,
+                    'today' => $today, 'damaged' => $damaged, 'value' => $hasValue ? round($value, 2) : null],
+            'products' => $products, 'days' => $days, 'recent' => $recent, 'maxId' => $recent[0]['id'] ?? 0,
         ];
     }
-
-    $today   = (int)(invQ($conn, "SELECT COUNT(*) c FROM inventory_movements WHERE DATE(created_at) = CURDATE()")[0]['c'] ?? 0);
-    $damaged = (int)(invQ($conn, "SELECT COALESCE(SUM(ABS(quantity)),0) c FROM inventory_movements WHERE type='damaged' AND created_at >= (NOW() - INTERVAL 7 DAY)")[0]['c'] ?? 0);
-
-    // 14-day stock in / out (gamit ang totoong pagbabago ng stock)
-    $byDay = [];
-    foreach (invQ($conn, "SELECT DATE(created_at) AS d, SUM(GREATEST(new_stock - previous_stock, 0)) AS i, SUM(GREATEST(previous_stock - new_stock, 0)) AS o
-                          FROM inventory_movements WHERE created_at >= (CURDATE() - INTERVAL 13 DAY) GROUP BY DATE(created_at)") as $r)
-        $byDay[$r['d']] = [(int)$r['i'], (int)$r['o']];
-    $days = [];
-    for ($k = 13; $k >= 0; $k--) {
-        $t = strtotime("-$k day"); $key = date('Y-m-d', $t);
-        $days[] = ['d' => date('j', $t), 'label' => date('M j', $t), 'in' => $byDay[$key][0] ?? 0, 'out' => $byDay[$key][1] ?? 0];
-    }
-
-    $recent = invRecent($conn, 5);
-    return [
-        'now' => time(),
-        'kpi' => ['products' => count($products), 'categories' => count($cats), 'units' => $units, 'low' => $low, 'out' => $out,
-                  'today' => $today, 'damaged' => $damaged, 'value' => $hasValue ? round($value, 2) : null],
-        'products' => $products, 'days' => $days, 'recent' => $recent, 'maxId' => $recent[0]['id'] ?? 0,
-    ];
-}
 
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 
