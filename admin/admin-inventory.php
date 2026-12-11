@@ -518,388 +518,991 @@ adminPageStart('Inventory Management', 'Admin Panel · Stock Control', $css, $to
 </div>
 <?php adminPageEnd(); ?>
 <script>
-(function () {
-    
-    const {$, esc, num, peso, cap, toast, buildPager} = AD;
+// IIFE wrapper: keeps every variable private so nothing leaks into the global scope
+(function() {
+
+    // Shared helpers from the global AD object ($ = selector, esc = HTML escape, num/peso = formatters, cap = capitalize, toast = notifications, buildPager = pagination)
+    const {
+
+        $,
+        esc,
+        num,
+        peso,
+        cap,
+        toast,
+        buildPager
+
+    } = AD;
+
+    // Movement type labels (key -> display name) passed in from PHP
     const TYPES = <?= json_encode(INV_TYPES, $jsonFlags) ?>;
+
+    // Classifies a product's stock level as 'out', 'low' or 'ok'
     const status = p => p.stock <= 0 ? 'out' : (p.stock <= p.reorder ? 'low' : 'ok');
 
+    // Inventory state (products, KPIs, chart days, recent movements) injected by PHP on first load, then replaced on every poll
     let S = <?= json_encode($state, $jsonFlags) ?>;
 
+    // Product-table filters, applied on the client side
     const PF = {
-        
-        q: '', 
-        branch: 'all', 
-        status: 'all', 
-        cat: 'all', 
+
+        q: '',
+        branch: 'all',
+        status: 'all',
+        cat: 'all',
         sort: 'status'
-    
-    };   // product-table filters (client side)
-    
+
+    }; // product-table filters (client side)
+
+    // Offset between the server clock and the browser clock so relative times stay accurate
     let skew = S.now * 1000 - Date.now();
+
+    // Current server-synced time in seconds
     const nowS = () => (Date.now() + skew) / 1000;
-    
-    const rel = ts => { 
-        
-        if (!ts) 
-            
-            return 'Never'; 
-            
-            const d = Math.max(0, nowS() - ts);
 
-        if (d < 60) 
-            
-            return 'Just now'; 
-            
-                if (d < 3600) 
-                    
-                    return Math.floor(d / 60) + 'm ago'; 
-                    
-                        if (d < 86400) 
-                            
-                            return Math.floor(d / 3600) + 'h ago';
+    // Formats a timestamp as relative text (Just now, 5m ago, 2h ago, 3d ago)
+    const rel = ts => {
 
-        const x = Math.floor(d / 86400); 
-        
-            return x < 30 ? x + 'd ago' : '30d+ ago'; 
-        
+        if (!ts) return 'Never';
+        const d = Math.max(0, nowS() - ts);
+        if (d < 60) return 'Just now';
+        if (d < 3600) return Math.floor(d / 60) + 'm ago';
+        if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+        const x = Math.floor(d / 86400);
+        return x < 30 ? x + 'd ago' : '30d+ ago';
+
     };
 
-    let lastSeen = S.maxId, quiet = false, changed = new Map();
-
+    // lastSeen = newest movement id already shown, quiet = skip toasts for one update, changed = products whose stock just changed (used to flash rows)
+    let lastSeen = S.maxId,
+        quiet = false,
+        changed = new Map();
     /* ───────── KPIs ───────── */
+    // Builds the KPI cards at the top of the page
     function renderKpis() {
 
+        // Shortcut to the KPI numbers
         const k = S.kpi;
-        
-        const cards = [
-            
-            {f: 'all', l: 'Products',        v: num(k.products), s: k.categories + ' categor' + (k.categories === 1 ? 'y' : 'ies'), c: ''},
-            {f: 'all', l: 'Units in stock',  v: num(k.units),    s: 'across all branches', c: 'gold'},
-            {f: 'low', l: 'Low stock',       v: k.low,           s: 'at or below reorder level', c: k.low ? 'amber' : ''},
-            {f: 'out', l: 'Out of stock',    v: k.out,           s: k.out ? 'restock as soon as possible' : 'nothing is out', c: k.out ? 'red' : ''},
-            {href: 'admin-stock-movements.php', l: 'Movements today', v: k.today, s: 'view stock movements →', c: ''},
-            k.value !== null ? {l: 'Stock value', v: peso(k.value), s: 'at menu price', c: 'gold'}
-                             : {l: 'Damaged · 7 days', v: num(k.damaged), s: 'units written off', c: k.damaged ? 'amber' : ''}
+
+        // Card definitions: f = filter applied on click, href = link target, l = label, v = value, s = sub text, c = color class
+        const cards = [{
+
+                f: 'all',
+                l: 'Products',
+                v: num(k.products),
+                s: k.categories + ' categor' + (k.categories === 1 ? 'y' : 'ies'),
+                c: ''
+
+            }, {
+
+                f: 'all',
+                l: 'Units in stock',
+                v: num(k.units),
+                s: 'across all branches',
+                c: 'gold'
+
+            }, {
+
+                f: 'low',
+                l: 'Low stock',
+                v: k.low,
+                s: 'at or below reorder level',
+                c: k.low ? 'amber' : ''
+
+            }, {
+
+                f: 'out',
+                l: 'Out of stock',
+                v: k.out,
+                s: k.out ? 'restock as soon as possible' : 'nothing is out',
+                c: k.out ? 'red' : ''
+
+            }, {
+
+                href: 'admin-stock-movements.php',
+                l: 'Movements today',
+                v: k.today,
+                s: 'view stock movements →',
+                c: ''
+
+            },
+            k.value !== null ? {
+
+                l: 'Stock value',
+                v: peso(k.value),
+                s: 'at menu price',
+                c: 'gold'
+
+            } : {
+
+                l: 'Damaged · 7 days',
+                v: num(k.damaged),
+                s: 'units written off',
+                c: k.damaged ? 'amber' : ''
+
+            }
 
         ];
 
-        $('#kpis').innerHTML = cards.map(c => c.href
-            ? `<a class="kpi link ${c.c}" href="${c.href}"><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></a>`
-            : `<div class="kpi ${c.c} ${c.f ? 'link' : ''}" ${c.f ? `data-filter="${c.f}"` : ''}><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></div>`).join('');
-    
+        // Cards with an href render as links; the others render as clickable filter shortcuts
+        $('#kpis').innerHTML = cards.map(c => c.href ? `<a class="kpi link ${c.c}" href="${c.href}"><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></a>` : `<div class="kpi ${c.c} ${c.f ? 'link' : ''}" ${c.f ? `data-filter="${c.f}"` : ''}><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></div>`).join('');
+
     }
 
     /* ───────── chart + health ───────── */
+    // Draws the daily 'stock in vs stock out' bar chart
     function renderChart() {
 
-        const d = S.days, max = Math.max(1, ...d.flatMap(x => [x.in, x.out]));
-        const sIn = d.reduce((a, x) => a + x.in, 0), sOut = d.reduce((a, x) => a + x.out, 0);
-        
+        // d = daily totals, max = tallest value so bar heights scale to 100%
+        const d = S.days,
+            max = Math.max(1, ...d.flatMap(x => [x.in, x.out]));
+        const sIn = d.reduce((a, x) => a + x.in, 0),
+            sOut = d.reduce((a, x) => a + x.out, 0);
+
+        // Legend showing the total units in and out
         $('#chartLegend').innerHTML = `<span class="in"><i></i>In ${num(sIn)}</span><span class="out"><i></i>Out ${num(sOut)}</span>`;
+
+        // One column per day with an 'in' bar and an 'out' bar (minimum 4% height so small values stay visible)
         $('#dchart').innerHTML = d.map((x, i) => `<div class="dcol ${i === d.length - 1 ? 'today' : ''}" title="${esc(x.label)}: ${x.in} in · ${x.out} out">
-            <div class="pair"><b class="b-in" style="height:${x.in ? Math.max(4, x.in / max * 100) : 0}%"></b><b class="b-out" style="height:${x.out ? Math.max(4, x.out / max * 100) : 0}%"></b></div>
-            <span class="dl">${x.d}</span></div>`).join('');
-    
+        <div class="pair"><b class="b-in" style="height:${x.in ? Math.max(4, x.in / max * 100) : 0}%"></b><b class="b-out" style="height:${x.out ? Math.max(4, x.out / max * 100) : 0}%"></b></div>
+        <span class="dl">${x.d}</span></div>`).join('');
+
     }
 
+    // Draws the donut chart showing the healthy / low / out-of-stock split
     function renderHealth() {
 
-        const k = S.kpi, ok = Math.max(0, k.products - k.low - k.out), tot = Math.max(1, k.products), R = 52, C = 2 * Math.PI * R;
-        let off = 0, arcs = '';
-        
-        [[ok, 'var(--green-lt)'], [k.low, 'var(--amber)'], [k.out, 'var(--red)']].forEach(([v, col]) => {
+        // ok = healthy count, tot = total (min 1 to avoid dividing by zero), R = radius, C = circumference
+        const k = S.kpi,
+            ok = Math.max(0, k.products - k.low - k.out),
+            tot = Math.max(1, k.products),
+            R = 52,
+            C = 2 * Math.PI * R;
 
+        // off = running offset so each arc starts where the previous one ended, arcs = SVG markup
+        let off = 0,
+            arcs = '';
+        [
+
+            // Each segment is [count, color]: green = healthy, amber = low, red = out
+            [ok, 'var(--green-lt)'],
+            [k.low, 'var(--amber)'],
+            [k.out, 'var(--red)']
+
+        ].forEach(([v, col]) => {
+
+            // Arc length proportional to this segment's share of all products
             const len = v / tot * C;
-            
-            if (len > 0) 
-                
-                arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
-                off += len;
-        }
-    
-        );
 
+            // Skip empty segments
+            if (len > 0) arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
+            off += len;
+
+        });
+
+        // Donut SVG + percentage in the center + a clickable legend that filters the table
         $('#health').innerHTML = `
-        
-            <div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"/>${arcs}</svg>
-            <div class="donut-c"><b>${k.products ? Math.round(ok / tot * 100) + '%' : '—'}</b><span>Healthy</span></div></div>
-            <div class="hl"><div data-filter="ok"><i style="background:var(--green-lt)"></i>Healthy<b>${ok}</b></div>
-            <div data-filter="low"><i style="background:var(--amber)"></i>Low stock<b>${k.low}</b></div>
-            <div data-filter="out"><i style="background:var(--red)"></i>Out of stock<b>${k.out}</b></div></div>`;
+        <div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"/>${arcs}</svg>
+        <div class="donut-c"><b>${k.products ? Math.round(ok / tot * 100) + '%' : '—'}</b><span>Healthy</span></div></div>
+        <div class="hl"><div data-filter="ok"><i style="background:var(--green-lt)"></i>Healthy<b>${ok}</b></div>
+        <div data-filter="low"><i style="background:var(--amber)"></i>Low stock<b>${k.low}</b></div>
+        <div data-filter="out"><i style="background:var(--red)"></i>Out of stock<b>${k.out}</b></div></div>`;
 
     }
 
-    /* ───────── needs reorder + fastest moving (view lang) ───────── */
+    /* ───────── needs reorder + fastest moving (view only) ───────── */
+    // Target stock level when reordering (3x the reorder level, at least reorder + 1)
     const target = p => Math.max(p.reorder * 3, p.reorder + 1);
+
+    // Suggested order quantity to reach the target level
     const suggest = p => Math.max(1, target(p) - Math.max(0, p.stock));
 
+    // Lists products that are low or out of stock, most urgent first
     function renderAlerts() {
 
-        const list = S.products.filter(p => status(p) !== 'ok')
+        // Keep low/out items; out-of-stock first, then by how far below the reorder level
+        const list = S.products.filter(p => status(p) !== 'ok').sort((a, b) => (status(a) === 'out' ? 0 : 1) - (status(b) === 'out' ? 0 : 1) || (a.stock / Math.max(1, a.reorder)) - (b.stock / Math.max(1, b.reorder)));
 
-        .sort((a, b) => (status(a) === 'out' ? 0 : 1) - (status(b) === 'out' ? 0 : 1) || (a.stock / Math.max(1, a.reorder)) - (b.stock / Math.max(1, b.reorder)));
+        // Badge with the number of items that need attention
         $('#alertCount').textContent = list.length ? list.length + ' item' + (list.length > 1 ? 's' : '') : '';
-        
-        if (!list.length) { 
-            
-            $('#alerts').innerHTML = '<div class="empty-mini">✓ Everything is above its reorder level.</div>'; 
-            
-            return; 
-        
+
+        // Empty state when everything is above its reorder level
+        if (!list.length) {
+
+            $('#alerts').innerHTML = '<div class="empty-mini">✓ Everything is above its reorder level.</div>';
+            return;
+
         }
 
-        $('#alerts').innerHTML = list.slice(0, 6).map(p => { const s = status(p);
-            
+        // Render the top 6 alerts plus a link to the full Low Stock Alerts page
+        $('#alerts').innerHTML = list.slice(0, 6).map(p => {
+
+            const s = status(p);
             return `<div class="arow"><span class="adot ${s}"></span><div class="ainfo"><div class="aname">${esc(p.name)}</div>
-                <div class="asub"><b>${p.stock <= 0 ? 'Out of stock' : p.stock + ' left'}</b> · reorder at ${p.reorder} · suggest <b>+${suggest(p)}</b></div></div>
-                <span class="pill ${s === 'out' ? 'bad' : 'warn'}">${s === 'out' ? 'Out' : 'Low'}</span></div>`; }).join('')
-            + `<a class="more-link" href="admin-lowstock-alerts.php">${list.length > 6 ? 'View all ' + list.length + ' in Low Stock Alerts' : 'Open Low Stock Alerts'} →</a>`;
-    
+            <div class="asub"><b>${p.stock <= 0 ? 'Out of stock' : p.stock + ' left'}</b> · reorder at ${p.reorder} · suggest <b>+${suggest(p)}</b></div></div>
+            <span class="pill ${s === 'out' ? 'bad' : 'warn'}">${s === 'out' ? 'Out' : 'Low'}</span></div>`;
+
+        }).join('') + `<a class="more-link" href="admin-lowstock-alerts.php">${list.length > 6 ? 'View all ' + list.length + ' in Low Stock Alerts' : 'Open Low Stock Alerts'} →</a>`;
+
     }
 
+    // Shows the 5 fastest-selling products and an estimate of how many days of stock are left
     function renderMovers() {
 
-        const list = S.products.filter(p => p.vel > 0).sort((a, b) => b.vel - a.vel).slice(0, 5), max = list.length ? list[0].vel : 1;
-        
-        $('#movers').innerHTML = list.length ? list.map(p => { 
-            
-            const cls = p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : '';
-            
-            return `<div class="arow"><div class="ainfo"><div class="aname">${esc(p.name)}</div><div class="mbar"><i style="width:${Math.max(6, p.vel / max * 100)}%"></i></div></div>
-                <div style="text-align:right"><div class="aname" style="font-size:13px">${p.vel.toFixed(1)}<span class="sub"> /day</span></div><div class="dleft ${cls}">${p.days <= 0 ? 'sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d left'}</div></div></div>`; }).join('')
-            : '<div class="empty-mini">No sales recorded in the last 14 days yet.</div>';
-    
-    }
+        // Top 5 by average daily sales (vel); max is used to scale the bars
+        const list = S.products.filter(p => p.vel > 0).sort((a, b) => b.vel - a.vel).slice(0, 5),
+            max = list.length ? list[0].vel : 1;
 
+        // Render the movers, or a message when there were no recent sales
+        $('#movers').innerHTML = list.length ? list.map(p => {
+
+            // Urgency color: 3 days or less = critical, 7 days or less = warning
+            const cls = p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : '';
+            return `<div class="arow"><div class="ainfo"><div class="aname">${esc(p.name)}</div><div class="mbar"><i style="width:${Math.max(6, p.vel / max * 100)}%"></i></div></div>
+            <div style="text-align:right"><div class="aname" style="font-size:13px">${p.vel.toFixed(1)}<span class="sub"> /day</span></div><div class="dleft ${cls}">${p.days <= 0 ? 'sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d left'}</div></div></div>`;
+
+        }).join('') : '<div class="empty-mini">No sales recorded in the last 14 days yet.</div>';
+
+    }
 
     /* ───────── stock table ───────── */
-    const PER_PAGE = 7;          // products shown per page in "Current Stock"
+    const PER_PAGE = 7; // products shown per page in "Current Stock"
+
+    // Current page of the stock table
     let stockPage = 1;
 
+    // Fills a <select> with options, touching the DOM only when the options changed and keeping the current choice when still valid
     function fillSelect(el, opts, cur) {
 
+        // Build the <option> markup
         const html = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
 
-        if (el.dataset.sig !== html) { 
-            
-            el.innerHTML = html; 
-            el.dataset.sig = html; 
-        
+        // Rewrite only when the options changed (prevents dropdown flicker during live polling)
+        if (el.dataset.sig !== html) {
+
+            el.innerHTML = html;
+            el.dataset.sig = html;
+
         }
 
+        // Keep the previous selection, or fall back to the first option
         el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0];
-    
+
     }
 
+    // Refreshes the filter dropdowns and status chips from the current data
     function renderControls() {
 
-        const branches = [...new Set(S.products.map(p => p.branch))].sort(), 
-              cats = [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
-              
-        fillSelect($('#fBranch'), [['all', 'All branches'], ...branches.map(b => [b, cap(b)])], PF.branch); PF.branch = $('#fBranch').value;
-        fillSelect($('#fCat'), [['all', 'All categories'], ...cats.map(c => [c, c])], PF.cat); PF.cat = $('#fCat').value;
-        const c = {all: S.products.length, ok: 0, low: 0, out: 0}; S.products.forEach(p => c[status(p)]++);
-        $('#statusChips').innerHTML = [['all', 'All'], ['out', 'Out'], ['low', 'Low'], ['ok', 'Healthy']]
-            .map(([k, l]) => `<button type="button" class="chip s-${k} ${PF.status === k ? 'on' : ''}" data-status="${k}">${l}<em>${c[k]}</em></button>`).join('');
+        // Unique, sorted branches and categories found in the products
+        const branches = [...new Set(S.products.map(p => p.branch))].sort(),
+            cats = [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
+
+        // Branch dropdown; the filter resets to 'all' if the old choice disappeared
+        fillSelect($('#fBranch'), [
+
+            ['all', 'All branches'], ...branches.map(b => [b, cap(b)])
+
+        ], PF.branch);
+        PF.branch = $('#fBranch').value;
+
+        // Category dropdown (same logic)
+        fillSelect($('#fCat'), [
+
+            ['all', 'All categories'], ...cats.map(c => [c, c])
+
+        ], PF.cat);
+        PF.cat = $('#fCat').value;
+
+        // Counts per status for the chips
+        const c = {
+
+            all: S.products.length,
+            ok: 0,
+            low: 0,
+            out: 0
+
+        };
+
+        // Tally each product into its status bucket
+        S.products.forEach(p => c[status(p)]++);
+
+        // Render the status chips with their counts; the active one is highlighted
+        $('#statusChips').innerHTML = [
+
+            ['all', 'All'],
+            ['out', 'Out'],
+            ['low', 'Low'],
+            ['ok', 'Healthy']
+
+        ].map(([k, l]) => `<button type="button" class="chip s-${k} ${PF.status === k ? 'on' : ''}" data-status="${k}">${l}<em>${c[k]}</em></button>`).join('');
+
     }
+
+    // Applies the search, branch, category and status filters, then sorts the result
     function filteredProducts() {
-        const q = PF.q.trim().toLowerCase(), rank = {out: 0, low: 1, ok: 2};
-        const a = S.products.filter(p => (PF.branch === 'all' || p.branch === PF.branch) && (PF.cat === 'all' || p.category === PF.cat)
-            && (PF.status === 'all' || status(p) === PF.status)
-            && (!q || (p.name + ' ' + p.category).toLowerCase().includes(q)));
+
+        // q = lowercase search text, rank = sort priority of statuses (out first)
+        const q = PF.q.trim().toLowerCase(),
+            rank = {
+
+                out: 0,
+                low: 1,
+                ok: 2
+
+            };
+
+        // Apply every active filter (search matches name + category)
+        const a = S.products.filter(p => (PF.branch === 'all' || p.branch === PF.branch) && (PF.cat === 'all' || p.category === PF.cat) && (PF.status === 'all' || status(p) === PF.status) && (!q || (p.name + ' ' + p.category).toLowerCase().includes(q)));
+
+        // Sort comparators keyed by the value of the sort dropdown
         const by = {
+
             status: (x, y) => rank[status(x)] - rank[status(y)] || (x.stock / Math.max(1, x.reorder)) - (y.stock / Math.max(1, y.reorder)) || x.name.localeCompare(y.name),
             name: (x, y) => x.name.localeCompare(y.name),
-            'stock-asc': (x, y) => x.stock - y.stock, 'stock-desc': (x, y) => y.stock - x.stock,
+            'stock-asc': (x, y) => x.stock - y.stock,
+            'stock-desc': (x, y) => y.stock - x.stock,
             days: (x, y) => (x.days ?? 1e9) - (y.days ?? 1e9)
+
         };
+
+        // Sort using the selected comparator
         return a.sort(by[PF.sort]);
+
     }
+
+    // Pencil icon (SVG) used by the edit-reorder-level button
     const PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1z"/></svg>';
+
+    // Renders the current page of the stock table
     function renderStock() {
-        if ($('.re-input')) return;                                   // huwag burahin ang reorder level na ine-edit
+
+        if ($('.re-input')) return; // do not wipe the reorder level that is being edited
+
+        // Filter + sort, then cut out the rows for the current page
         const rows = filteredProducts();
         const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
         if (stockPage > pages) stockPage = pages;
         if (stockPage < 1) stockPage = 1;
         const pageRows = rows.slice((stockPage - 1) * PER_PAGE, stockPage * PER_PAGE);
 
+        // Product counter above the table
         $('#stockCount').textContent = rows.length === S.products.length ? S.products.length + ' products' : rows.length + ' of ' + S.products.length + ' products';
-        $('#stockBody').innerHTML = pageRows.length ? pageRows.map(p => { const s = status(p), pct = Math.min(100, Math.max(0, p.stock / Math.max(1, p.reorder * 3) * 100));
+
+        // Build one table row per product, or an empty-state row
+        $('#stockBody').innerHTML = pageRows.length ? pageRows.map(p => {
+
+            const s = status(p),
+                pct = Math.min(100, Math.max(0, p.stock / Math.max(1, p.reorder * 3) * 100));
+
+            // Color class and text for the 'days left' estimate
             const dcls = p.days == null ? 'na' : p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : 'ok';
             const dtxt = p.days == null ? '—' : p.days <= 0 ? 'Sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d';
+
+            // Flash class if this product's stock just went up or down
             const fl = changed.get(p.id);
             return `<tr data-id="${p.id}" ${fl ? `class="flash-${fl}"` : ''}>
-                <td class="pcell"><div class="pname">${esc(p.name)}</div><div class="pcat">${esc(p.category || '—')}</div></td>
-                <td data-l="Branch"><span class="branch-pill ${esc(p.branch)}">${esc(cap(p.branch))}</span></td>
-                <td data-l="Stock"><div class="stock-cell"><b class="sv ${s}">${num(p.stock)}</b><div class="sbar"><i class="${s}" style="width:${pct}%"></i></div>${s !== 'ok' ? `<span class="spill ${s}">${s === 'out' ? 'Out' : 'Low'}</span>` : ''}</div></td>
-                <td data-l="Reorder at"><span class="re" data-id="${p.id}"><b>${num(p.reorder)}</b><button type="button" class="re-btn" aria-label="Edit reorder level" title="Edit reorder level">${PENCIL}</button></span></td>
-                <td data-l="Avg / day">${p.vel > 0 ? p.vel.toFixed(1) : '—'}</td>
-                <td data-l="Days left"><span class="dl-cell ${dcls}">${dtxt}</span></td>
-                <td data-l="Last moved"><span style="color:var(--muted)">${rel(p.last_ts)}</span></td>
-                <td class="act"><button type="button" class="record-btn" data-rec="${p.id}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Record<span class="xt">&nbsp;Movement</span></button></td></tr>`; }).join('')
-            : `<tr class="empty-row"><td colspan="8">${S.products.length ? 'No products match your filters.' : 'No products yet.'}</td></tr>`;
+            <td class="pcell"><div class="pname">${esc(p.name)}</div><div class="pcat">${esc(p.category || '—')}</div></td>
+            <td data-l="Branch"><span class="branch-pill ${esc(p.branch)}">${esc(cap(p.branch))}</span></td>
+            <td data-l="Stock"><div class="stock-cell"><b class="sv ${s}">${num(p.stock)}</b><div class="sbar"><i class="${s}" style="width:${pct}%"></i></div>${s !== 'ok' ? `<span class="spill ${s}">${s === 'out' ? 'Out' : 'Low'}</span>` : ''}</div></td>
+            <td data-l="Reorder at"><span class="re" data-id="${p.id}"><b>${num(p.reorder)}</b><button type="button" class="re-btn" aria-label="Edit reorder level" title="Edit reorder level">${PENCIL}</button></span></td>
+            <td data-l="Avg / day">${p.vel > 0 ? p.vel.toFixed(1) : '—'}</td>
+            <td data-l="Days left"><span class="dl-cell ${dcls}">${dtxt}</span></td>
+            <td data-l="Last moved"><span style="color:var(--muted)">${rel(p.last_ts)}</span></td>
+            <td class="act"><button type="button" class="record-btn" data-rec="${p.id}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Record<span class="xt">&nbsp;Movement</span></button></td></tr>`;
+
+        }).join('') : `<tr class="empty-row"><td colspan="8">${S.products.length ? 'No products match your filters.' : 'No products yet.'}</td></tr>`;
+
+        // Clear the flash markers after rendering
         changed = new Map();
+
+        // Draw the pagination controls
         buildPager($('#stockPager'), rows.length, stockPage, PER_PAGE, 'data-pg');
+
     }
 
+    // Pagination click: go to the chosen page and scroll back to the table
     document.addEventListener('click', e => {
-        const g = e.target.closest('[data-pg]'); if (!g || g.disabled) return;
-        stockPage = +g.dataset.pg; renderStock();
-        $('#stockSec').scrollIntoView({behavior: 'smooth', block: 'start'});
+
+        const g = e.target.closest('[data-pg]');
+        if (!g || g.disabled) return;
+        stockPage = +g.dataset.pg;
+        renderStock();
+        $('#stockSec').scrollIntoView({
+
+            behavior: 'smooth',
+            block: 'start'
+
+        });
+
     });
 
     /* inline reorder-level edit */
+    // Pencil clicked: swap the reorder value for a number input + save button
     document.addEventListener('click', e => {
-        const b = e.target.closest('.re-btn'); if (!b) return;
-        const wrap = b.closest('.re'), p = S.products.find(x => x.id === +wrap.dataset.id);
+
+        const b = e.target.closest('.re-btn');
+        if (!b) return;
+        const wrap = b.closest('.re'),
+            p = S.products.find(x => x.id === +wrap.dataset.id);
         wrap.innerHTML = `<input type="number" class="fi re-input" min="0" value="${p.reorder}" inputmode="numeric"><button type="button" class="re-ok" aria-label="Save">✓</button>`;
-        const inp = wrap.querySelector('input'); inp.focus(); inp.select();
+
+        // Focus the input and select its value so the user can type right away
+        const inp = wrap.querySelector('input');
+        inp.focus();
+        inp.select();
+
     });
+
+    // Enter saves the inline edit, Escape cancels it
     document.addEventListener('keydown', e => {
+
         if (!e.target.classList.contains('re-input')) return;
         if (e.key === 'Enter') saveReorder(e.target.closest('.re'));
-        if (e.key === 'Escape') { e.target.remove(); renderStock(); }
+        if (e.key === 'Escape') {
+
+            e.target.remove();
+            renderStock();
+
+        }
+
     });
-    document.addEventListener('click', e => { const ok = e.target.closest('.re-ok'); if (ok) saveReorder(ok.closest('.re')); });
+
+    // Check button clicked: save the new reorder level
+    document.addEventListener('click', e => {
+
+        const ok = e.target.closest('.re-ok');
+        if (ok) saveReorder(ok.closest('.re'));
+
+    });
+
+    // Sends the new reorder level to the server and updates the local state
     async function saveReorder(wrap) {
-        const id = +wrap.dataset.id, v = wrap.querySelector('input').value;
+
+        // id = product id, v = the value typed in
+        const id = +wrap.dataset.id,
+            v = wrap.querySelector('input').value;
+
+        // Ignore empty or negative values
         if (v === '' || +v < 0) return;
-        const fd = new FormData(); fd.append('action', 'set_reorder'); fd.append('product_id', id); fd.append('reorder_level', v);
+
+        // Form payload for the server
+        const fd = new FormData();
+        fd.append('action', 'set_reorder');
+        fd.append('product_id', id);
+        fd.append('reorder_level', v);
         try {
-            const j = await (await fetch('admin-inventory.php', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
-            if (j.success) { S.products.find(x => x.id === id).reorder = j.reorder_level; toast('<b>Reorder level</b> updated to ' + j.reorder_level + '.', 'ok'); }
-            else toast(esc(j.message || 'Could not save.'), 'err');
-        } catch (e) { toast('Network error.', 'err'); }
-        wrap.querySelector('input')?.remove(); renderAll();
+
+            // POST to the server and parse the JSON reply
+            const j = await (await fetch('admin-inventory.php', {
+
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin'
+
+            })).json();
+
+            // On success update the local product and notify; otherwise show the server message
+            if (j.success) {
+
+                S.products.find(x => x.id === id).reorder = j.reorder_level;
+                toast('<b>Reorder level</b> updated to ' + j.reorder_level + '.', 'ok');
+
+            } else toast(esc(j.message || 'Could not save.'), 'err');
+
+        } catch (e) {
+
+            toast('Network error.', 'err');
+
+        }
+
+        // Remove the input and redraw everything
+        wrap.querySelector('input')?.remove();
+        renderAll();
+
     }
 
     /* ───────── render all ───────── */
+    // Re-renders every section of the page from the current state S
     function renderAll() {
-        renderKpis(); renderChart(); renderHealth(); renderAlerts(); renderMovers(); renderControls(); renderStock();
+
+        renderKpis();
+        renderChart();
+        renderHealth();
+        renderAlerts();
+        renderMovers();
+        renderControls();
+        renderStock();
+
+        // Hide the pending badges in the sidebar when their count is 0
         document.querySelectorAll('.js-pend').forEach(b => b.style.display = b.textContent.trim() === '0' ? 'none' : '');
+
+        // Show the out-of-stock count in the browser tab title
         document.title = (S.kpi.out ? '(' + S.kpi.out + ' out) ' : '') + 'Inventory Management — SIPPERÉ Café';
+
+        // Keep the movement modal in sync if it is open
         refreshModal();
+
     }
 
     /* ───────── live polling ───────── */
-    let busy = false, again = false, fails = 0;
+    // busy = a poll is running, again = another poll was requested meanwhile, fails = consecutive failed polls
+    let busy = false,
+        again = false,
+        fails = 0;
+
+    // Applies fresh data from the server: detects stock changes, raises toasts and re-renders
     function applyState(ns) {
-        const old = S; S = ns; skew = S.now * 1000 - Date.now();
+
+        // Swap in the new state and re-sync the clock offset
+        const old = S;
+        S = ns;
+        skew = S.now * 1000 - Date.now();
+
+        // Lookup of the previous products by id for comparison
         const prev = new Map(old.products.map(p => [p.id, p]));
-        S.products.forEach(p => { const o = prev.get(p.id); if (!o) return;
+
+        // Compare each product with its previous version
+        S.products.forEach(p => {
+
+            const o = prev.get(p.id);
+            if (!o) return;
+
+            // Mark the row to flash green (stock up) or red (stock down)
             if (o.stock !== p.stock) changed.set(p.id, p.stock > o.stock ? 'up' : 'down');
+
+            // Warn when a product has just become low or out of stock
             if (!quiet && status(o) === 'ok' && status(p) !== 'ok') toast(`<b>${esc(p.name)}</b> is now ${p.stock <= 0 ? 'out of stock' : 'low (' + p.stock + ' left)'}.`, 'warn');
+
         });
-        if (!quiet) S.recent.filter(m => m.id > lastSeen).reverse().slice(-3).forEach(m => { const d = m.new - m.prev;
-            toast(`<b>${esc(m.product)}</b> · ${esc(TYPES[m.type] || m.type)} ${d > 0 ? '+' : ''}${d}<br><span style="color:var(--muted)">${m.prev} → ${m.new}${m.by ? ' · by ' + esc(m.by) : ''}</span>`); });
-        lastSeen = S.maxId; quiet = false;
+
+        // Toast the newest stock movements (max 3) that have not been shown yet
+        if (!quiet) S.recent.filter(m => m.id > lastSeen).reverse().slice(-3).forEach(m => {
+
+            const d = m.new - m.prev;
+            toast(`<b>${esc(m.product)}</b> · ${esc(TYPES[m.type] || m.type)} ${d > 0 ? '+' : ''}${d}<br><span style="color:var(--muted)">${m.prev} → ${m.new}${m.by ? ' · by ' + esc(m.by) : ''}</span>`);
+
+        });
+
+        // Remember the latest movement and re-enable toasts
+        lastSeen = S.maxId;
+        quiet = false;
         renderAll();
+
     }
+
+    // Fetches the latest inventory state from the server; skips if a request is already running
     async function poll() {
-        if (busy) { again = true; return; }
+
+        if (busy) {
+
+            again = true;
+            return;
+
+        }
+
         busy = true;
         try {
-            const r = await fetch('admin-inventory.php?ajax=1', {cache: 'no-store', credentials: 'same-origin'});
-            if (r.redirected) { location.reload(); return; }
-            const ns = await r.json(); fails = 0; applyState(ns);
-            $('#liveDot').classList.remove('off'); $('#liveTxt').textContent = 'Live';
-            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+            // Request fresh state (never cached)
+            const r = await fetch('admin-inventory.php?ajax=1', {
+
+                cache: 'no-store',
+                credentials: 'same-origin'
+
+            });
+
+            // Session expired: reload so the login page shows
+            if (r.redirected) {
+
+                location.reload();
+                return;
+
+            }
+
+            const ns = await r.json();
+            fails = 0;
+            applyState(ns);
+
+            // Mark the live indicator as connected and show the time of the last update
+            $('#liveDot').classList.remove('off');
+            $('#liveTxt').textContent = 'Live';
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {
+
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+
+            });
+
         } catch (e) {
-            if (++fails >= 2) { $('#liveDot').classList.add('off'); $('#liveTxt').textContent = 'Reconnecting…'; $('#liveTime').textContent = ''; }
-        } finally { busy = false; if (again) { again = false; poll(); } }
+
+            // After 2 failed polls show 'Reconnecting…'
+            if (++fails >= 2) {
+
+                $('#liveDot').classList.add('off');
+                $('#liveTxt').textContent = 'Reconnecting…';
+                $('#liveTime').textContent = '';
+
+            }
+
+        } finally {
+
+            // Release the lock and run one queued poll if another was requested
+            busy = false;
+            if (again) {
+
+                again = false;
+                poll();
+
+            }
+
+        }
+
     }
+
+    // Poll the server every 5 seconds
     setInterval(poll, 5000);
-    setInterval(renderStock, 30000);                          // keep "5m ago" fresh
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    setInterval(renderStock, 30000); // keep "5m ago" fresh
+
+    // Refresh right away when the tab becomes visible again
+    document.addEventListener('visibilitychange', () => {
+
+        if (!document.hidden) poll();
+
+    });
 
     /* ───────── filters ───────── */
-    function setStatus(s) { PF.status = s; stockPage = 1; renderControls(); renderStock(); $('#stockSec').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    // Applies a status filter, goes back to page 1 and scrolls to the table
+    function setStatus(s) {
+
+        PF.status = s;
+        stockPage = 1;
+        renderControls();
+        renderStock();
+        $('#stockSec').scrollIntoView({
+
+            behavior: 'smooth',
+            block: 'start'
+
+        });
+
+    }
+
+    // Click on any [data-filter] (KPI card / donut legend) or [data-status] (chip) applies the status filter
     document.addEventListener('click', e => {
-        const f = e.target.closest('[data-filter]'); if (f && f.dataset.filter) { setStatus(f.dataset.filter); return; }
-        const c = e.target.closest('[data-status]'); if (c) { PF.status = c.dataset.status; stockPage = 1; renderControls(); renderStock(); }
+
+        const f = e.target.closest('[data-filter]');
+        if (f && f.dataset.filter) {
+
+            setStatus(f.dataset.filter);
+            return;
+
+        }
+
+        const c = e.target.closest('[data-status]');
+        if (c) {
+
+            PF.status = c.dataset.status;
+            stockPage = 1;
+            renderControls();
+            renderStock();
+
+        }
+
     });
-    $('#fSearch').addEventListener('input',  e => { PF.q = e.target.value;      stockPage = 1; renderStock(); });
-    $('#fBranch').addEventListener('change', e => { PF.branch = e.target.value; stockPage = 1; renderStock(); });
-    $('#fCat').addEventListener('change',    e => { PF.cat = e.target.value;    stockPage = 1; renderStock(); });
-    $('#fSort').addEventListener('change',   e => { PF.sort = e.target.value;   stockPage = 1; renderStock(); });
+
+    // Filter controls: every change goes back to page 1 and re-renders the table
+    $('#fSearch').addEventListener('input', e => {
+
+        PF.q = e.target.value;
+        stockPage = 1;
+        renderStock();
+
+    });
+
+    $('#fBranch').addEventListener('change', e => {
+
+        PF.branch = e.target.value;
+        stockPage = 1;
+        renderStock();
+
+    });
+
+    $('#fCat').addEventListener('change', e => {
+
+        PF.cat = e.target.value;
+        stockPage = 1;
+        renderStock();
+
+    });
+
+    $('#fSort').addEventListener('change', e => {
+
+        PF.sort = e.target.value;
+        stockPage = 1;
+        renderStock();
+
+    });
 
     /* ───────── record-movement modal ───────── */
-    let moveState = {productId: null, currentStock: 0, type: null};
+    // State of the record-movement modal: selected product, its current stock and the chosen movement type
+    let moveState = {
+
+        productId: null,
+        currentStock: 0,
+        type: null
+
+    };
+
+    // The modal overlay element
     const modal = $('#moveModal');
+
+    // Opens the modal for a product and resets the form
     function openMovement(id) {
-        const p = S.products.find(x => x.id === id); if (!p) return;
-        moveState = {productId: id, currentStock: p.stock, type: null};
+
+        // Find the product; stop if it no longer exists
+        const p = S.products.find(x => x.id === id);
+        if (!p) return;
+        moveState = {
+
+            productId: id,
+            currentStock: p.stock,
+            type: null
+
+        };
+
         $('#moveTitle').textContent = 'Record Movement — ' + p.name;
+
+        // Clear all the form inputs
         ['#moveQty', '#moveNewStock', '#moveReason'].forEach(s => $(s).value = '');
         $('#saveMoveBtn').textContent = 'Save Movement';
+
+        // Start with no movement type selected
         selectType(null);
-        modal.classList.add('show'); refreshModal();
+        modal.classList.add('show');
+        refreshModal();
+
     }
-    function closeMovement() { modal.classList.remove('show'); }
-    function refreshModal() {          // sabayan ang live na pagbabago ng stock habang bukas ang modal
+
+    // Hides the modal
+    function closeMovement() {
+
+        modal.classList.remove('show');
+
+    }
+
+    function refreshModal() { // keep the modal in sync with live stock changes while it is open
         if (!modal.classList.contains('show') || moveState.productId == null) return;
-        const p = S.products.find(x => x.id === moveState.productId); if (!p) return;
+        const p = S.products.find(x => x.id === moveState.productId);
+        if (!p) return;
         moveState.currentStock = p.stock;
         $('#moveSub').innerHTML = 'Current stock: <b>' + num(p.stock) + '</b> unit(s) · reorder at ' + p.reorder;
         updatePreview();
+
     }
+
+    // Highlights the chosen movement type and shows only the relevant inputs (quantity, or new stock + reason for manual adjustments)
     function selectType(type) {
+
         moveState.type = type;
         document.querySelectorAll('.type-opt').forEach(el => el.classList.toggle('selected', el.dataset.type === type));
+
+        // A manual adjustment sets an exact stock value instead of a quantity
         const adj = type === 'adjustment';
         $('#qtyGroup').style.display = type && !adj ? '' : 'none';
         $('#newStockGroup').style.display = adj ? '' : 'none';
         $('#reasonReq').style.display = adj ? '' : 'none';
         updatePreview();
+
     }
+
+    // Calculates the 'stock will change' preview and enables or disables the Save button
     function updatePreview() {
-        const prev = moveState.currentStock, pv = $('#movePreview'), save = $('#saveMoveBtn');
-        if (!moveState.type) { pv.style.display = 'none'; save.disabled = true; return; }
-        let ns = null, warn = '';
-        if (moveState.type === 'adjustment') {
-            const v = $('#moveNewStock').value; if (v !== '' && !isNaN(v)) ns = Math.max(0, parseInt(v));
-        } else {
-            const q = $('#moveQty').value;
-            if (q !== '' && !isNaN(q) && parseInt(q) > 0) { const qty = parseInt(q), add = moveState.type === 'stock_in' || moveState.type === 'restock';
-                ns = add ? prev + qty : Math.max(0, prev - qty);
-                if (!add && qty > prev) warn = 'Quantity is more than the current stock — stock will be set to 0.'; }
+
+        const prev = moveState.currentStock,
+            pv = $('#movePreview'),
+            save = $('#saveMoveBtn');
+
+        // Nothing to preview until a type is chosen
+        if (!moveState.type) {
+
+            pv.style.display = 'none';
+            save.disabled = true;
+            return;
+
         }
-        if (ns === null) { pv.style.display = 'none'; save.disabled = true; return; }
+
+        // ns = projected new stock, warn = optional warning text
+        let ns = null,
+            warn = '';
+
+        // Adjustment: use the exact stock typed in
+        if (moveState.type === 'adjustment') {
+
+            const v = $('#moveNewStock').value;
+            if (v !== '' && !isNaN(v)) ns = Math.max(0, parseInt(v));
+
+        } else {
+
+            // Other types: add (stock in / restock) or subtract the quantity, never going below 0
+            const q = $('#moveQty').value;
+            if (q !== '' && !isNaN(q) && parseInt(q) > 0) {
+
+                const qty = parseInt(q),
+                    add = moveState.type === 'stock_in' || moveState.type === 'restock';
+                ns = add ? prev + qty : Math.max(0, prev - qty);
+                if (!add && qty > prev) warn = 'Quantity is more than the current stock — stock will be set to 0.';
+
+            }
+
+        }
+
+        // Incomplete input: hide the preview and block saving
+        if (ns === null) {
+
+            pv.style.display = 'none';
+            save.disabled = true;
+            return;
+
+        }
+
+        // Show old -> new stock with the difference colored green (up) or red (down)
         const d = ns - prev;
-        pv.style.display = ''; save.disabled = false;
+        pv.style.display = '';
+        save.disabled = false;
         pv.innerHTML = 'Stock will change: <strong>' + num(prev) + '</strong> → <strong>' + num(ns) + '</strong> <span style="color:' + (d >= 0 ? 'var(--green-lt)' : 'var(--red-lt)') + '">(' + (d > 0 ? '+' : '') + d + ')</span>' + (warn ? '<span class="warnline">' + warn + '</span>' : '');
+
     }
+
+    // Validates the form and sends the stock movement to the server
     async function saveMovement() {
+
         if (!moveState.type) return;
+
+        // A reason is mandatory only for manual adjustments
         const reason = $('#moveReason').value.trim();
-        if (moveState.type === 'adjustment' && !reason) { toast('Reason is required for manual adjustments.', 'err'); $('#moveReason').focus(); return; }
-        const btn = $('#saveMoveBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+        if (moveState.type === 'adjustment' && !reason) {
+
+            toast('Reason is required for manual adjustments.', 'err');
+            $('#moveReason').focus();
+            return;
+
+        }
+
+        // Disable the button to prevent double submits
+        const btn = $('#saveMoveBtn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
         const fd = new FormData();
-        fd.append('action', 'record_movement'); fd.append('product_id', moveState.productId); fd.append('type', moveState.type); fd.append('reason', reason);
-        if (moveState.type === 'adjustment') fd.append('new_stock', $('#moveNewStock').value); else fd.append('quantity', $('#moveQty').value);
+
+        // Build the form data: product, movement type and reason
+        fd.append('action', 'record_movement');
+        fd.append('product_id', moveState.productId);
+        fd.append('type', moveState.type);
+        fd.append('reason', reason);
+
+        // Adjustments send the new stock; other types send a quantity
+        if (moveState.type === 'adjustment') fd.append('new_stock', $('#moveNewStock').value);
+        else fd.append('quantity', $('#moveQty').value);
         try {
-            const data = await (await fetch('inventory_handler.php', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
-            if (data.success) { toast(esc(data.message || 'Movement recorded.'), 'ok'); closeMovement(); quiet = true; poll(); }
-            else { toast(esc(data.message || 'Failed to record movement.'), 'err'); btn.disabled = false; btn.textContent = 'Save Movement'; }
-        } catch (e) { toast('Network error.', 'err'); btn.disabled = false; btn.textContent = 'Save Movement'; }
+
+            // Send to the server; on success close the modal and refresh quietly (no duplicate toast)
+            const data = await (await fetch('inventory_handler.php', {
+
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin'
+
+            })).json();
+
+            if (data.success) {
+
+                toast(esc(data.message || 'Movement recorded.'), 'ok');
+                closeMovement();
+                quiet = true;
+                poll();
+
+            } else {
+
+                toast(esc(data.message || 'Failed to record movement.'), 'err');
+                btn.disabled = false;
+                btn.textContent = 'Save Movement';
+
+            }
+
+        } catch (e) {
+
+            toast('Network error.', 'err');
+            btn.disabled = false;
+            btn.textContent = 'Save Movement';
+
+        }
+
     }
-    document.addEventListener('click', e => { const r = e.target.closest('[data-rec]'); if (r) openMovement(+r.dataset.rec); });
-    $('#typeGrid').addEventListener('click', e => { const o = e.target.closest('.type-opt'); if (o) selectType(o.dataset.type); });
-    $('#qChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-        $('#moveQty').value = b.dataset.q === 'clear' ? '' : (parseInt($('#moveQty').value) || 0) + parseInt(b.dataset.q); updatePreview(); });
-    ['#moveQty', '#moveNewStock'].forEach(s => $(s).addEventListener('input', updatePreview));
-    $('#moveCancel').addEventListener('click', closeMovement);
-    $('#saveMoveBtn').addEventListener('click', saveMovement);
-    modal.addEventListener('click', e => { if (e.target === modal) closeMovement(); });
-    modal.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !$('#saveMoveBtn').disabled) saveMovement(); });
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeMovement();
-        if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !modal.classList.contains('show')) { e.preventDefault(); $('#fSearch').focus(); }
+
+    // Record Movement button clicked: open the modal for that product
+    document.addEventListener('click', e => {
+
+        const r = e.target.closest('[data-rec]');
+        if (r) openMovement(+r.dataset.rec);
+
     });
 
+    // Click on a movement type card
+    $('#typeGrid').addEventListener('click', e => {
+
+        const o = e.target.closest('.type-opt');
+        if (o) selectType(o.dataset.type);
+
+    });
+
+    // Quick quantity buttons (add a preset amount, or clear the field)
+    $('#qChips').addEventListener('click', e => {
+
+        const b = e.target.closest('button');
+        if (!b) return;
+        $('#moveQty').value = b.dataset.q === 'clear' ? '' : (parseInt($('#moveQty').value) || 0) + parseInt(b.dataset.q);
+        updatePreview();
+
+    });
+
+    // Recalculate the preview while the user types
+    ['#moveQty', '#moveNewStock'].forEach(s => $(s).addEventListener('input', updatePreview));
+
+    // Cancel and Save buttons
+    $('#moveCancel').addEventListener('click', closeMovement);
+    $('#saveMoveBtn').addEventListener('click', saveMovement);
+
+    // Clicking the dark backdrop closes the modal
+    modal.addEventListener('click', e => {
+
+        if (e.target === modal) closeMovement();
+
+    });
+
+    // Pressing Enter submits the form when it is valid
+    modal.addEventListener('keydown', e => {
+
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !$('#saveMoveBtn').disabled) saveMovement();
+
+    });
+
+    // Escape closes the modal; '/' jumps to the search box
+    document.addEventListener('keydown', e => {
+
+        if (e.key === 'Escape') closeMovement();
+        if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !modal.classList.contains('show')) {
+
+            e.preventDefault();
+            $('#fSearch').focus();
+
+        }
+
+    });
+
+    // Initial render when the page loads
     renderAll();
+
 })();
 </script>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
