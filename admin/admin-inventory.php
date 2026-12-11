@@ -2317,7 +2317,11 @@ adminPageStart('Inventory Management', 'Admin Panel · Stock Control', $css, $to
     // Initial render when the page loads
     renderAll();
 
-})();
+}
+
+)
+
+();
 </script>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
