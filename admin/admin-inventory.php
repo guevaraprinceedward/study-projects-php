@@ -519,23 +519,61 @@ adminPageStart('Inventory Management', 'Admin Panel · Stock Control', $css, $to
 <?php adminPageEnd(); ?>
 <script>
 (function () {
+    
     const {$, esc, num, peso, cap, toast, buildPager} = AD;
     const TYPES = <?= json_encode(INV_TYPES, $jsonFlags) ?>;
     const status = p => p.stock <= 0 ? 'out' : (p.stock <= p.reorder ? 'low' : 'ok');
 
     let S = <?= json_encode($state, $jsonFlags) ?>;
-    const PF = {q: '', branch: 'all', status: 'all', cat: 'all', sort: 'status'};   // product-table filters (client side)
+
+    const PF = {
+        
+        q: '', 
+        branch: 'all', 
+        status: 'all', 
+        cat: 'all', 
+        sort: 'status'
+    
+    };   // product-table filters (client side)
+    
     let skew = S.now * 1000 - Date.now();
     const nowS = () => (Date.now() + skew) / 1000;
-    const rel = ts => { if (!ts) return 'Never'; const d = Math.max(0, nowS() - ts);
-        if (d < 60) return 'Just now'; if (d < 3600) return Math.floor(d / 60) + 'm ago'; if (d < 86400) return Math.floor(d / 3600) + 'h ago';
-        const x = Math.floor(d / 86400); return x < 30 ? x + 'd ago' : '30d+ ago'; };
+    
+    const rel = ts => { 
+        
+        if (!ts) 
+            
+            return 'Never'; 
+            
+            const d = Math.max(0, nowS() - ts);
+
+        if (d < 60) 
+            
+            return 'Just now'; 
+            
+                if (d < 3600) 
+                    
+                    return Math.floor(d / 60) + 'm ago'; 
+                    
+                        if (d < 86400) 
+                            
+                            return Math.floor(d / 3600) + 'h ago';
+
+        const x = Math.floor(d / 86400); 
+        
+            return x < 30 ? x + 'd ago' : '30d+ ago'; 
+        
+    };
+
     let lastSeen = S.maxId, quiet = false, changed = new Map();
 
     /* ───────── KPIs ───────── */
     function renderKpis() {
+
         const k = S.kpi;
+        
         const cards = [
+            
             {f: 'all', l: 'Products',        v: num(k.products), s: k.categories + ' categor' + (k.categories === 1 ? 'y' : 'ies'), c: ''},
             {f: 'all', l: 'Units in stock',  v: num(k.units),    s: 'across all branches', c: 'gold'},
             {f: 'low', l: 'Low stock',       v: k.low,           s: 'at or below reorder level', c: k.low ? 'amber' : ''},
@@ -543,69 +581,122 @@ adminPageStart('Inventory Management', 'Admin Panel · Stock Control', $css, $to
             {href: 'admin-stock-movements.php', l: 'Movements today', v: k.today, s: 'view stock movements →', c: ''},
             k.value !== null ? {l: 'Stock value', v: peso(k.value), s: 'at menu price', c: 'gold'}
                              : {l: 'Damaged · 7 days', v: num(k.damaged), s: 'units written off', c: k.damaged ? 'amber' : ''}
+
         ];
+
         $('#kpis').innerHTML = cards.map(c => c.href
             ? `<a class="kpi link ${c.c}" href="${c.href}"><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></a>`
             : `<div class="kpi ${c.c} ${c.f ? 'link' : ''}" ${c.f ? `data-filter="${c.f}"` : ''}><div class="kpi-l">${c.l}</div><div class="kpi-v">${c.v}</div><div class="kpi-s">${c.s}</div></div>`).join('');
+    
     }
 
     /* ───────── chart + health ───────── */
     function renderChart() {
+
         const d = S.days, max = Math.max(1, ...d.flatMap(x => [x.in, x.out]));
         const sIn = d.reduce((a, x) => a + x.in, 0), sOut = d.reduce((a, x) => a + x.out, 0);
+        
         $('#chartLegend').innerHTML = `<span class="in"><i></i>In ${num(sIn)}</span><span class="out"><i></i>Out ${num(sOut)}</span>`;
         $('#dchart').innerHTML = d.map((x, i) => `<div class="dcol ${i === d.length - 1 ? 'today' : ''}" title="${esc(x.label)}: ${x.in} in · ${x.out} out">
             <div class="pair"><b class="b-in" style="height:${x.in ? Math.max(4, x.in / max * 100) : 0}%"></b><b class="b-out" style="height:${x.out ? Math.max(4, x.out / max * 100) : 0}%"></b></div>
             <span class="dl">${x.d}</span></div>`).join('');
+    
     }
+
     function renderHealth() {
+
         const k = S.kpi, ok = Math.max(0, k.products - k.low - k.out), tot = Math.max(1, k.products), R = 52, C = 2 * Math.PI * R;
         let off = 0, arcs = '';
+        
         [[ok, 'var(--green-lt)'], [k.low, 'var(--amber)'], [k.out, 'var(--red)']].forEach(([v, col]) => {
+
             const len = v / tot * C;
-            if (len > 0) arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
-            off += len;
-        });
-        $('#health').innerHTML = `<div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"/>${arcs}</svg>
+            
+            if (len > 0) 
+                
+                arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
+                off += len;
+        }
+    
+        );
+
+        $('#health').innerHTML = `
+        
+            <div class="donut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"/>${arcs}</svg>
             <div class="donut-c"><b>${k.products ? Math.round(ok / tot * 100) + '%' : '—'}</b><span>Healthy</span></div></div>
             <div class="hl"><div data-filter="ok"><i style="background:var(--green-lt)"></i>Healthy<b>${ok}</b></div>
             <div data-filter="low"><i style="background:var(--amber)"></i>Low stock<b>${k.low}</b></div>
             <div data-filter="out"><i style="background:var(--red)"></i>Out of stock<b>${k.out}</b></div></div>`;
+
     }
 
     /* ───────── needs reorder + fastest moving (view lang) ───────── */
     const target = p => Math.max(p.reorder * 3, p.reorder + 1);
     const suggest = p => Math.max(1, target(p) - Math.max(0, p.stock));
+
     function renderAlerts() {
+
         const list = S.products.filter(p => status(p) !== 'ok')
-            .sort((a, b) => (status(a) === 'out' ? 0 : 1) - (status(b) === 'out' ? 0 : 1) || (a.stock / Math.max(1, a.reorder)) - (b.stock / Math.max(1, b.reorder)));
+
+        .sort((a, b) => (status(a) === 'out' ? 0 : 1) - (status(b) === 'out' ? 0 : 1) || (a.stock / Math.max(1, a.reorder)) - (b.stock / Math.max(1, b.reorder)));
         $('#alertCount').textContent = list.length ? list.length + ' item' + (list.length > 1 ? 's' : '') : '';
-        if (!list.length) { $('#alerts').innerHTML = '<div class="empty-mini">✓ Everything is above its reorder level.</div>'; return; }
+        
+        if (!list.length) { 
+            
+            $('#alerts').innerHTML = '<div class="empty-mini">✓ Everything is above its reorder level.</div>'; 
+            
+            return; 
+        
+        }
+
         $('#alerts').innerHTML = list.slice(0, 6).map(p => { const s = status(p);
+            
             return `<div class="arow"><span class="adot ${s}"></span><div class="ainfo"><div class="aname">${esc(p.name)}</div>
                 <div class="asub"><b>${p.stock <= 0 ? 'Out of stock' : p.stock + ' left'}</b> · reorder at ${p.reorder} · suggest <b>+${suggest(p)}</b></div></div>
                 <span class="pill ${s === 'out' ? 'bad' : 'warn'}">${s === 'out' ? 'Out' : 'Low'}</span></div>`; }).join('')
             + `<a class="more-link" href="admin-lowstock-alerts.php">${list.length > 6 ? 'View all ' + list.length + ' in Low Stock Alerts' : 'Open Low Stock Alerts'} →</a>`;
+    
     }
+
     function renderMovers() {
+
         const list = S.products.filter(p => p.vel > 0).sort((a, b) => b.vel - a.vel).slice(0, 5), max = list.length ? list[0].vel : 1;
-        $('#movers').innerHTML = list.length ? list.map(p => { const cls = p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : '';
+        
+        $('#movers').innerHTML = list.length ? list.map(p => { 
+            
+            const cls = p.days <= 3 ? 'crit' : p.days <= 7 ? 'warn' : '';
+            
             return `<div class="arow"><div class="ainfo"><div class="aname">${esc(p.name)}</div><div class="mbar"><i style="width:${Math.max(6, p.vel / max * 100)}%"></i></div></div>
                 <div style="text-align:right"><div class="aname" style="font-size:13px">${p.vel.toFixed(1)}<span class="sub"> /day</span></div><div class="dleft ${cls}">${p.days <= 0 ? 'sold out' : '~' + (p.days < 10 ? p.days.toFixed(1) : Math.round(p.days)) + ' d left'}</div></div></div>`; }).join('')
             : '<div class="empty-mini">No sales recorded in the last 14 days yet.</div>';
+    
     }
+
 
     /* ───────── stock table ───────── */
     const PER_PAGE = 7;          // products shown per page in "Current Stock"
     let stockPage = 1;
 
     function fillSelect(el, opts, cur) {
+
         const html = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
-        if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
+
+        if (el.dataset.sig !== html) { 
+            
+            el.innerHTML = html; 
+            el.dataset.sig = html; 
+        
+        }
+
         el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0];
+    
     }
+
     function renderControls() {
-        const branches = [...new Set(S.products.map(p => p.branch))].sort(), cats = [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
+
+        const branches = [...new Set(S.products.map(p => p.branch))].sort(), 
+              cats = [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
+              
         fillSelect($('#fBranch'), [['all', 'All branches'], ...branches.map(b => [b, cap(b)])], PF.branch); PF.branch = $('#fBranch').value;
         fillSelect($('#fCat'), [['all', 'All categories'], ...cats.map(c => [c, c])], PF.cat); PF.cat = $('#fCat').value;
         const c = {all: S.products.length, ok: 0, low: 0, out: 0}; S.products.forEach(p => c[status(p)]++);
