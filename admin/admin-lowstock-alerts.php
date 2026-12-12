@@ -468,42 +468,178 @@ adminPageStart('Low Stock Alerts', 'Reports · Inventory', $css, $topRight);
         renderTable();
         
         document.title = (S.items.length ? '(' + S.items.length + ') ' : '') + 'Low Stock Alerts — SIPPERÉ Café';
-        
+
     }
 
     async function refresh() {
-        if (busy || document.hidden) return; busy = true;
+
+        if (busy || document.hidden) 
+            
+            return; 
+            
+            busy = true;
+
         try {
-            const r = await fetch('admin-lowstock-alerts.php?data=1', {cache: 'no-store', credentials: 'same-origin'});
-            if (!r.ok || r.redirected) throw new Error(r.status);
-            S = await r.json(); fails = 0; renderAll();
-            $('#liveDot').classList.remove('off'); $('#liveTxt').textContent = 'Live';
-            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+            
+            const r = await fetch('admin-lowstock-alerts.php?data=1', {
+                
+                cache: 'no-store', 
+                credentials: 'same-origin'
+            
+            }
+        
+            );
+
+            if (!r.ok || r.redirected) 
+                
+                throw new Error(r.status);
+
+            S = await r.json(); 
+            fails = 0; 
+            renderAll();
+
+            $('#liveDot').classList.remove('off'); 
+            $('#liveTxt').textContent = 'Live';
+
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {
+                
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit'
+            
+            }
+        
+            );
+
         } catch (e) {
-            if (++fails >= 2) { $('#liveDot').classList.add('off'); $('#liveTxt').textContent = 'Reconnecting…'; $('#liveTime').textContent = ''; }
-        } finally { busy = false; }
+
+            if (++fails >= 2) { 
+                
+                $('#liveDot').classList.add('off'); 
+                $('#liveTxt').textContent = 'Reconnecting…'; 
+                $('#liveTime').textContent = ''; 
+            
+            }
+
+        } finally { 
+            
+            busy = false; 
+        
+        }
+
     }
 
     document.addEventListener('click', e => {
-        const pg = e.target.closest('[data-pg]'); if (pg && !pg.disabled) { page = +pg.dataset.pg; renderTable(); return; }
-        const st = e.target.closest('[data-status]'); if (st) { F.status = st.dataset.status; page = 1; renderControls(); renderTable(); return; }
-        const btn = e.target.closest('[data-restock]'); if (!btn) return;
-        btn.disabled = true; btn.textContent = 'Working…';
+
+        const pg = e.target.closest('[data-pg]'); 
+        
+            if (pg && !pg.disabled) { 
+                
+                page = +pg.dataset.pg; 
+                
+                    renderTable(); 
+                    
+                    return; 
+                
+            }
+
+        const st = e.target.closest('[data-status]'); 
+        
+            if (st) { 
+                
+                F.status = st.dataset.status; 
+                
+                page = 1; 
+                renderControls(); 
+                renderTable(); 
+                
+                return; 
+            
+            }
+
+        const btn = e.target.closest('[data-restock]'); 
+        
+            if (!btn) 
+                
+                return;
+        
+        btn.disabled = true; 
+        btn.textContent = 'Working…';
+        
         fetch('restock_handler.php?id=' + encodeURIComponent(btn.dataset.restock), {credentials: 'same-origin'})
+
             .then(r => r.json())
+
             .then(d => {
-                if (!d.success) throw new Error(d.message || 'Could not restock.');
-                toast('<b>' + esc(d.name || 'Product') + '</b> restocked to ' + esc(d.stock) + ' units.', 'ok'); refresh();
-            })
-            .catch(err => { toast('Error: ' + esc(err.message), 'err'); btn.disabled = false; btn.textContent = 'Restock'; });
-    });
-    $('#fSearch').addEventListener('input', e => { F.q = e.target.value; page = 1; renderTable(); });
-    $('#fBranch').addEventListener('change', e => { F.branch = e.target.value; page = 1; renderTable(); });
+                
+                if (!d.success) 
+                    
+                    throw new Error(d.message || 'Could not restock.');
+                
+                    toast('<b>' + esc(d.name || 'Product') + '</b> restocked to ' + esc(d.stock) + ' units.', 'ok'); 
+                    
+                    refresh();
+
+            }
+        
+            )
+
+            .catch(err => { 
+                
+                toast('Error: ' + esc(err.message), 'err'); 
+                
+                btn.disabled = false; 
+                btn.textContent = 'Restock'; 
+            
+            }
+        
+            );
+
+    }
+
+    );
+
+    $('#fSearch').addEventListener('input', e => { 
+        
+        F.q = e.target.value; 
+        
+        page = 1; 
+        renderTable(); 
+    
+    }
+
+    );
+
+    $('#fBranch').addEventListener('change', e => { 
+        
+        F.branch = e.target.value; 
+        
+        page = 1; 
+        renderTable(); 
+    
+    }
+
+    );
 
     renderAll();
     setInterval(refresh, REFRESH_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-})();
+
+    document.addEventListener('visibilitychange', () => { 
+        
+        if (!document.hidden) 
+            
+            refresh(); 
+        
+    }
+
+    );
+
+}
+
+)
+
+();
+
 </script>
 </body>
 </html>
