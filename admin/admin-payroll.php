@@ -1,96 +1,129 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
-requireRole(['owner']); // Only Owner can see payroll & assign roles
 
-$currentPage = basename($_SERVER['PHP_SELF']);
-$isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
-$invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+    include 'admin-config.php';
+    requireAdmin();
+    requireRole(['owner']); // Only Owner can see payroll & assign roles
 
-$pendingCount = 0;
-if ($isOwner) {
-    try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    $invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
 
-// Ensure schema pieces exist (safe no-ops if already migrated)
-$conn->query("ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'admin'");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS employees (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        admin_id INT DEFAULT NULL,
-        user_id INT DEFAULT NULL,
-        full_name VARCHAR(150) NOT NULL,
-        role ENUM('owner','super_admin','admin','manager','staff') NOT NULL DEFAULT 'staff',
-        position VARCHAR(100) DEFAULT NULL,
-        branch VARCHAR(20) DEFAULT 'laguna',
-        pay_type ENUM('daily','hourly','monthly') NOT NULL DEFAULT 'daily',
-        rate DECIMAL(10,2) NOT NULL DEFAULT 0,
-        date_hired DATE DEFAULT NULL,
-        status ENUM('active','inactive') NOT NULL DEFAULT 'active',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS payroll (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        employee_id INT NOT NULL,
-        period_start DATE NOT NULL,
-        period_end DATE NOT NULL,
-        days_present INT DEFAULT 0,
-        days_late INT DEFAULT 0,
-        total_hours DECIMAL(7,2) DEFAULT 0,
-        total_customers_served INT DEFAULT 0,
-        base_pay DECIMAL(10,2) DEFAULT 0,
-        deductions DECIMAL(10,2) DEFAULT 0,
-        bonuses DECIMAL(10,2) DEFAULT 0,
-        net_pay DECIMAL(10,2) DEFAULT 0,
-        status ENUM('pending','approved','paid') NOT NULL DEFAULT 'pending',
-        generated_by INT DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS actor_role VARCHAR(20) DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS shift_notes TEXT DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS customers_served INT DEFAULT NULL");
+    $pendingCount = 0;
 
-// Seed employees from existing admins if empty
-$conn->query("
-    INSERT INTO employees (admin_id, full_name, role, pay_type, rate, status)
-    SELECT a.id, a.username, a.role, 'daily', 0, 'active'
-    FROM admins a
-    WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.admin_id = a.id)
-");
+    if ($isOwner) {
 
-// ── Fetch employees with linked attendance username (for user-linked staff) ─
-$employees = $conn->query("
-    SELECT e.*, u.username AS linked_user
-    FROM employees e
-    LEFT JOIN users u ON u.id = e.user_id
-    ORDER BY FIELD(e.role,'owner','super_admin','admin','manager','staff'), e.full_name ASC
-")->fetch_all(MYSQLI_ASSOC);
+        try {
+            
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
+        
+        } catch (Throwable $e) { 
+            
+            $pendingCount = 0; 
+            
+        }
 
-// All `users` rows not yet linked to an employee (candidates to add as staff)
-$unlinkedUsers = $conn->query("
-    SELECT id, username FROM users u
-    WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.user_id = u.id)
-    ORDER BY username ASC
-")->fetch_all(MYSQLI_ASSOC);
+    }
 
-// Recent payroll runs
-$payrollRuns = $conn->query("
-    SELECT p.*, e.full_name, e.role AS emp_role
-    FROM payroll p
-    JOIN employees e ON e.id = p.employee_id
-    ORDER BY p.created_at DESC
-    LIMIT 50
-")->fetch_all(MYSQLI_ASSOC);
+    // Ensure schema pieces exist (safe no-ops if already migrated)
+    $conn->query("ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'admin'");
 
-$roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','manager'=>'Manager','staff'=>'Staff'];
+    $conn->query("
+        CREATE TABLE IF NOT EXISTS employees (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            admin_id INT DEFAULT NULL,
+            user_id INT DEFAULT NULL,
+            full_name VARCHAR(150) NOT NULL,
+            role ENUM('owner','super_admin','admin','manager','staff') NOT NULL DEFAULT 'staff',
+            position VARCHAR(100) DEFAULT NULL,
+            branch VARCHAR(20) DEFAULT 'laguna',
+            pay_type ENUM('daily','hourly','monthly') NOT NULL DEFAULT 'daily',
+            rate DECIMAL(10,2) NOT NULL DEFAULT 0,
+            date_hired DATE DEFAULT NULL,
+            status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    
+    ");
+
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS payroll (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            employee_id INT NOT NULL,
+            period_start DATE NOT NULL,
+            period_end DATE NOT NULL,
+            days_present INT DEFAULT 0,
+            days_late INT DEFAULT 0,
+            total_hours DECIMAL(7,2) DEFAULT 0,
+            total_customers_served INT DEFAULT 0,
+            base_pay DECIMAL(10,2) DEFAULT 0,
+            deductions DECIMAL(10,2) DEFAULT 0,
+            bonuses DECIMAL(10,2) DEFAULT 0,
+            net_pay DECIMAL(10,2) DEFAULT 0,
+            status ENUM('pending','approved','paid') NOT NULL DEFAULT 'pending',
+            generated_by INT DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    
+    ");
+
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS actor_role VARCHAR(20) DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS shift_notes TEXT DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS customers_served INT DEFAULT NULL");
+
+    // Seed employees from existing admins if empty
+    $conn->query("
+
+        INSERT INTO employees (admin_id, full_name, role, pay_type, rate, status)
+        SELECT a.id, a.username, a.role, 'daily', 0, 'active'
+        FROM admins a
+        WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.admin_id = a.id)
+    
+    ");
+
+    // ── Fetch employees with linked attendance username (for user-linked staff) ─
+    $employees = $conn->query("
+
+        SELECT e.*, u.username AS linked_user
+        FROM employees e
+        LEFT JOIN users u ON u.id = e.user_id
+        ORDER BY FIELD(e.role,'owner','super_admin','admin','manager','staff'), e.full_name ASC
+    
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    // All `users` rows not yet linked to an employee (candidates to add as staff)
+    $unlinkedUsers = $conn->query("
+
+        SELECT id, username FROM users u
+        WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.user_id = u.id)
+        ORDER BY username ASC
+    
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    // Recent payroll runs
+    $payrollRuns = $conn->query("
+        
+        SELECT p.*, e.full_name, e.role AS emp_role
+        FROM payroll p
+        JOIN employees e ON e.id = p.employee_id
+        ORDER BY p.created_at DESC
+        LIMIT 50
+    
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    $roleLabels = [
+        
+        'owner'=>'Owner',
+        'super_admin'=>'Super Admin',
+        'admin'=>'Admin',
+        'manager'=>'Manager',
+        'staff'=>'Staff'
+        
+    ];
+    
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -100,109 +133,843 @@ $roleLabels = ['owner'=>'Owner','super_admin'=>'Super Admin','admin'=>'Admin','m
 <title>Payroll & Employees — Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;--amber-pale:rgba(212,130,10,0.1);--sidebar-w:240px}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);pointer-events:none;z-index:0}
-#sidebar{position:fixed;top:0;left:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
-.sb-brand{display:flex;align-items:center;gap:12px;padding:20px 16px 18px;border-bottom:1px solid var(--border);min-height:72px}
-.sb-icon{width:36px;height:36px;border:1px solid rgba(192,57,43,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-title{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--cream)}
-.sb-title span{color:#e05a5a}
-.sb-sub{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
-.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
-.sb-nav-label{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:400;transition:background 0.18s,color 0.18s}
-.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
-.nav-item.active{background:rgba(192,57,43,0.1);color:#e05a5a}
-.nav-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-footer{padding:10px;border-top:1px solid var(--border)}
-.nav-item.logout{color:#e05a5a}
-.nav-item.logout:hover{background:rgba(224,90,90,0.08)}
+    
+    *,*::before,*::after {
 
-.sb-nav{overflow-y:auto}
-.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
+        box-sizing:border-box;
+        margin:0;
+        padding:0
 
-/* ── Dropdown groups ── */
-.nav-toggle{width:100%;background:none;border:none;font-family:'Jost',sans-serif;cursor:pointer;text-align:left}
-.nav-chevron{margin-left:auto;display:flex;transition:transform 0.3s ease}
-.nav-group.open > .nav-toggle .nav-chevron{transform:rotate(180deg)}
-.nav-group.open > .nav-toggle{color:var(--text)}
-.nav-group.has-active > .nav-toggle{color:#e05a5a}
+    }
 
-.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows 0.35s ease}
-.nav-group.open > .nav-sub{grid-template-rows:1fr}
-.nav-sub-inner{
-    overflow:hidden;min-height:0;
-    display:flex;flex-direction:column;gap:2px;
-    margin-left:22px;border-left:1px solid var(--border);
-    visibility:hidden;opacity:0;
-    transition:opacity 0.3s ease, visibility 0.35s;
-}
-.nav-group.open > .nav-sub > .nav-sub-inner{visibility:visible;opacity:1}
-.nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-.nav-sub .nav-icon{width:18px;height:18px}
-.nav-sub .nav-icon svg{width:15px;height:15px}
-.nav-group.open > .nav-toggle .nav-badge{display:none}
+    :root {
 
-#mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:100;background:rgba(11,11,9,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between}
-.topbar-sub{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#e05a5a}
-.topbar-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream)}
-.topbar-user{font-size:12.5px;color:var(--muted)}
-.topbar-user span{color:var(--gold);font-weight:500}
-.page-body{padding:28px 32px 60px;display:flex;flex-direction:column;gap:24px;max-width:1300px}
-.section-hd{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.section-hd-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
-.section-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--cream)}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:4px;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;border:none}
-.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-lt)}
-.btn-gold{background:rgba(201,168,76,0.1);border:1px solid var(--gold-dim);color:var(--gold)}.btn-gold:hover{background:rgba(201,168,76,0.18)}
-.btn-muted{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-muted:hover{border-color:var(--gold-dim);color:var(--gold)}
-.table-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-table{width:100%;border-collapse:collapse}
-thead th{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
-tbody td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(44,44,36,0.5);vertical-align:middle}
-tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:rgba(255,255,255,0.02)}
-.empty-row td{text-align:center;color:var(--muted);padding:32px 16px;font-size:13px}
-.role-pill{display:inline-flex;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase}
-.role-pill.owner{background:rgba(201,168,76,0.14);color:var(--gold)}
-.role-pill.super_admin{background:rgba(192,57,43,0.12);color:#e05a5a}
-.role-pill.admin{background:rgba(59,130,246,0.1);color:#60a5fa}
-.role-pill.manager{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.role-pill.staff{background:rgba(107,107,88,0.12);color:var(--muted)}
-.role-select,.pay-select,.rate-input{background:var(--surface);border:1px solid var(--border);border-radius:3px;color:var(--text);font-family:'Jost',sans-serif;font-size:12px;padding:6px 8px;outline:none}
-.status-pill{display:inline-flex;padding:3px 9px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase}
-.status-pill.pending{background:var(--amber-pale);color:var(--amber)}
-.status-pill.approved{background:rgba(59,130,246,0.1);color:#60a5fa}
-.status-pill.paid{background:rgba(74,122,58,0.12);color:var(--green-lt)}
-.act-btn{padding:5px 10px;border-radius:3px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.18s}
-.act-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
-.act-btn.danger:hover{border-color:rgba(192,57,43,0.4);color:#e05a5a}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:400;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.25s}
-.modal-overlay.show{opacity:1;pointer-events:all}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:8px;width:100%;max-width:520px;padding:24px;transform:translateY(16px);transition:transform 0.3s}
-.modal-overlay.show .modal{transform:translateY(0)}
-.modal h3{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--cream);margin-bottom:16px}
-.form-group{margin-bottom:12px;display:flex;flex-direction:column;gap:5px}
-.form-label{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
-.form-input,.form-select{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:9px 12px;font-family:'Jost',sans-serif;font-size:13px;color:var(--text);outline:none}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
-#toast{position:fixed;bottom:28px;right:28px;z-index:999;background:var(--card);border:1px solid var(--gold-dim);border-radius:6px;padding:12px 18px;font-size:13px;color:var(--cream);transform:translateY(16px);opacity:0;transition:all 0.3s;pointer-events:none}
-#toast.show{transform:translateY(0);opacity:1}
-@media(max-width:900px){.form-row{grid-template-columns:1fr}}
+        --bg:#0b0b09;
+        --surface:#131310;
+        --card:#1a1a16;
+        --border:#2c2c24;
+        --gold:#c9a84c;
+        --gold-dim:#8a6f2e;
+        --green:#4a7a3a;
+        --green-lt:#6aaa52;
+        --cream:#f0ead8;
+        --muted:#6b6b58;
+        --text:#e8e4d8;
+        --red:#c0392b;
+        --red-pale:rgba(192,57,43,0.1);
+        --amber:#d4820a;
+        --amber-pale:rgba(212,130,10,0.1);
+        --sidebar-w:240px
 
-/* Manipis at halos hindi nakikitang scrollbar sa sidebar */
-.sb-nav{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .3s}
-.sb-nav:hover{scrollbar-color:rgba(255,255,255,0.12) transparent}
-.sb-nav::-webkit-scrollbar{width:4px}
-.sb-nav::-webkit-scrollbar-track{background:transparent}
-.sb-nav::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
-.sb-nav:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12)}
-.sb-nav::-webkit-scrollbar-thumb:hover{background:rgba(224,90,90,0.5)}
+    }
+
+    html {
+
+        scroll-behavior:smooth
+
+    }
+
+    body {
+
+        font-family:'Jost',sans-serif;
+        background:var(--bg);
+        color:var(--text);
+        min-height:100vh;
+        display:flex;
+        overflow-x:hidden
+
+    }
+
+    body::before {
+
+        content:'';
+        position:fixed;
+        inset:0;
+        background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);
+        pointer-events:none;
+        z-index:0
+
+    }
+
+    #sidebar {
+
+        position:fixed;
+        top:0;
+        left:0;
+        height:100vh;
+        width:var(--sidebar-w);
+        background:var(--surface);
+        border-right:1px solid var(--border);
+        display:flex;
+        flex-direction:column;
+        z-index:100
+
+    }
+
+    .sb-brand {
+
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:20px 16px 18px;
+        border-bottom:1px solid var(--border);
+        min-height:72px
+
+    }
+
+    .sb-icon {
+
+        width:36px;
+        height:36px;
+        border:1px solid rgba(192,57,43,0.4);
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0
+
+    }
+
+    .sb-title {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:16px;
+        font-weight:600;
+        color:var(--cream)
+
+    }
+
+    .sb-title span {
+
+        color:#e05a5a
+
+    }
+
+    .sb-sub {
+
+        font-size:10px;
+        letter-spacing:0.14em;
+        text-transform:uppercase;
+        color:var(--muted);
+        margin-top:2px
+
+    }
+
+    .sb-nav {
+
+        flex:1;
+        padding:14px 10px;
+        display:flex;
+        flex-direction:column;
+        gap:2px
+
+    }
+
+    .sb-nav-label {
+
+        font-size:9px;
+        letter-spacing:0.2em;
+        text-transform:uppercase;
+        color:var(--muted);
+        padding:10px 10px 4px
+
+    }
+
+    .nav-item {
+
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:11px 12px;
+        border-radius:6px;
+        text-decoration:none;
+        color:var(--muted);
+        font-size:13.5px;
+        font-weight:400;
+        transition:background 0.18s,color 0.18s
+
+    }
+
+    .nav-item:hover {
+
+        background:rgba(255,255,255,0.04);
+        color:var(--text)
+
+    }
+
+    .nav-item.active {
+
+        background:rgba(192,57,43,0.1);
+        color:#e05a5a
+
+    }
+
+    .nav-icon {
+
+        width:20px;
+        height:20px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0
+
+    }
+
+    .sb-footer {
+
+        padding:10px;
+        border-top:1px solid var(--border)
+
+    }
+
+    .nav-item.logout {
+
+        color:#e05a5a
+
+    }
+
+    .nav-item.logout:hover {
+
+        background:rgba(224,90,90,0.08)
+
+    }
+
+    .sb-nav {
+
+        overflow-y:auto
+
+    }
+
+    .nav-badge {
+
+        margin-left:auto;
+        background:var(--red);
+        color:#fff;
+        border-radius:10px;
+        padding:1px 7px;
+        font-size:10px
+
+    }
+
+    /* ── Dropdown groups ── */
+
+    .nav-toggle {
+
+        width:100%;
+        background:none;
+        border:none;
+        font-family:'Jost',sans-serif;
+        cursor:pointer;
+        text-align:left
+
+    }
+
+    .nav-chevron {
+
+        margin-left:auto;
+        display:flex;
+        transition:transform 0.3s ease
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-chevron {
+
+        transform:rotate(180deg)
+
+    }
+
+    .nav-group.open > .nav-toggle {
+
+        color:var(--text)
+
+    }
+
+    .nav-group.has-active > .nav-toggle {
+
+        color:#e05a5a
+
+    }
+
+    .nav-sub {
+
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows 0.35s ease
+
+    }
+
+    .nav-group.open > .nav-sub {
+
+        grid-template-rows:1fr
+
+    }
+
+    .nav-sub-inner {
+
+        overflow:hidden;
+        min-height:0;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        margin-left:22px;
+        border-left:1px solid var(--border);
+        visibility:hidden;
+        opacity:0;
+        transition:opacity 0.3s ease, visibility 0.35s
+
+    }
+
+    .nav-group.open > .nav-sub > .nav-sub-inner {
+
+        visibility:visible;
+        opacity:1
+
+    }
+
+    .nav-sub .nav-item {
+
+        padding:9px 12px 9px 18px;
+        font-size:13px
+
+    }
+
+    .nav-sub .nav-icon {
+
+        width:18px;
+        height:18px
+
+    }
+
+    .nav-sub .nav-icon svg {
+
+        width:15px;
+        height:15px
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-badge {
+
+        display:none
+
+    }
+
+    #mainContent {
+
+        margin-left:var(--sidebar-w);
+        flex:1;
+        min-width:0;
+        position:relative;
+        z-index:1;
+        display:flex;
+        flex-direction:column
+
+    }
+
+    .topbar {
+
+        position:sticky;
+        top:0;
+        z-index:100;
+        background:rgba(11,11,9,0.9);
+        backdrop-filter:blur(20px);
+        border-bottom:1px solid var(--border);
+        padding:0 32px;
+        height:64px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between
+
+    }
+
+    .topbar-sub {
+
+        font-size:10px;
+        letter-spacing:0.2em;
+        text-transform:uppercase;
+        color:#e05a5a
+
+    }
+
+    .topbar-title {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:22px;
+        font-weight:600;
+        color:var(--cream)
+
+    }
+
+    .topbar-user {
+
+        font-size:12.5px;
+        color:var(--muted)
+
+    }
+
+    .topbar-user span {
+
+        color:var(--gold);
+        font-weight:500
+
+    }
+
+    .page-body {
+
+        padding:28px 32px 60px;
+        display:flex;
+        flex-direction:column;
+        gap:24px;
+        max-width:1300px
+
+    }
+
+    .section-hd {
+
+        display:flex;
+        align-items:center;
+        gap:10px;
+        margin-bottom:16px
+
+    }
+
+    .section-hd-line {
+
+        flex:1;
+        height:1px;
+        background:linear-gradient(90deg,var(--border),transparent)
+
+    }
+
+    .section-title {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:18px;
+        font-weight:600;
+        color:var(--cream)
+
+    }
+
+    .btn {
+
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        padding:9px 16px;
+        border-radius:4px;
+        font-family:'Jost',sans-serif;
+        font-size:12px;
+        font-weight:500;
+        letter-spacing:0.06em;
+        text-transform:uppercase;
+        cursor:pointer;
+        transition:all 0.2s;
+        border:none
+
+    }
+
+    .btn-green {
+
+        background:var(--green);
+        color:#fff
+
+    }
+
+    .btn-green:hover {
+
+        background:var(--green-lt)
+
+    }
+
+    .btn-gold {
+
+        background:rgba(201,168,76,0.1);
+        border:1px solid var(--gold-dim);
+        color:var(--gold)
+
+    }
+
+    .btn-gold:hover {
+
+        background:rgba(201,168,76,0.18)
+
+    }
+
+    .btn-muted {
+
+        background:transparent;
+        border:1px solid var(--border);
+        color:var(--muted)
+
+    }
+
+    .btn-muted:hover {
+
+        border-color:var(--gold-dim);
+        color:var(--gold)
+
+    }
+
+    .table-card {
+
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:6px;
+        overflow:hidden
+
+    }
+
+    table {
+
+        width:100%;
+        border-collapse:collapse
+
+    }
+
+    thead th {
+
+        font-size:10px;
+        letter-spacing:0.14em;
+        text-transform:uppercase;
+        color:var(--muted);
+        padding:10px 16px;
+        text-align:left;
+        border-bottom:1px solid var(--border);
+        font-weight:500
+
+    }
+
+    tbody td {
+
+        padding:12px 16px;
+        font-size:13px;
+        border-bottom:1px solid rgba(44,44,36,0.5);
+        vertical-align:middle
+
+    }
+
+    tbody tr:last-child td {
+
+        border-bottom:none
+
+    }
+
+    tbody tr:hover {
+
+        background:rgba(255,255,255,0.02)
+
+    }
+
+    .empty-row td {
+
+        text-align:center;
+        color:var(--muted);
+        padding:32px 16px;
+        font-size:13px
+
+    }
+
+    .role-pill {
+
+        display:inline-flex;
+        padding:3px 9px;
+        border-radius:3px;
+        font-size:10px;
+        font-weight:600;
+        letter-spacing:0.06em;
+        text-transform:uppercase
+
+    }
+
+    .role-pill.owner {
+
+        background:rgba(201,168,76,0.14);
+        color:var(--gold)
+
+    }
+
+    .role-pill.super_admin {
+
+        background:rgba(192,57,43,0.12);
+        color:#e05a5a
+
+    }
+
+    .role-pill.admin {
+
+        background:rgba(59,130,246,0.1);
+        color:#60a5fa
+
+    }
+
+    .role-pill.manager {
+
+        background:rgba(74,122,58,0.12);
+        color:var(--green-lt)
+
+    }
+
+    .role-pill.staff {
+
+        background:rgba(107,107,88,0.12);
+        color:var(--muted)
+
+    }
+
+    .role-select,.pay-select,.rate-input {
+
+        background:var(--surface);
+        border:1px solid var(--border);
+        border-radius:3px;
+        color:var(--text);
+        font-family:'Jost',sans-serif;
+        font-size:12px;
+        padding:6px 8px;
+        outline:none
+
+    }
+
+    .status-pill {
+
+        display:inline-flex;
+        padding:3px 9px;
+        border-radius:3px;
+        font-size:10px;
+        font-weight:600;
+        letter-spacing:0.06em;
+        text-transform:uppercase
+
+    }
+
+    .status-pill.pending {
+
+        background:var(--amber-pale);
+        color:var(--amber)
+
+    }
+
+    .status-pill.approved {
+
+        background:rgba(59,130,246,0.1);
+        color:#60a5fa
+
+    }
+
+    .status-pill.paid {
+
+        background:rgba(74,122,58,0.12);
+        color:var(--green-lt)
+
+    }
+
+    .act-btn {
+
+        padding:5px 10px;
+        border-radius:3px;
+        border:1px solid var(--border);
+        background:transparent;
+        color:var(--muted);
+        font-size:11px;
+        cursor:pointer;
+        transition:all 0.18s
+
+    }
+
+    .act-btn:hover {
+
+        border-color:var(--gold-dim);
+        color:var(--gold)
+
+    }
+
+    .act-btn.danger:hover {
+
+        border-color:rgba(192,57,43,0.4);
+        color:#e05a5a
+
+    }
+
+    .modal-overlay {
+
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.75);
+        backdrop-filter:blur(6px);
+        z-index:400;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:20px;
+        opacity:0;
+        pointer-events:none;
+        transition:opacity 0.25s
+
+    }
+
+    .modal-overlay.show {
+
+        opacity:1;
+        pointer-events:all
+
+    }
+
+    .modal {
+
+        background:var(--surface);
+        border:1px solid var(--border);
+        border-radius:8px;
+        width:100%;
+        max-width:520px;
+        padding:24px;
+        transform:translateY(16px);
+        transition:transform 0.3s
+
+    }
+
+    .modal-overlay.show .modal {
+
+        transform:translateY(0)
+
+    }
+
+    .modal h3 {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:20px;
+        color:var(--cream);
+        margin-bottom:16px
+
+    }
+
+    .form-group {
+
+        margin-bottom:12px;
+        display:flex;
+        flex-direction:column;
+        gap:5px
+
+    }
+
+    .form-label {
+
+        font-size:11px;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        color:var(--muted)
+
+    }
+
+    .form-input,.form-select {
+
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:4px;
+        padding:9px 12px;
+        font-family:'Jost',sans-serif;
+        font-size:13px;
+        color:var(--text);
+        outline:none
+
+    }
+
+    .form-row {
+
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:12px
+
+    }
+
+    .modal-footer {
+
+        display:flex;
+        justify-content:flex-end;
+        gap:10px;
+        margin-top:18px
+
+    }
+
+    #toast {
+
+        position:fixed;
+        bottom:28px;
+        right:28px;
+        z-index:999;
+        background:var(--card);
+        border:1px solid var(--gold-dim);
+        border-radius:6px;
+        padding:12px 18px;
+        font-size:13px;
+        color:var(--cream);
+        transform:translateY(16px);
+        opacity:0;
+        transition:all 0.3s;
+        pointer-events:none
+
+    }
+
+    #toast.show {
+
+        transform:translateY(0);
+        opacity:1
+
+    }
+
+    @media(max-width:900px) {
+
+        .form-row {
+
+            grid-template-columns:1fr
+
+        }
+
+    }
+
+    /* Manipis at halos hindi nakikitang scrollbar sa sidebar */
+
+    .sb-nav {
+
+        scrollbar-width:thin;
+        scrollbar-color:transparent transparent;
+        transition:scrollbar-color .3s
+
+    }
+
+    .sb-nav:hover {
+
+        scrollbar-color:rgba(255,255,255,0.12) transparent
+
+    }
+
+    .sb-nav::-webkit-scrollbar {
+
+        width:4px
+
+    }
+
+    .sb-nav::-webkit-scrollbar-track {
+
+        background:transparent
+
+    }
+
+    .sb-nav::-webkit-scrollbar-thumb {
+
+        background:transparent;
+        border-radius:4px
+
+    }
+
+    .sb-nav:hover::-webkit-scrollbar-thumb {
+
+        background:rgba(255,255,255,0.12)
+
+    }
+
+    .sb-nav::-webkit-scrollbar-thumb:hover {
+
+        background:rgba(224,90,90,0.5)
+
+    }
 
 </style>
 </head>
@@ -422,102 +1189,226 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 
 <script>
 
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
+    document.querySelectorAll('.nav-toggle').forEach(btn => {
 
-let genEmployeeId = null;
+        btn.addEventListener('click', () => {
+            
+            const group = btn.closest('.nav-group');
+            const isOpen = group.classList.toggle('open');
+            
+            btn.setAttribute('aria-expanded', isOpen);
+        
+        }
+    
+        );
 
-function openAddEmployee(){ document.getElementById('addModal').classList.add('show'); }
-function closeAdd(){ document.getElementById('addModal').classList.remove('show'); }
-function openGenerate(id, name){
-    genEmployeeId = id;
-    document.getElementById('gen_emp_name').textContent = name;
-    document.getElementById('genModal').classList.add('show');
-}
-function closeGen(){ document.getElementById('genModal').classList.remove('show'); genEmployeeId=null; }
+    }
 
-function showToast(msg){
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'), 2800);
-}
+    );
 
-function saveEmployee(){
-    const fd = new FormData();
-    fd.append('action','add_employee');
-    fd.append('full_name', document.getElementById('ne_name').value.trim());
-    fd.append('role', document.getElementById('ne_role').value);
-    fd.append('position', document.getElementById('ne_position').value.trim());
-    fd.append('pay_type', document.getElementById('ne_pay_type').value);
-    fd.append('rate', document.getElementById('ne_rate').value || 0);
-    fd.append('user_id', document.getElementById('ne_user_id').value);
-    if (!fd.get('full_name')) { showToast('Pakilagay ang pangalan.'); return; }
-    fetch('payroll_handler.php', { method:'POST', body: fd })
-        .then(r=>r.json()).then(d=>{
-            if (d.success) { showToast('Employee added.'); setTimeout(()=>location.reload(), 700); }
-            else showToast(d.message || 'Failed to add employee.');
-        }).catch(()=>showToast('Network error.'));
-}
+    let genEmployeeId = null;
 
-function updateEmployee(id, field, value){
-    const fd = new FormData();
-    fd.append('action','update_employee');
-    fd.append('id', id);
-    fd.append('field', field);
-    fd.append('value', value);
-    fetch('payroll_handler.php', { method:'POST', body: fd })
-        .then(r=>r.json()).then(d=>{
-            if (d.success) showToast('Saved.');
-            else showToast(d.message || 'Update failed.');
-        }).catch(()=>showToast('Network error.'));
-}
+    function openAddEmployee() { 
+        
+        document.getElementById('addModal').classList.add('show'); 
+    
+    }
 
-function deleteEmployee(id){
-    if (!confirm('Remove this employee record? Payroll history stays but the employee is delisted.')) return;
-    const fd = new FormData();
-    fd.append('action','delete_employee');
-    fd.append('id', id);
-    fetch('payroll_handler.php', { method:'POST', body: fd })
-        .then(r=>r.json()).then(d=>{
-            if (d.success) { showToast('Removed.'); setTimeout(()=>location.reload(), 600); }
-            else showToast(d.message || 'Failed.');
-        }).catch(()=>showToast('Network error.'));
-}
+    function closeAdd() { 
+        
+        document.getElementById('addModal').classList.remove('show'); 
+    
+    }
 
-function generatePayroll(){
-    const start = document.getElementById('gen_start').value;
-    const end = document.getElementById('gen_end').value;
-    if (!start || !end) { showToast('Pumili ng date range.'); return; }
-    const fd = new FormData();
-    fd.append('action','generate_payroll');
-    fd.append('employee_id', genEmployeeId);
-    fd.append('period_start', start);
-    fd.append('period_end', end);
-    fd.append('bonuses', document.getElementById('gen_bonus').value || 0);
-    fd.append('deductions', document.getElementById('gen_deduction').value || 0);
-    fetch('payroll_handler.php', { method:'POST', body: fd })
-        .then(r=>r.json()).then(d=>{
-            if (d.success) { showToast('Payroll generated: ₱' + d.net_pay); setTimeout(()=>location.reload(), 900); }
-            else showToast(d.message || 'Failed to generate payroll.');
-        }).catch(()=>showToast('Network error.'));
-}
+    function openGenerate(id, name) {
 
-function advancePayroll(id){
-    const fd = new FormData();
-    fd.append('action','advance_payroll');
-    fd.append('id', id);
-    fetch('payroll_handler.php', { method:'POST', body: fd })
-        .then(r=>r.json()).then(d=>{
-            if (d.success) { showToast('Status updated.'); setTimeout(()=>location.reload(), 600); }
-            else showToast(d.message || 'Failed.');
-        }).catch(()=>showToast('Network error.'));
-}
+        genEmployeeId = id;
+        
+        document.getElementById('gen_emp_name').textContent = name;
+        document.getElementById('genModal').classList.add('show');
+    
+    }
+
+    function closeGen() { 
+        
+        document.getElementById('genModal').classList.remove('show'); 
+        
+        genEmployeeId=null; 
+    
+    }
+
+    function showToast(msg) {
+        
+        const t = document.getElementById('toast');
+        
+        t.textContent = msg;
+        t.classList.add('show');
+        
+        setTimeout(()=>t.classList.remove('show'), 2800);
+
+    }
+
+    function saveEmployee(){
+
+        const fd = new FormData();
+        
+        fd.append('action','add_employee');
+        fd.append('full_name', document.getElementById('ne_name').value.trim());
+        fd.append('role', document.getElementById('ne_role').value);
+        fd.append('position', document.getElementById('ne_position').value.trim());
+        fd.append('pay_type', document.getElementById('ne_pay_type').value);
+        fd.append('rate', document.getElementById('ne_rate').value || 0);
+        fd.append('user_id', document.getElementById('ne_user_id').value);
+        
+        if (!fd.get('full_name')) { 
+            
+            showToast('Pakilagay ang pangalan.'); 
+            
+            return; 
+        
+        }
+
+        fetch('payroll_handler.php', { method:'POST', body: fd })
+            
+            .then(r=>r.json()).then(d=>{
+                
+                if (d.success) { 
+                    
+                    showToast('Employee added.'); 
+                    setTimeout(()=>location.reload(), 700); 
+                
+                }
+
+                else showToast(d.message || 'Failed to add employee.');
+
+            }
+        
+            ).catch(()=>showToast('Network error.'));
+    
+    }
+
+    function updateEmployee(id, field, value) {
+
+        const fd = new FormData();
+        
+        fd.append('action','update_employee');
+        fd.append('id', id);
+        fd.append('field', field);
+        fd.append('value', value);
+        
+        fetch('payroll_handler.php', { method:'POST', body: fd })
+            
+            .then(r=>r.json()).then(d=>{
+                
+                if (d.success) 
+                    
+                    showToast('Saved.');
+                
+                else showToast(d.message || 'Update failed.');
+
+            }
+        
+            ).catch(()=>showToast('Network error.'));
+    
+    }
+
+    function deleteEmployee(id) {
+
+        if (!confirm('Remove this employee record? Payroll history stays but the employee is delisted.')) 
+            
+            return;
+
+        const fd = new FormData();
+        
+        fd.append('action','delete_employee');
+        fd.append('id', id);
+        
+        fetch('payroll_handler.php', { method:'POST', body: fd })
+            
+            .then(r=>r.json()).then(d=>{
+                
+                if (d.success) { 
+                    
+                    showToast('Removed.'); 
+                    setTimeout(()=>location.reload(), 600); 
+                
+                }
+
+                else showToast(d.message || 'Failed.');
+
+            }
+        
+            ).catch(()=>showToast('Network error.'));
+    
+    }
+
+    function generatePayroll(){
+
+        const start = document.getElementById('gen_start').value;
+        const end = document.getElementById('gen_end').value;
+        
+        if (!start || !end) { 
+            
+            showToast('Pumili ng date range.'); 
+            
+            return; 
+        
+        }
+        
+        const fd = new FormData();
+        
+        fd.append('action','generate_payroll');
+        fd.append('employee_id', genEmployeeId);
+        fd.append('period_start', start);
+        fd.append('period_end', end);
+        fd.append('bonuses', document.getElementById('gen_bonus').value || 0);
+        fd.append('deductions', document.getElementById('gen_deduction').value || 0);
+        
+        fetch('payroll_handler.php', { method:'POST', body: fd })
+            
+            .then(r=>r.json()).then(d=>{
+
+                if (d.success) { 
+                    
+                    showToast('Payroll generated: ₱' + d.net_pay); 
+                    setTimeout(()=>location.reload(), 900); 
+                
+                }
+
+                else showToast(d.message || 'Failed to generate payroll.');
+
+            }
+        
+            ).catch(()=>showToast('Network error.'));
+    
+    }
+
+    function advancePayroll(id){
+
+        const fd = new FormData();
+        
+        fd.append('action','advance_payroll');
+        fd.append('id', id);
+        
+        fetch('payroll_handler.php', { method:'POST', body: fd })
+            
+            .then(r=>r.json()).then(d=>{
+                
+                if (d.success) { 
+                    
+                    showToast('Status updated.'); 
+                    setTimeout(()=>location.reload(), 600); 
+                
+                }
+
+                else showToast(d.message || 'Failed.');
+
+            }
+        
+            ).catch(()=>showToast('Network error.'));
+
+    }
+    
 </script>
 </body>
 </html>
