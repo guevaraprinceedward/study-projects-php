@@ -1,89 +1,280 @@
 <?php
-/**
- * admin-lowstock-alerts.php — Low Stock Alerts (dating nasa Analytics page).
- *  • Live: nagre-refresh kada 15 segundo.
- *  • Restock button ay gumagamit pa rin ng restock_handler.php (kapareho ng dati).
- *  • May search, branch filter, status filter, pagination, CSV export at Print.
- */
-include 'admin-config.php';
-requireAdmin();
-require_once __DIR__ . '/admin-layout.php';
 
-function lsQ(mysqli $conn, string $sql): array {
-    try { $r = $conn->query($sql); return ($r instanceof mysqli_result) ? $r->fetch_all(MYSQLI_ASSOC) : []; }
-    catch (Throwable $e) { return []; }
-}
+    /**
+     * admin-lowstock-alerts.php — Low Stock Alerts (dating nasa Analytics page).
+     *  • Live: nagre-refresh kada 15 segundo.
+     *  • Restock button ay gumagamit pa rin ng restock_handler.php (kapareho ng dati).
+     *  • May search, branch filter, status filter, pagination, CSV export at Print.
+     */
+    include 'admin-config.php';
+    requireAdmin();
+    require_once __DIR__ . '/admin-layout.php';
 
-/** Lahat ng produktong nasa o mas mababa sa reorder level */
-function lowStockData(mysqli $conn): array {
-    $rows = lsQ($conn, "SELECT id, name, branch, category, stock, reorder_level FROM products WHERE stock <= reorder_level ORDER BY stock ASC, name ASC");
+    function lsQ(mysqli $conn, string $sql): array {
 
-    $vel = [];   // average units sold per day, last 14 days (cancelled orders excluded)
-    foreach (lsQ($conn, "SELECT oi.product_id AS pid, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id
-                         WHERE o.status <> 'cancelled' AND o.created_at >= (NOW() - INTERVAL 14 DAY) GROUP BY oi.product_id") as $r)
-        $vel[(int)$r['pid']] = (float)$r['q'] / 14;
+        try { 
+            
+            $r = $conn->query($sql); 
+            
+            return ($r instanceof mysqli_result) ? $r->fetch_all(MYSQLI_ASSOC) : []; 
+            
+        } catch (Throwable $e) { 
+            
+            return []; 
+            
+        }
 
-    $total = (int)(lsQ($conn, "SELECT COUNT(*) c FROM products")[0]['c'] ?? 0);
-    $items = [];
-    foreach ($rows as $r) {
-        $id = (int)$r['id']; $stock = (int)$r['stock']; $re = (int)$r['reorder_level']; $v = $vel[$id] ?? 0.0;
-        $items[] = [
-            'id' => $id, 'name' => (string)$r['name'],
-            'branch' => strtolower((string)($r['branch'] ?: 'laguna')),
-            'category' => trim((string)($r['category'] ?? '')),
-            'stock' => $stock, 'reorder' => $re,
-            'vel' => round($v, 2), 'days' => $stock <= 0 ? 0 : ($v > 0 ? round($stock / $v, 1) : null),
-            'suggest' => max(1, max($re * 3, $re + 1) - max(0, $stock)),
+    }
+
+    /** Lahat ng produktong nasa o mas mababa sa reorder level */
+    function lowStockData(mysqli $conn): array {
+        
+        $rows = lsQ($conn, 
+        
+            " SELECT id, name, branch, category, stock, reorder_level 
+              FROM products 
+              WHERE stock <= reorder_level 
+              ORDER BY stock ASC, name ASC
+              
+            ");
+
+        $vel = [];   // average units sold per day, last 14 days (cancelled orders excluded)
+        
+        foreach (lsQ($conn, 
+        
+            " SELECT oi.product_id 
+              AS pid, SUM(oi.quantity) 
+              AS q 
+              FROM order_items oi 
+              JOIN orders o 
+              ON o.id = oi.order_id
+              WHERE o.status <> 'cancelled' 
+              AND o.created_at >= (NOW() - INTERVAL 14 DAY) 
+              GROUP BY oi.product_id") as $r)
+
+            $vel[(int)$r['pid']] = (float)$r['q'] / 14;
+
+        $total = (int)(lsQ($conn, "SELECT COUNT(*) c FROM products")[0]['c'] ?? 0);
+        $items = [];
+
+        foreach ($rows as $r) {
+
+            $id = (int)$r['id']; 
+            $stock = (int)$r['stock']; 
+            $re = (int)$r['reorder_level']; $v = $vel[$id] ?? 0.0;
+            
+            $items[] = [
+
+                'id' => $id, 'name' => (string)$r['name'],
+                'branch' => strtolower((string)($r['branch'] ?: 'laguna')),
+                'category' => trim((string)($r['category'] ?? '')),
+                'stock' => $stock, 'reorder' => $re,
+                'vel' => round($v, 2), 'days' => $stock <= 0 ? 0 : ($v > 0 ? round($stock / $v, 1) : null),
+                'suggest' => max(1, max($re * 3, $re + 1) - max(0, $stock)),
+            
+            ];
+
+        }
+
+        return [
+            
+            'now' => time(), 
+            'total' => $total, 
+            'items' => $items
+            
         ];
+
     }
-    return ['now' => time(), 'total' => $total, 'items' => $items];
-}
 
-$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 
-// Live data
-if (isset($_GET['data'])) {
-    session_write_close();
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo json_encode(lowStockData($conn), $jsonFlags);
-    exit();
-}
+    // Live data
+    if (isset($_GET['data'])) {
 
-// CSV export
-if (($_GET['export'] ?? '') === 'csv') {
-    session_write_close();
-    $d = lowStockData($conn);
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="low-stock-alerts-' . date('Ymd-His') . '.csv"');
-    $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
-    $safe = fn($s) => (is_string($s) && $s !== '' && strpos("=+-@\t\r", $s[0]) !== false) ? "'" . $s : $s;
-    fputcsv($o, ['Product', 'Branch', 'Category', 'Stock', 'Reorder level', 'Status', 'Avg per day', 'Days left', 'Suggested restock'], ',', '"', '\\');
-    foreach ($d['items'] as $i) {
-        $status = $i['stock'] <= 0 ? 'Out of stock' : ($i['stock'] <= 5 ? 'Critical' : 'Low');
-        fputcsv($o, [$safe($i['name']), ucfirst($i['branch']), $safe($i['category']), $i['stock'], $i['reorder'], $status, $i['vel'], $i['days'] ?? '', $i['suggest']], ',', '"', '\\');
+        session_write_close();
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        
+        echo json_encode(lowStockData($conn), $jsonFlags);
+
+        exit();
+
     }
-    fclose($o); exit();
-}
 
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INT NOT NULL DEFAULT 100");
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level INT NOT NULL DEFAULT 10");
-$conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
-$initial = lowStockData($conn);
+    // CSV export
+    if (($_GET['export'] ?? '') === 'csv') {
+
+        session_write_close();
+        
+        $d = lowStockData($conn);
+        
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="low-stock-alerts-' . date('Ymd-His') . '.csv"');
+        
+        $o = fopen('php://output', 'w'); 
+             fwrite($o, "\xEF\xBB\xBF");
+
+        $safe = fn($s) => (is_string($s) && $s !== '' && strpos("=+-@\t\r", $s[0]) !== false) ? "'" . $s : $s;
+        
+        fputcsv($o, [
+            
+            'Product', 
+            'Branch', 
+            'Category', 
+            'Stock', 
+            'Reorder level', 
+            'Status', 
+            'Avg per day', 
+            'Days left', 
+            'Suggested restock'
+            
+        ], ',', '"', '\\');
+        
+        foreach ($d['items'] as $i) {
+            
+            $status = $i['stock'] <= 0 ? 'Out of stock' : ($i['stock'] <= 5 ? 'Critical' : 'Low');
+
+            fputcsv($o, [
+                
+            $safe($i['name']), 
+            
+                ucfirst($i['branch']), 
+                
+            $safe($i['category']), 
+            $i['stock'], 
+            $i['reorder'], 
+            $status, 
+            $i['vel'], 
+            $i['days'] ?? '', 
+            $i['suggest']
+            
+            ], ',', '"', '\\');
+        
+        }
+
+        fclose($o); 
+        
+        exit();
+
+    }
+
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INT NOT NULL DEFAULT 100");
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level INT NOT NULL DEFAULT 10");
+    $conn->query("ALTER TABLE products ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
+    $initial = lowStockData($conn);
 
 $topRight = '<div class="topbar-period"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Live</span><span id="liveTime" class="hide-sm"></span></div>';
 $css = <<<'CSS'
+
 <style>
-.sv{min-width:30px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.sv.low{color:var(--amber)}.sv.out{color:var(--red-lt)}.sv.critical{color:var(--red-lt)}
-.stock-cell{display:flex;align-items:center;gap:10px;min-width:150px}
-.sbar{flex:1;height:5px;background:var(--border);border-radius:3px;min-width:50px;overflow:hidden}
-.sbar i{display:block;height:100%;border-radius:3px}
-.sbar i.low{background:var(--amber)}.sbar i.out,.sbar i.critical{background:var(--red)}
-.dl-cell{font-weight:600;white-space:nowrap}
-.dl-cell.ok{color:var(--green-lt)}.dl-cell.warn{color:var(--amber)}.dl-cell.crit{color:var(--red-lt)}.dl-cell.na{color:var(--muted);font-weight:400}
-.sug{font-weight:600;color:var(--gold)}
+
+    .sv {
+        
+        min-width:30px;
+        font-size:15px;
+        font-weight:600;
+        font-variant-numeric:tabular-nums
+    
+    }
+
+    .sv.low {
+        
+        color:var(--amber)
+    
+    }
+    
+    .sv.out {
+        
+        color:var(--red-lt)
+    
+    }
+    
+    .sv.critical {
+        
+        color:var(--red-lt)
+    
+    }
+
+    .stock-cell {
+        
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width:150px
+    
+    }
+
+    .sbar {
+        
+        flex:1;
+        height:5px;
+        background:var(--border);
+        border-radius:3px;
+        min-width:50px;
+        overflow:hidden
+    
+    }
+
+    .sbar i {
+        
+        display:block;
+        height:100%;
+        border-radius:3px
+    
+    }
+
+    .sbar i.low {
+        
+        background:var(--amber)
+    
+    }
+    
+    .sbar i.out,.sbar i.critical {
+        
+        background:var(--red)
+    
+    }
+
+    .dl-cell {
+        
+        font-weight:600;
+        white-space:nowrap
+    
+    }
+
+    .dl-cell.ok {
+        
+        color:var(--green-lt)
+    
+    }.dl-cell.warn {
+        
+        color:var(--amber)
+    
+    }
+    
+    .dl-cell.crit {
+        
+        color:var(--red-lt)
+    
+    }
+    
+    .dl-cell.na {
+        
+        color:var(--muted);
+        font-weight:400
+    
+    }
+
+    .sug {
+        
+        font-weight:600;
+        color:var(--gold)
+    
+    }
+
 </style>
+
 CSS;
 
 adminPageStart('Low Stock Alerts', 'Reports · Inventory', $css, $topRight);
