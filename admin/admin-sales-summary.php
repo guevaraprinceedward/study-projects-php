@@ -1,143 +1,300 @@
 <?php
-/**
- * admin-sales-summary.php — Sales Summary report.
- *  • Piliin ang petsa (quick range o custom) at branch.
- *  • Total sales, orders, average order, items sold, customers — may paghahambing sa nakaraang panahon.
- *  • Sales kada araw, per branch, payment method, order type, category, at top 10 products.
- *  • CSV export at Print. Nagre-refresh kada 30 segundo.
- *  Hindi kasama ang cancelled orders (kapareho ng Analytics).
- */
-include 'admin-config.php';
-requireAdmin();
-require_once __DIR__ . '/admin-layout.php';
+    /**
+     * admin-sales-summary.php — Sales Summary report.
+     *  • Piliin ang petsa (quick range o custom) at branch.
+     *  • Total sales, orders, average order, items sold, customers — may paghahambing sa nakaraang panahon.
+     *  • Sales kada araw, per branch, payment method, order type, category, at top 10 products.
+     *  • CSV export at Print. Nagre-refresh kada 30 segundo.
+     *  Hindi kasama ang cancelled orders (kapareho ng Analytics).
+     */
 
-function ssRows(mysqli $conn, string $sql, string $types, array $params): array {
-    try {
-        $st = $conn->prepare($sql);
-        if ($params) $st->bind_param($types, ...$params);
-        $st->execute();
-        $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
-        $st->close();
-        return $rows;
-    } catch (Throwable $e) {
-        error_log('[sales-summary] ' . $e->getMessage());
-        return [];
+    include 'admin-config.php';
+    requireAdmin();
+    require_once __DIR__ . '/admin-layout.php';
+
+    function ssRows(mysqli $conn, string $sql, string $types, array $params): array {
+        
+        try {
+            
+            $st = $conn->prepare($sql);
+            
+            if ($params) 
+                
+                $st->bind_param($types, ...$params);
+                $st->execute();
+            
+                $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+            
+                $st->close();
+            
+                return $rows;
+        
+        } catch (Throwable $e) {
+            
+            error_log('[sales-summary] ' . $e->getMessage());
+            
+            return [];
+        
+        }
+    
     }
-}
 
-function ssDate($v, string $default): string {
-    if (!is_string($v)) return $default;
-    $d = DateTime::createFromFormat('Y-m-d', $v);
-    return ($d && $d->format('Y-m-d') === $v) ? $v : $default;
-}
+    function ssDate($v, string $default): string {
 
-function salesData(mysqli $conn, string $from, string $to, string $branch): array {
-    $dFrom = new DateTime($from); $dTo = new DateTime($to);
-    if ($dFrom > $dTo) { [$dFrom, $dTo] = [$dTo, $dFrom]; }
-    if ($dFrom->diff($dTo)->days > 365) $dFrom = (clone $dTo)->modify('-365 days');   // hanggang 1 taon lang
-    $days = $dFrom->diff($dTo)->days + 1;
-    $prevTo = (clone $dFrom)->modify('-1 day');
-    $prevFrom = (clone $prevTo)->modify('-' . ($days - 1) . ' days');
-    $branch = in_array($branch, ['laguna', 'manila'], true) ? $branch : '';
+        if (!is_string($v)) 
+            
+            return $default;
+        
+            $d = DateTime::createFromFormat('Y-m-d', $v);
+        
+            return ($d && $d->format('Y-m-d') === $v) ? $v : $default;
 
-    // WHERE clause (nasa labas ang end date: < kinabukasan 00:00)
-    $scope = function (DateTime $a, DateTime $b, string $status) use ($branch): array {
-        $where = ($status === 'cancelled' ? "o.status = 'cancelled'" : "o.status <> 'cancelled'") . " AND o.created_at >= ? AND o.created_at < ?";
-        $types = 'ss';
-        $params = [$a->format('Y-m-d') . ' 00:00:00', (clone $b)->modify('+1 day')->format('Y-m-d') . ' 00:00:00'];
-        if ($branch !== '') { $where .= " AND COALESCE(NULLIF(o.branch, ''), 'laguna') = ?"; $types .= 's'; $params[] = $branch; }
-        return [$where, $types, $params];
-    };
+    }
 
-    $agg = function (DateTime $a, DateTime $b) use ($conn, $scope): array {
-        [$w, $t, $p] = $scope($a, $b, 'active');
-        $r = ssRows($conn, "SELECT COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales,
-                                   COALESCE(SUM(oi.quantity), 0) AS items, COUNT(DISTINCT o.user_id) AS customers
-                            FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE $w", $t, $p)[0] ?? [];
-        $orders = (int)($r['orders'] ?? 0); $sales = (float)($r['sales'] ?? 0);
-        return ['orders' => $orders, 'sales' => round($sales, 2), 'items' => (int)($r['items'] ?? 0),
-                'customers' => (int)($r['customers'] ?? 0), 'avg' => $orders ? round($sales / $orders, 2) : 0];
-    };
-    $cur = $agg($dFrom, $dTo);
-    $prev = $agg($prevFrom, $prevTo);
+    function salesData(mysqli $conn, string $from, string $to, string $branch): array {
 
-    [$w, $t, $p] = $scope($dFrom, $dTo, 'cancelled');
-    $cancelled = (int)(ssRows($conn, "SELECT COUNT(*) AS c FROM orders o WHERE $w", $t, $p)[0]['c'] ?? 0);
+        $dFrom = new DateTime($from); 
+        $dTo = new DateTime($to);
+        
+        if ($dFrom > $dTo) { 
+            
+            [$dFrom, $dTo] = [$dTo, $dFrom]; 
+            
+        }
 
-    [$w, $t, $p] = $scope($dFrom, $dTo, 'active');
+        if ($dFrom->diff($dTo)->days > 365) 
+            
+            $dFrom = (clone $dTo)->modify('-365 days');   // hanggang 1 taon lang
+        
+            $days = $dFrom->diff($dTo)->days + 1;
+            $prevTo = (clone $dFrom)->modify('-1 day');
+            $prevFrom = (clone $prevTo)->modify('-' . ($days - 1) . ' days');
+            $branch = in_array($branch, ['laguna', 'manila'], true) ? $branch : '';
 
-    // Kada araw (punuin ang mga araw na walang benta ng zero)
-    $byDay = [];
-    foreach (ssRows($conn, "SELECT DATE(o.created_at) AS d, COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales, COALESCE(SUM(oi.quantity), 0) AS items
-                            FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE $w GROUP BY DATE(o.created_at)", $t, $p) as $r)
+        // WHERE clause (nasa labas ang end date: < kinabukasan 00:00)
+        $scope = function (DateTime $a, DateTime $b, string $status) use ($branch): array {
+
+            $where = ($status === 'cancelled' ? "o.status = 'cancelled'" : "o.status <> 'cancelled'") . " AND o.created_at >= ? AND o.created_at < ?";
+            $types = 'ss';
+            $params = [$a->format('Y-m-d') . ' 00:00:00', (clone $b)->modify('+1 day')->format('Y-m-d') . ' 00:00:00'];
+            
+            if ($branch !== '') { 
+                
+                $where .= " AND COALESCE(NULLIF(o.branch, ''), 'laguna') = ?"; 
+                $types .= 's'; 
+                $params[] = $branch; 
+                
+            }
+
+            return [$where, $types, $params];
+        
+        };
+
+        $agg = function (DateTime $a, DateTime $b) use ($conn, $scope): array {
+
+            [$w, $t, $p] = $scope($a, $b, 'active');
+            
+            $r = ssRows($conn, 
+            
+                " SELECT COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales,
+                         COALESCE(SUM(oi.quantity), 0) AS items, COUNT(DISTINCT o.user_id) AS customers
+                  FROM orders o 
+                  LEFT JOIN order_items oi 
+                  ON oi.order_id = o.id 
+                  WHERE $w", $t, $p)[0] ?? [];
+
+            $orders = (int)($r['orders'] ?? 0); 
+            $sales = (float)($r['sales'] ?? 0);
+            
+            return [
+                
+                'orders' => $orders, 
+                'sales' => round($sales, 2), 
+                'items' => (int)($r['items'] ?? 0),
+                'customers' => (int)($r['customers'] ?? 0), 
+                'avg' => $orders ? round($sales / $orders, 2) : 0
+                
+            ];
+
+        };
+
+        $cur = $agg($dFrom, $dTo);
+        $prev = $agg($prevFrom, $prevTo);
+
+        [$w, $t, $p] = $scope($dFrom, $dTo, 'cancelled');
+        
+        $cancelled = (int)(ssRows($conn, "SELECT COUNT(*) AS c FROM orders o WHERE $w", $t, $p)[0]['c'] ?? 0);
+
+        [$w, $t, $p] = $scope($dFrom, $dTo, 'active');
+
+        // Kada araw (punuin ang mga araw na walang benta ng zero)
+        $byDay = [];
+        
+        foreach (ssRows($conn, " SELECT DATE(o.created_at) AS d, COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales, COALESCE(SUM(oi.quantity), 0) AS items
+                                 FROM orders o 
+                                 LEFT JOIN order_items oi 
+                                 ON oi.order_id = o.id 
+                                 WHERE $w 
+                                 GROUP BY DATE(o.created_at)", $t, $p) as $r)
+
         $byDay[$r['d']] = $r;
-    $daily = [];
-    for ($d = clone $dFrom; $d <= $dTo; $d->modify('+1 day')) {
-        $k = $d->format('Y-m-d'); $r = $byDay[$k] ?? null;
-        $orders = (int)($r['orders'] ?? 0); $sales = (float)($r['sales'] ?? 0);
-        $daily[] = ['d' => $k, 'orders' => $orders, 'items' => (int)($r['items'] ?? 0), 'sales' => round($sales, 2), 'avg' => $orders ? round($sales / $orders, 2) : 0];
+        $daily = [];
+        
+        for ($d = clone $dFrom; $d <= $dTo; $d->modify('+1 day')) {
+            
+            $k = $d->format('Y-m-d'); $r = $byDay[$k] ?? null;
+            $orders = (int)($r['orders'] ?? 0); $sales = (float)($r['sales'] ?? 0);
+            $daily[] = [
+                
+                'd' => $k, 
+                'orders' => $orders, 
+                'items' => (int)($r['items'] ?? 0), 
+                'sales' => round($sales, 2), 
+                'avg' => $orders ? round($sales / $orders, 2) : 0
+                
+            ];
+
+        }
+
+        $group = function (string $expr) use ($conn, $w, $t, $p): array {
+            
+            $rows = ssRows($conn, 
+                
+                " SELECT $expr AS k, COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales
+                  FROM orders o 
+                  LEFT JOIN order_items oi 
+                  ON oi.order_id = o.id 
+                  WHERE $w 
+                  GROUP BY k 
+                  ORDER BY sales DESC", $t, $p
+                  
+            );
+
+            return array_map(fn($r) => [
+                
+                'k' => (string)$r['k'], 
+                'orders' => (int)$r['orders'], 
+                'sales' => round((float)$r['sales'], 2)
+                
+            ], $rows);
+        
+        };
+
+        $byBranch  = $group("COALESCE(NULLIF(o.branch, ''), 'laguna')");
+        $byPayment = $group("LOWER(COALESCE(NULLIF(o.payment_method, ''), 'cash'))");
+        $byType    = $group("LOWER(COALESCE(NULLIF(o.service_type, ''), 'dine-in'))");   // [] kung wala pang service_type column
+
+        $byCategory = array_map(fn($r) => [
+            
+            'k' => (string)$r['k'], 
+            'units' => (int)$r['units'], 
+            'sales' => round((float)$r['sales'], 2)
+            
+        ],
+           
+           ssRows($conn, 
+           
+            " SELECT COALESCE(NULLIF(p.category, ''), 'Uncategorized') AS k, SUM(oi.quantity) AS units, SUM(oi.quantity * oi.price) AS sales
+              FROM orders o 
+              JOIN order_items oi 
+              ON oi.order_id = o.id 
+              JOIN products p 
+              ON p.id = oi.product_id
+              WHERE $w 
+              GROUP BY k 
+              ORDER BY sales DESC", $t, $p)
+              
+        );
+
+        $top = array_map(fn($r) => [
+            
+            'name' => (string)$r['name'], 
+            'units' => (int)$r['units'], 
+            'sales' => round((float)$r['sales'], 2)
+            
+        ],
+            
+            ssRows($conn, 
+            
+                " SELECT p.id, p.name, SUM(oi.quantity) AS units, SUM(oi.quantity * oi.price) AS sales
+                  FROM orders o 
+                  JOIN order_items oi 
+                  ON oi.order_id = o.id 
+                  JOIN products p 
+                  ON p.id = oi.product_id
+                  WHERE $w 
+                  GROUP BY p.id, p.name 
+                  ORDER BY sales DESC LIMIT 10", $t, $p)
+                  
+        );
+
+        return [
+
+            'now' => time(), 
+            'today' => date('Y-m-d'),
+            'from' => $dFrom->format('Y-m-d'), 
+            'to' => $dTo->format('Y-m-d'),
+            'prevFrom' => $prevFrom->format('Y-m-d'), 
+            'prevTo' => $prevTo->format('Y-m-d'),
+            'days' => $days, 
+            'branch' => $branch, 
+            'cur' => $cur, 
+            'prev' => $prev, 
+            'cancelled' => $cancelled,
+            'daily' => $daily, 
+            'byBranch' => $byBranch, 
+            'byPayment' => $byPayment, 
+            'byType' => $byType,
+            'byCategory' => $byCategory, 
+            'top' => $top,
+        
+        ];
+
     }
 
-    $group = function (string $expr) use ($conn, $w, $t, $p): array {
-        $rows = ssRows($conn, "SELECT $expr AS k, COUNT(DISTINCT o.id) AS orders, COALESCE(SUM(oi.quantity * oi.price), 0) AS sales
-                               FROM orders o LEFT JOIN order_items oi ON oi.order_id = o.id WHERE $w GROUP BY k ORDER BY sales DESC", $t, $p);
-        return array_map(fn($r) => ['k' => (string)$r['k'], 'orders' => (int)$r['orders'], 'sales' => round((float)$r['sales'], 2)], $rows);
-    };
-    $byBranch  = $group("COALESCE(NULLIF(o.branch, ''), 'laguna')");
-    $byPayment = $group("LOWER(COALESCE(NULLIF(o.payment_method, ''), 'cash'))");
-    $byType    = $group("LOWER(COALESCE(NULLIF(o.service_type, ''), 'dine-in'))");   // [] kung wala pang service_type column
+    $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $today = date('Y-m-d');
+    $from = ssDate($_GET['from'] ?? null, date('Y-m-01'));
+    $to = ssDate($_GET['to'] ?? null, $today);
+    $branch = is_string($_GET['branch'] ?? null) ? $_GET['branch'] : '';
 
-    $byCategory = array_map(fn($r) => ['k' => (string)$r['k'], 'units' => (int)$r['units'], 'sales' => round((float)$r['sales'], 2)],
-        ssRows($conn, "SELECT COALESCE(NULLIF(p.category, ''), 'Uncategorized') AS k, SUM(oi.quantity) AS units, SUM(oi.quantity * oi.price) AS sales
-                       FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id
-                       WHERE $w GROUP BY k ORDER BY sales DESC", $t, $p));
+    if (isset($_GET['data'])) {
 
-    $top = array_map(fn($r) => ['name' => (string)$r['name'], 'units' => (int)$r['units'], 'sales' => round((float)$r['sales'], 2)],
-        ssRows($conn, "SELECT p.id, p.name, SUM(oi.quantity) AS units, SUM(oi.quantity * oi.price) AS sales
-                       FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id
-                       WHERE $w GROUP BY p.id, p.name ORDER BY sales DESC LIMIT 10", $t, $p));
+        session_write_close();
+        
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        
+        echo json_encode(salesData($conn, $from, $to, $branch), $jsonFlags);
+        
+        exit();
+    
+    }
 
-    return [
-        'now' => time(), 'today' => date('Y-m-d'),
-        'from' => $dFrom->format('Y-m-d'), 'to' => $dTo->format('Y-m-d'),
-        'prevFrom' => $prevFrom->format('Y-m-d'), 'prevTo' => $prevTo->format('Y-m-d'),
-        'days' => $days, 'branch' => $branch, 'cur' => $cur, 'prev' => $prev, 'cancelled' => $cancelled,
-        'daily' => $daily, 'byBranch' => $byBranch, 'byPayment' => $byPayment, 'byType' => $byType,
-        'byCategory' => $byCategory, 'top' => $top,
-    ];
-}
+    if (($_GET['export'] ?? '') === 'csv') {
+        
+        session_write_close();
+        
+        $d = salesData($conn, $from, $to, $branch);
+        
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="sales-summary-' . $d['from'] . '_to_' . $d['to'] . '.csv"');
+        
+        $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
+        
+        fputcsv($o, ['Date', 'Orders', 'Items sold', 'Sales', 'Average order'], ',', '"', '\\');
+        
+        foreach ($d['daily'] as $r) fputcsv($o, [$r['d'], $r['orders'], $r['items'], $r['sales'], $r['avg']], ',', '"', '\\');
+        
+        fputcsv($o, ['TOTAL', $d['cur']['orders'], $d['cur']['items'], $d['cur']['sales'], $d['cur']['avg']], ',', '"', '\\');
+        fclose($o); exit();
+    }
 
-$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
-$today = date('Y-m-d');
-$from = ssDate($_GET['from'] ?? null, date('Y-m-01'));
-$to = ssDate($_GET['to'] ?? null, $today);
-$branch = is_string($_GET['branch'] ?? null) ? $_GET['branch'] : '';
-
-if (isset($_GET['data'])) {
-    session_write_close();
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo json_encode(salesData($conn, $from, $to, $branch), $jsonFlags);
-    exit();
-}
-
-if (($_GET['export'] ?? '') === 'csv') {
-    session_write_close();
-    $d = salesData($conn, $from, $to, $branch);
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="sales-summary-' . $d['from'] . '_to_' . $d['to'] . '.csv"');
-    $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['Date', 'Orders', 'Items sold', 'Sales', 'Average order'], ',', '"', '\\');
-    foreach ($d['daily'] as $r) fputcsv($o, [$r['d'], $r['orders'], $r['items'], $r['sales'], $r['avg']], ',', '"', '\\');
-    fputcsv($o, ['TOTAL', $d['cur']['orders'], $d['cur']['items'], $d['cur']['sales'], $d['cur']['avg']], ',', '"', '\\');
-    fclose($o); exit();
-}
-
-$conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
-$conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
-$conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'cash'");
-$conn->query("ALTER TABLE order_items ADD COLUMN IF NOT EXISTS price decimal(10,2) DEFAULT NULL");
-$initial = salesData($conn, $from, $to, $branch);
+    $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
+    $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
+    $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'cash'");
+    $conn->query("ALTER TABLE order_items ADD COLUMN IF NOT EXISTS price decimal(10,2) DEFAULT NULL");
+    $initial = salesData($conn, $from, $to, $branch);
 
 $topRight = '<div class="topbar-period"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Live</span><span id="liveTime" class="hide-sm"></span></div>';
 $css = <<<'CSS'
