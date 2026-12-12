@@ -1,51 +1,84 @@
 <?php
-/**
- * admin-nav.php — ISANG sidebar menu para sa lahat ng admin pages.
- * Kailangan lang baguhin ito para magbago ang menu sa buong admin panel.
- *
- * Ginagamit sa loob ng <nav class="sb-nav"> ng bawat page:
- *     <?php include __DIR__ . '/admin-nav.php'; ?>
- *
- * Kailangan: nakainclude na ang admin-config.php (para sa $conn at $_SESSION).
- */
 
-$navPage  = basename($_SERVER['PHP_SELF']);
-$navOwner = ($_SESSION['admin']['role'] ?? '') === 'owner';
-$navAdmin = (int)($_SESSION['admin']['id'] ?? 0);
+    /**
+     * admin-nav.php — ISANG sidebar menu para sa lahat ng admin pages.
+     * Kailangan lang baguhin ito para magbago ang menu sa buong admin panel.
+     *
+     * Ginagamit sa loob ng <nav class="sb-nav"> ng bawat page:
+     *     <?php include __DIR__ . '/admin-nav.php'; ?>
+     *
+     * Kailangan: nakainclude na ang admin-config.php (para sa $conn at $_SESSION).
+     */
 
-// Aling dropdown ang bukas (ayon sa kasalukuyang page)
-$navOrdOpen  = in_array($navPage, ['admin-orders.php', 'admin-delivery.php'], true);
-$navInvOpen  = in_array($navPage, ['admin-inventory.php', 'admin-products.php'], true);
-$navCustOpen = in_array($navPage, ['admin-customers.php', 'admin-users.php'], true);
-$navHrOpen   = in_array($navPage, ['admin-attendance.php', 'admin-leave-overtime.php', 'admin-payroll.php'], true);
+    $navPage  = basename($_SERVER['PHP_SELF']);
+    $navOwner = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    $navAdmin = (int)($_SESSION['admin']['id'] ?? 0);
 
-// Pending delivery orders (badge ng Orders & Sales)
-$navDlvPending = 0;
-try {
-    $navDlvPending = (int)$conn->query("SELECT COUNT(*) c FROM orders WHERE service_type='delivery' AND status='pending'")->fetch_assoc()['c'];
-} catch (Throwable $e) { $navDlvPending = 0; }
+    // Aling dropdown ang bukas (ayon sa kasalukuyang page)
+    $navOrdOpen  = in_array($navPage, ['admin-orders.php', 'admin-delivery.php'], true);
+    $navInvOpen  = in_array($navPage, ['admin-inventory.php', 'admin-products.php'], true);
+    $navCustOpen = in_array($navPage, ['admin-customers.php', 'admin-users.php'], true);
+    $navHrOpen   = in_array($navPage, ['admin-attendance.php', 'admin-leave-overtime.php', 'admin-payroll.php'], true);
 
-// Pending leave + overtime (badge ng HR & Payroll, Owner lang)
-$navHrPending = 0;
-if ($navOwner) {
+    // Pending delivery orders (badge ng Orders & Sales)
+    $navDlvPending = 0;
+
     try {
-        $navHrPending += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $navHrPending += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $navHrPending = 0; }
-}
 
-// Sweldong Paid na hindi pa na-confirm (badge, hindi para sa Owner)
-$navToConfirm = 0;
-if (!$navOwner) {
-    try {
-        $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
-        $navToConfirm = (int)$conn->query("
-            SELECT COUNT(*) c FROM payroll p
-            JOIN employees e ON e.id = p.employee_id
-            WHERE e.admin_id = $navAdmin AND p.status = 'paid' AND p.received_at IS NULL
-        ")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $navToConfirm = 0; }
-}
+        $navDlvPending = (int)$conn->query(
+            
+            " SELECT COUNT(*) c FROM orders 
+              WHERE service_type='delivery' 
+              AND status='pending'")->fetch_assoc()['c'];
+
+    } catch (Throwable $e) { 
+        
+        $navDlvPending = 0; 
+        
+    }
+
+    // Pending leave + overtime (badge ng HR & Payroll, Owner lang)
+    $navHrPending = 0;
+
+    if ($navOwner) {
+
+        try {
+            
+            $navHrPending += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $navHrPending += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
+
+        } catch (Throwable $e) { 
+            
+            $navHrPending = 0; 
+            
+        }
+
+    }
+
+    // Sweldong Paid na hindi pa na-confirm (badge, hindi para sa Owner)
+    $navToConfirm = 0;
+
+    if (!$navOwner) {
+
+        try {
+
+            $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL");
+            $navToConfirm = (int)$conn->query("
+
+                SELECT COUNT(*) c FROM payroll p
+                JOIN employees e ON e.id = p.employee_id
+                WHERE e.admin_id = $navAdmin AND p.status = 'paid' AND p.received_at IS NULL
+            
+            ")->fetch_assoc()['c'];
+
+        } catch (Throwable $e) { 
+            
+            $navToConfirm = 0; 
+            
+        }
+
+    }
+    
 ?>
     <div class="sb-nav-label">Admin</div>
 
