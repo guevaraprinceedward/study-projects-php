@@ -403,48 +403,138 @@
     }
 
     function fmtMoney(php, code) {
+
         var c = CUR[code], v = php * rateOf(code);
+        
         return c.sym + v.toLocaleString('en-US', {minimumFractionDigits: c.dec, maximumFractionDigits: c.dec});
+    
     }
+    
     // Maikling anyo para sa chart axis: $1.2k, €3M, ¥85k
     function fmtCompact(php, code) {
+        
         var c = CUR[code], v = php * rateOf(code), a = Math.abs(v), s;
+        
         if (a >= 1e6) s = +(v / 1e6).toFixed(1) + 'M';
-        else if (a >= 1e3) s = +(v / 1e3).toFixed(1) + 'k';
+        
+        else if (a >= 1e3) 
+            
+            s = +(v / 1e3).toFixed(1) + 'k';
+
         else s = String(+v.toFixed(a >= 100 ? 0 : (a >= 1 ? 1 : 2)));
+
         return c.sym + s;
+    
     }
+
     function convert(str, compact) {
+        
         return str.replace(AMT_G, function (m, n, sfx) {
+            
             var php = parseFloat(n.replace(/,/g, ''));
-            if (!isFinite(php)) return m;
-            if (sfx) php *= (sfx === 'M' ? 1e6 : 1e3);
+            
+            if (!isFinite(php)) 
+                
+                return m;
+
+            if (sfx) 
+                
+                php *= (sfx === 'M' ? 1e6 : 1e3);
+
             return (compact || sfx) ? fmtCompact(php, cur) : fmtMoney(php, cur);
-        });
+        
+        }
+    
+        );
+
     }
 
     async function fetchRates() {
+
         try {
+            
             var r = await fetch('https://open.er-api.com/v6/latest/PHP', {cache: 'no-store'});
             var j = await r.json();
-            if (j && j.result === 'success' && j.rates) return {rates: j.rates, t: (j.time_last_update_unix ? j.time_last_update_unix * 1000 : Date.now()), src: 'open.er-api.com', fetched: Date.now()};
+            
+            if (j && j.result === 'success' && j.rates) 
+                
+                return {
+                    
+                    rates: j.rates, 
+                    t: (j.time_last_update_unix ? j.time_last_update_unix * 1000 : Date.now()), 
+                    src: 'open.er-api.com', 
+                    fetched: Date.now()
+                
+                };
+
         } catch (e) {}
+        
         try {
+            
             var r2 = await fetch('https://api.frankfurter.app/latest?from=PHP');
             var j2 = await r2.json();
-            if (j2 && j2.rates) { j2.rates.PHP = 1; return {rates: j2.rates, t: Date.parse(j2.date) || Date.now(), src: 'frankfurter.app', fetched: Date.now()}; }
+            
+            if (j2 && j2.rates) { 
+                
+                j2.rates.PHP = 1; 
+                
+                return {
+                    
+                    rates: j2.rates, 
+                    t: Date.parse(j2.date) || Date.now(), 
+                    src: 'frankfurter.app', 
+                    fetched: Date.now()
+                
+                }; 
+            
+            }
+
         } catch (e) {}
+        
         return null;
+    
     }
+
     async function refresh(force) {
-        if (busy) return; if (!force && data && data.fetched && Date.now() - data.fetched < STALE_MS) return;
-        busy = true; setStatus('Loading rates…');
+
+        if (busy) 
+            
+            return; 
+            
+        if (!force && data && data.fetched && Date.now() - data.fetched < STALE_MS) 
+            
+            return;
+
+        busy = true; 
+        setStatus('Loading rates…');
+        
         var fresh = await fetchRates();
         busy = false;
-        if (fresh) { data = fresh; save(KEY_RATES, data); }
-        else if (!data) data = {rates: ESTIMATE, t: Date.now(), src: 'estimate', fetched: 0};
-        renderMenu(); setStatus();
-        if (cur !== 'PHP') applyAll();
+        
+        if (fresh) { 
+            
+            data = fresh; 
+            
+            save(KEY_RATES, data); 
+        
+        }
+
+        else if (!data) data = {
+            
+            rates: ESTIMATE, 
+            t: Date.now(), 
+            src: 'estimate', 
+            fetched: 0
+        
+        };
+
+        renderMenu(); 
+        setStatus();
+        
+        if (cur !== 'PHP') 
+            
+            applyAll();
+            
     }
 
     /* ───────── DOM conversion ───────── */
