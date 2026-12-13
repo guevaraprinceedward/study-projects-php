@@ -1,109 +1,216 @@
 <?php
-require_once __DIR__ . '/feat-core.php';
 
-$TYPES = ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening', 'rest' => 'Rest day'];
-$TIMES = ['morning' => ['06:00', '14:00'], 'afternoon' => ['11:00', '19:00'], 'evening' => ['14:00', '22:00']];
-$DAYS  = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+    require_once __DIR__ . '/feat-core.php';
 
-gate('shifts');
+    $TYPES = ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening', 'rest' => 'Rest day'];
+    $TIMES = ['morning' => ['06:00', '14:00'], 'afternoon' => ['11:00', '19:00'], 'evening' => ['14:00', '22:00']];
+    $DAYS  = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
-handle([
-    'assign' => function () use ($TYPES, $TIMES) {
-        require_manager();
-        $emp = staff_or_fail(in_int('employee'));
-        $type = in_choice('shift', $TYPES);
-        $from = in_date('from'); $to = in_date('to', false) ?: $from;
-        if ($to < $from) throw new UserError('End date is before the start date.');
-        if ((new DateTime($from))->diff(new DateTime($to))->days > 62) throw new UserError('Schedule at most two months at a time.');
-        $days = array_map('intval', (array)($_POST['days'] ?? []));
-        if (!$days) throw new UserError('Select at least one weekday.');
-        $start = in_str('start', 5, false); $end = in_str('end', 5, false);
-        foreach ([$start, $end] as $t) if ($t !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t)) throw new UserError('Invalid time.');
-        if ($type === 'rest') $start = $end = '';
-        else { $start = $start ?: $TIMES[$type][0]; $end = $end ?: $TIMES[$type][1]; }
-        $note = in_str('note', 150, false);
-        $replace = !empty($_POST['replace']);
-        $override = !empty($_POST['override']);
-        $off = [];
-        foreach (all('SELECT weekday FROM ft_availability WHERE employee_id = ? AND available = 0', [(int)$emp['id']]) as $r) $off[(int)$r['weekday']] = true;
-        [$saved, $skipped, $unavail] = tx(function () use ($emp, $type, $from, $to, $days, $start, $end, $note, $replace, $override, $off) {
-            $saved = $skipped = $unavail = 0;
-            for ($d = new DateTime($from); $d->format('Y-m-d') <= $to; $d->modify('+1 day')) {
-                $wd = (int)$d->format('N'); $date = $d->format('Y-m-d');
-                if (!in_array($wd, $days, true)) continue;
-                if ($type !== 'rest' && isset($off[$wd]) && !$override) { $unavail++; continue; }
-                $old = one('SELECT id FROM ft_shifts WHERE employee_id = ? AND shift_date = ?', [(int)$emp['id'], $date]);
-                if ($old && !$replace) { $skipped++; continue; }
-                if ($old) {
-                    run('UPDATE ft_shifts SET shift_type = ?, start_time = ?, end_time = ?, note = ? WHERE id = ?', [$type, $start, $end, $note, (int)$old['id']]);
-                    run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$old['id']]);
-                } else insert('ft_shifts', ['employee_id' => (int)$emp['id'], 'shift_date' => $date, 'shift_type' => $type, 'start_time' => $start, 'end_time' => $end, 'note' => $note]);
-                $saved++;
+    gate('shifts');
+
+    handle( [
+        
+        'assign' => function () use ($TYPES, $TIMES) {
+            
+            require_manager();
+            
+            $emp = staff_or_fail(in_int('employee'));
+            $type = in_choice('shift', $TYPES);
+            $from = in_date('from'); $to = in_date('to', false) ?: $from;
+            
+            if ($to < $from) 
+                
+                throw new UserError('End date is before the start date.');
+            
+           if ((new DateTime($from))->diff(new DateTime($to))->days > 62) 
+            
+                throw new UserError('Schedule at most two months at a time.');
+            
+                $days = array_map('intval', (array)($_POST['days'] ?? []));
+            
+            if (!$days) 
+                
+                throw new UserError('Select at least one weekday.');
+            
+                $start = in_str('start', 5, false); $end = in_str('end', 5, false);
+            
+            foreach ([$start, $end] as $t) if ($t !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t)) 
+                
+                throw new UserError('Invalid time.');
+            
+            if ($type === 'rest') 
+                
+                $start = $end = '';
+            
+            else { 
+                
+                $start = $start ?: $TIMES[$type][0]; 
+                $end = $end ?: $TIMES[$type][1]; 
+                
             }
-            return [$saved, $skipped, $unavail];
-        });
-        if ($saved) notify([(int)$emp['id']], "Schedule updated: $saved day(s) from " . dt($from, 'M j') . ' to ' . dt($to, 'M j') . " ({$TYPES[$type]})", 'admin-shifts.php');
-        $msg = "$saved day(s) scheduled.";
-        if ($skipped) $msg .= " $skipped skipped because a shift already exists (tick Replace to overwrite).";
-        if ($unavail) $msg .= " $unavail skipped because the employee marked that day unavailable.";
-        return $msg;
-    },
-    'remove' => function () {
-        require_manager();
-        $s = one('SELECT * FROM ft_shifts WHERE id = ?', [in_int('id')]);
-        if (!$s) throw new UserError('Shift not found.');
-        staff_or_fail((int)$s['employee_id']);
-        run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']]);
-        run('DELETE FROM ft_shifts WHERE id = ?', [(int)$s['id']]);
-        notify([(int)$s['employee_id']], 'Your shift on ' . dt($s['shift_date'], 'M j') . ' was removed.', 'admin-shifts.php');
-        return 'Shift removed.';
-    },
-    'availability' => function () use ($DAYS) {
-        if (!my_emp_id()) throw new UserError('Your account is not linked to an employee record.');
-        $av = array_map('intval', (array)($_POST['available'] ?? []));
-        $note = in_str('note', 150, false);
-        tx(function () use ($DAYS, $av, $note) {
-            run('DELETE FROM ft_availability WHERE employee_id = ?', [my_emp_id()]);
-            foreach (array_keys($DAYS) as $d) insert('ft_availability', ['employee_id' => my_emp_id(), 'weekday' => $d, 'available' => in_array($d, $av, true) ? 1 : 0, 'note' => $note]);
-        });
-        return 'Availability saved.';
-    },
-    'swap' => function () {
-        [$mw, $mp] = mine('employee_id');
-        $s = one("SELECT * FROM ft_shifts WHERE id = ? AND $mw AND shift_date >= ?", array_merge([in_int('shift')], $mp, [date('Y-m-d')]));
-        if (!$s) throw new UserError('Choose one of your upcoming shifts.');
-        $to = in_int('colleague');
-        $mate = one("SELECT id FROM ft_people WHERE id = ? AND branch <> '' AND branch = (SELECT branch FROM ft_people WHERE id = ?)", [$to, (int)$s['employee_id']]);
-        if (!$mate || is_me($to)) throw new UserError('Choose a colleague from your branch.');
-        if (one("SELECT id FROM ft_swaps WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']])) throw new UserError('That shift already has a pending request.');
-        insert('ft_swaps', ['shift_id' => (int)$s['id'], 'from_employee_id' => (int)$s['employee_id'], 'to_employee_id' => $to, 'shift_date' => $s['shift_date'], 'reason' => in_str('reason', 255)]);
-        return 'Swap request sent for manager approval.';
-    },
-    'decide' => function () use ($ME) {
-        require_manager();
-        $ok = in_choice('decision', ['approved' => 1, 'rejected' => 1]);
-        $w = one("SELECT * FROM ft_swaps WHERE id = ? AND status = 'pending'", [in_int('id')]);
-        if (!$w) throw new UserError('Request not found or already decided.');
-        $from = (int)$w['from_employee_id']; $to = (int)$w['to_employee_id'];
-        staff_or_fail($from); staff_or_fail($to);
-        if (is_me($from) && !$ME['global']) throw new UserError('You cannot decide your own request.');
-        tx(function () use ($w, $ok, $from, $to, $ME) {
-            if ($ok === 'approved') {
-                $mine = one('SELECT * FROM ft_shifts WHERE id = ? AND employee_id = ?', [(int)$w['shift_id'], $from]);
-                if (!$mine) throw new UserError('The original shift has changed. Reject this request.');
-                $theirs = one('SELECT * FROM ft_shifts WHERE employee_id = ? AND shift_date = ?', [$to, $mine['shift_date']]);
-                if ($theirs) { // magpapalit ng oras ang dalawa
-                    foreach ([[$mine['id'], $theirs], [$theirs['id'], $mine]] as [$id, $src])
-                        run('UPDATE ft_shifts SET shift_type = ?, start_time = ?, end_time = ?, note = ? WHERE id = ?', [$src['shift_type'], $src['start_time'], $src['end_time'], $src['note'], (int)$id]);
-                    run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$theirs['id']]);
-                } else run('UPDATE ft_shifts SET employee_id = ? WHERE id = ?', [$to, (int)$mine['id']]);
+
+            $note = in_str('note', 150, false);
+            $replace = !empty($_POST['replace']);
+            $override = !empty($_POST['override']);
+            
+            $off = [];
+            
+            foreach (all(
+                
+                ' SELECT weekday 
+                  FROM ft_availability 
+                  WHERE employee_id = ? 
+                  AND available = 0', [(int)$emp['id']]
+                  
+            ) 
+            
+            as $r
+            
+            ) 
+                  
+            $off[(int)$r['weekday']] = true;
+
+            [$saved, $skipped, $unavail] = tx(function () use ($emp, $type, $from, $to, $days, $start, $end, $note, $replace, $override, $off) {
+
+                $saved = $skipped = $unavail = 0;
+                
+                for ($d = new DateTime($from); 
+                
+                    $d->format('Y-m-d') <= $to; 
+                    $d->modify('+1 day')) {
+
+                        $wd = (int)$d->format('N'); 
+                        $date = $d->format('Y-m-d');
+
+                    if (!in_array($wd, $days, true)) 
+                        
+                        continue;
+
+                    if ($type !== 'rest' && isset($off[$wd]) && !$override) { 
+                        
+                        $unavail++; 
+                        
+                        continue; 
+                        
+                    }
+
+                    $old = one( 
+                        
+                        ' SELECT id FROM ft_shifts 
+                          WHERE employee_id = ? 
+                          AND shift_date = ?', [(int)$emp['id'], $date]
+                          
+                    );
+
+                    if ($old && !$replace) { 
+                        
+                        $skipped++; 
+                        
+                        continue; 
+                        
+                    }
+                    
+                    if ($old) {
+                        
+                        run('UPDATE ft_shifts SET shift_type = ?, start_time = ?, end_time = ?, note = ? WHERE id = ?', [$type, $start, $end, $note, (int)$old['id']]);
+                        run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$old['id']]);
+                    
+                    } else insert('ft_shifts', [
+                        
+                        'employee_id' => (int)$emp['id'], 
+                        'shift_date' => $date, 
+                        'shift_type' => $type, 
+                        'start_time' => $start, 
+                        'end_time' => $end, 
+                        'note' => $note
+                        
+                    ]
+                    
+                    );
+                    
+                    $saved++;
+                
+                }
+                
+                return [$saved, $skipped, $unavail];
+            
             }
-            run('UPDATE ft_swaps SET status = ?, decided_by = ? WHERE id = ?', [$ok, $ME['name'], (int)$w['id']]);
-            notify([$from, $to], 'Shift swap for ' . dt($w['shift_date'], 'M j') . " was $ok.", 'admin-shifts.php');
-        });
-        return "Request $ok.";
-    },
-]);
+            
+            );
+
+            if ($saved) 
+                
+                notify([(int)$emp['id']], "Schedule updated: $saved day(s) from " . dt($from, 'M j') . ' to ' . dt($to, 'M j') . " ({$TYPES[$type]})", 'admin-shifts.php');
+
+                $msg = "$saved day(s) scheduled.";
+            
+            if ($skipped) 
+                
+                $msg .= " $skipped skipped because a shift already exists (tick Replace to overwrite).";
+            
+            if ($unavail) 
+                
+                $msg .= " $unavail skipped because the employee marked that day unavailable.";
+            
+            return $msg;
+        
+        },
+        'remove' => function () {
+            require_manager();
+            $s = one('SELECT * FROM ft_shifts WHERE id = ?', [in_int('id')]);
+            if (!$s) throw new UserError('Shift not found.');
+            staff_or_fail((int)$s['employee_id']);
+            run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']]);
+            run('DELETE FROM ft_shifts WHERE id = ?', [(int)$s['id']]);
+            notify([(int)$s['employee_id']], 'Your shift on ' . dt($s['shift_date'], 'M j') . ' was removed.', 'admin-shifts.php');
+            return 'Shift removed.';
+        },
+        'availability' => function () use ($DAYS) {
+            if (!my_emp_id()) throw new UserError('Your account is not linked to an employee record.');
+            $av = array_map('intval', (array)($_POST['available'] ?? []));
+            $note = in_str('note', 150, false);
+            tx(function () use ($DAYS, $av, $note) {
+                run('DELETE FROM ft_availability WHERE employee_id = ?', [my_emp_id()]);
+                foreach (array_keys($DAYS) as $d) insert('ft_availability', ['employee_id' => my_emp_id(), 'weekday' => $d, 'available' => in_array($d, $av, true) ? 1 : 0, 'note' => $note]);
+            });
+            return 'Availability saved.';
+        },
+        'swap' => function () {
+            [$mw, $mp] = mine('employee_id');
+            $s = one("SELECT * FROM ft_shifts WHERE id = ? AND $mw AND shift_date >= ?", array_merge([in_int('shift')], $mp, [date('Y-m-d')]));
+            if (!$s) throw new UserError('Choose one of your upcoming shifts.');
+            $to = in_int('colleague');
+            $mate = one("SELECT id FROM ft_people WHERE id = ? AND branch <> '' AND branch = (SELECT branch FROM ft_people WHERE id = ?)", [$to, (int)$s['employee_id']]);
+            if (!$mate || is_me($to)) throw new UserError('Choose a colleague from your branch.');
+            if (one("SELECT id FROM ft_swaps WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']])) throw new UserError('That shift already has a pending request.');
+            insert('ft_swaps', ['shift_id' => (int)$s['id'], 'from_employee_id' => (int)$s['employee_id'], 'to_employee_id' => $to, 'shift_date' => $s['shift_date'], 'reason' => in_str('reason', 255)]);
+            return 'Swap request sent for manager approval.';
+        },
+        'decide' => function () use ($ME) {
+            require_manager();
+            $ok = in_choice('decision', ['approved' => 1, 'rejected' => 1]);
+            $w = one("SELECT * FROM ft_swaps WHERE id = ? AND status = 'pending'", [in_int('id')]);
+            if (!$w) throw new UserError('Request not found or already decided.');
+            $from = (int)$w['from_employee_id']; $to = (int)$w['to_employee_id'];
+            staff_or_fail($from); staff_or_fail($to);
+            if (is_me($from) && !$ME['global']) throw new UserError('You cannot decide your own request.');
+            tx(function () use ($w, $ok, $from, $to, $ME) {
+                if ($ok === 'approved') {
+                    $mine = one('SELECT * FROM ft_shifts WHERE id = ? AND employee_id = ?', [(int)$w['shift_id'], $from]);
+                    if (!$mine) throw new UserError('The original shift has changed. Reject this request.');
+                    $theirs = one('SELECT * FROM ft_shifts WHERE employee_id = ? AND shift_date = ?', [$to, $mine['shift_date']]);
+                    if ($theirs) { // magpapalit ng oras ang dalawa
+                        foreach ([[$mine['id'], $theirs], [$theirs['id'], $mine]] as [$id, $src])
+                            run('UPDATE ft_shifts SET shift_type = ?, start_time = ?, end_time = ?, note = ? WHERE id = ?', [$src['shift_type'], $src['start_time'], $src['end_time'], $src['note'], (int)$id]);
+                        run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$theirs['id']]);
+                    } else run('UPDATE ft_shifts SET employee_id = ? WHERE id = ?', [$to, (int)$mine['id']]);
+                }
+                run('UPDATE ft_swaps SET status = ?, decided_by = ? WHERE id = ?', [$ok, $ME['name'], (int)$w['id']]);
+                notify([$from, $to], 'Shift swap for ' . dt($w['shift_date'], 'M j') . " was $ok.", 'admin-shifts.php');
+            });
+            return "Request $ok.";
+        },
+    ]);
 
 $tab = get_choice('tab', ['schedule' => 1, 'availability' => 1, 'swaps' => 1], 'schedule');
 layout_start('Shift Schedule');
