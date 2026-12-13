@@ -457,48 +457,114 @@
                 echo '</div></details>'; 
                 
             }
-            
+
         }
 
     } elseif ($tab === 'availability') {
+
         if (my_emp_id()) {
+
             $mine = [];
+            
             foreach (all('SELECT * FROM ft_availability WHERE employee_id = ?', [my_emp_id()]) as $r) $mine[(int)$r['weekday']] = $r;
+            
             $f = '<fieldset class="wide"><legend>Days I can work</legend><div class="checks">';
-            foreach ($DAYS as $n => $d) $f .= '<label class="check"><input type="checkbox" name="available[]" value="' . $n . '"' . (!isset($mine[$n]) || $mine[$n]['available'] ? ' checked' : '') . '>' . $d . '</label>';
-            $f .= '</div></fieldset>' . field('Note to manager', 'note', 'text', 'maxlength="150"', $mine ? reset($mine)['note'] : '');
+            
+            foreach ($DAYS as $n => $d) 
+                
+                $f .= '<label class="check"><input type="checkbox" name="available[]" value="' . $n . '"' . (!isset($mine[$n]) || $mine[$n]['available'] ? ' checked' : '') . '>' . $d . '</label>';
+                $f .= '</div></fieldset>' . field('Note to manager', 'note', 'text', 'maxlength="150"', $mine ? reset($mine)['note'] : '');
+            
             panel('My availability', form('availability', $f, 'Save availability'), true);
+        
         }
+        
         {
+
             heading('Team availability');
             $map = [];
-            foreach (all("SELECT * FROM ft_availability WHERE employee_id IN ($in)") as $r) $map[$r['employee_id']][] = $r;
+
+            foreach (all("SELECT * FROM ft_availability WHERE employee_id IN ($in)") as $r) 
+                
+                $map[$r['employee_id']][] = $r;
+
             $rows = [];
+            
             foreach ($staff as $s) {
+                
                 $list = $map[$s['id']] ?? [];
-                $ok = array_map(fn($r) => substr($DAYS[(int)$r['weekday']], 0, 3), array_filter($list, fn($r) => $r['available']));
-                $rows[] = [e($s['full_name']), e(ucfirst($s['branch'])), $list ? e(implode(', ', $ok) ?: 'None') : pill('Not submitted'), e($list[0]['note'] ?? '' ?: '—')];
+
+                $ok = array_map(fn($r) => substr($DAYS[(int)$r['weekday']], 0, 3), 
+                      array_filter($list, fn($r) => $r['available']));
+
+                $rows[] = [
+                    
+                    e($s['full_name']), 
+                    e(ucfirst($s['branch'])), $list ? e(implode(', ', $ok) ?: 'None') : pill('Not submitted'), 
+                    e($list[0]['note'] ?? '' ?: '—')
+                    
+                ];
+
             }
-            table(['Employee', 'Branch', 'Available days', 'Note'], $rows, 'No employees found.');
+
+            table( [
+                
+                'Employee', 
+                'Branch', 
+                'Available days', 
+                'Note'
+                
+            ], $rows, 'No employees found.');
+        
         }
 
     } else {
+
         if (my_emp_id()) {
+
             $opts = ['' => '— Select —'];
             [$mw, $mp] = mine('employee_id');
-            foreach (all("SELECT * FROM ft_shifts WHERE $mw AND shift_date >= ? ORDER BY shift_date LIMIT 60", array_merge($mp, [date('Y-m-d')])) as $s) $opts[$s['id']] = dt($s['shift_date'], 'D, M j') . ' · ' . $TYPES[$s['shift_type']];
+            
+            foreach (all("SELECT * FROM ft_shifts WHERE $mw AND shift_date >= ? ORDER BY shift_date LIMIT 60", array_merge($mp, [date('Y-m-d')])) as $s) 
+                
+                $opts[$s['id']] = dt($s['shift_date'], 'D, M j') . ' · ' . $TYPES[$s['shift_type']];
+
             $mates = ['' => '— Select —'];
-            foreach (all("SELECT id, full_name FROM ft_people WHERE branch <> '' AND branch = ? AND id <> ? ORDER BY full_name", [$ME['emp']['branch'] ?? '', my_emp_id()]) as $m) $mates[$m['id']] = $m['full_name'];
+            
+            foreach (all("SELECT id, full_name FROM ft_people WHERE branch <> '' AND branch = ? AND id <> ? ORDER BY full_name", [$ME['emp']['branch'] ?? '', my_emp_id()]) as $m) 
+                
+                $mates[$m['id']] = $m['full_name'];
+
             panel('+ Request a shift swap', form('swap', select('My shift', 'shift', $opts) . select('Swap with', 'colleague', $mates) . field('Reason', 'reason', 'text', 'required maxlength="255"'), 'Send request'));
+        
         }
+
         $q = "SELECT w.*, a.full_name AS from_name, b.full_name AS to_name FROM ft_swaps w LEFT JOIN ft_people a ON a.id = w.from_employee_id LEFT JOIN ft_people b ON b.id = w.to_employee_id WHERE ";
         $swaps = all($q . '1=1 ORDER BY w.id DESC LIMIT 100');
+        
         $tone = ['pending' => 'warn', 'approved' => 'good', 'rejected' => 'bad', 'cancelled' => ''];
         $rows = [];
+
         foreach ($swaps as $w) {
+            
             $act = ($handles($w['from_employee_id']) && $w['status'] === 'pending') ? btn('decide', ['id' => $w['id'], 'decision' => 'approved'], 'Approve', 'primary') . btn('decide', ['id' => $w['id'], 'decision' => 'rejected'], 'Reject', 'danger') : e($w['decided_by'] ? 'By ' . $w['decided_by'] : '—');
             $rows[] = [e(dt($w['shift_date'], 'D, M j')), e($w['from_name']), e($w['to_name']), e($w['reason']), pill(ucfirst($w['status']), $tone[$w['status']]), $act];
+
         }
-        table(['Shift date', 'From', 'To', 'Reason', 'Status', 'Decision'], $rows, 'No swap requests.');
+
+        table( [
+            
+            'Shift date', 
+            'From', 
+            'To', 
+            'Reason', 
+            'Status', 
+            'Decision'
+            
+        ], $rows, 'No swap requests.'
+        
+        );
+
     }
+    
     layout_end();
