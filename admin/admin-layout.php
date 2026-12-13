@@ -2240,7 +2240,7 @@ function adminPageEnd(): void
     }
 
     );
-    \
+    
 }
 
 )
