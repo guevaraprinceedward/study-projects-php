@@ -14,40 +14,298 @@
  */
 ?>
 <style>
-.ccy-ui{position:relative;margin-left:auto;margin-right:12px;flex-shrink:0;font-family:'Jost',sans-serif}
-.topbar-right .ccy-ui{margin:0}
-.ccy-ui.ccy-float{position:fixed;top:12px;right:12px;margin:0;z-index:300}
-.ccy-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:20px;border:1px solid var(--border,#2c2c24);background:rgba(255,255,255,.03);color:var(--cream,#f0ead8);font:500 12px 'Jost',sans-serif;letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:border-color .18s,background .18s}
-.ccy-btn:hover,.ccy-btn[aria-expanded=true]{border-color:var(--gold-dim,#8a6f2e);background:rgba(201,168,76,.08)}
-.ccy-btn.on{border-color:var(--gold,#c9a84c);color:var(--gold,#c9a84c)}
-.ccy-btn .ccy-sym{font-weight:600}
-.ccy-btn svg{transition:transform .2s}
-.ccy-btn[aria-expanded=true] svg{transform:rotate(180deg)}
-.ccy-menu{position:absolute;right:0;top:calc(100% + 8px);width:300px;max-width:calc(100vw - 24px);max-height:min(70vh,520px);display:flex;flex-direction:column;background:var(--surface,#131310);border:1px solid var(--border,#2c2c24);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:600;overflow:hidden}
-.ccy-menu[hidden]{display:none}
-.ccy-head{padding:12px 14px;border-bottom:1px solid var(--border,#2c2c24)}
-.ccy-head b{display:block;font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;color:var(--cream,#f0ead8)}
-.ccy-head small{font-size:11px;color:var(--muted,#6b6b58)}
-.ccy-list{overflow-y:auto;padding:6px}
-.ccy-opt{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:7px;background:none;color:var(--text,#e8e4d8);font:13px 'Jost',sans-serif;text-align:left;cursor:pointer}
-.ccy-opt:hover:not(:disabled){background:rgba(255,255,255,.04)}
-.ccy-opt[aria-checked=true]{border-color:var(--gold-dim,#8a6f2e);background:rgba(201,168,76,.1)}
-.ccy-opt:disabled{opacity:.35;cursor:not-allowed}
-.ccy-opt b{font-weight:600;color:var(--cream,#f0ead8);letter-spacing:.04em}
-.ccy-opt span{color:var(--muted,#6b6b58);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ccy-opt em{font-style:normal;font-size:11px;color:var(--gold,#c9a84c);white-space:nowrap}
-.ccy-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--border,#2c2c24);font-size:11px;color:var(--muted,#6b6b58)}
-.ccy-foot button{padding:5px 10px;border-radius:5px;border:1px solid var(--border,#2c2c24);background:transparent;color:var(--muted,#6b6b58);font:11px 'Jost',sans-serif;cursor:pointer;white-space:nowrap}
-.ccy-foot button:hover{border-color:var(--gold-dim,#8a6f2e);color:var(--gold,#c9a84c)}
-.ccy-note{padding:0 14px 10px;font-size:11px;color:var(--muted,#6b6b58);line-height:1.5}
-@media(max-width:560px){.ccy-ui{margin-right:8px}.ccy-btn{height:38px}.ccy-menu{position:fixed;right:12px;left:12px;top:64px;width:auto;max-width:none}}
-@media print{.ccy-ui{display:none!important}}
+
+    .ccy-ui {
+
+        position:relative;
+        margin-left:auto;
+        margin-right:12px;
+        flex-shrink:0;
+        font-family:'Jost',sans-serif
+
+    }
+
+    .topbar-right .ccy-ui {
+
+        margin:0
+
+    }
+
+    .ccy-ui.ccy-float {
+
+        position:fixed;
+        top:12px;
+        right:12px;
+        margin:0;
+        z-index:300
+
+    }
+
+    .ccy-btn {
+
+        display:inline-flex;
+        align-items:center;
+        gap:7px;
+        height:34px;
+        padding:0 12px;
+        border-radius:20px;
+        border:1px solid var(--border,#2c2c24);
+        background:rgba(255,255,255,.03);
+        color:var(--cream,#f0ead8);
+        font:500 12px 'Jost',sans-serif;
+        letter-spacing:.06em;
+        cursor:pointer;
+        white-space:nowrap;
+        transition:border-color .18s,background .18s
+
+    }
+
+    .ccy-btn:hover,.ccy-btn[aria-expanded=true] {
+
+        border-color:var(--gold-dim,#8a6f2e);
+        background:rgba(201,168,76,.08)
+
+    }
+
+    .ccy-btn.on {
+
+        border-color:var(--gold,#c9a84c);
+        color:var(--gold,#c9a84c)
+
+    }
+
+    .ccy-btn .ccy-sym {
+
+        font-weight:600
+
+    }
+
+    .ccy-btn svg {
+
+        transition:transform .2s
+
+    }
+
+    .ccy-btn[aria-expanded=true] svg {
+
+        transform:rotate(180deg)
+
+    }
+
+    .ccy-menu {
+
+        position:absolute;
+        right:0;
+        top:calc(100% + 8px);
+        width:300px;
+        max-width:calc(100vw - 24px);
+        max-height:min(70vh,520px);
+        display:flex;
+        flex-direction:column;
+        background:var(--surface,#131310);
+        border:1px solid var(--border,#2c2c24);
+        border-radius:10px;
+        box-shadow:0 18px 50px rgba(0,0,0,.6);
+        z-index:600;
+        overflow:hidden
+
+    }
+
+    .ccy-menu[hidden] {
+
+        display:none
+
+    }
+
+    .ccy-head {
+
+        padding:12px 14px;
+        border-bottom:1px solid var(--border,#2c2c24)
+
+    }
+
+    .ccy-head b {
+
+        display:block;
+        font-family:'Cormorant Garamond',serif;
+        font-size:17px;
+        font-weight:600;
+        color:var(--cream,#f0ead8)
+
+    }
+
+    .ccy-head small {
+
+        font-size:11px;
+        color:var(--muted,#6b6b58)
+
+    }
+
+    .ccy-list {
+
+        overflow-y:auto;
+        padding:6px
+
+    }
+
+    .ccy-opt {
+
+        display:grid;
+        grid-template-columns:44px 1fr auto;
+        align-items:center;
+        gap:8px;
+        width:100%;
+        padding:9px 10px;
+        border:1px solid transparent;
+        border-radius:7px;
+        background:none;
+        color:var(--text,#e8e4d8);
+        font:13px 'Jost',sans-serif;
+        text-align:left;
+        cursor:pointer
+
+    }
+
+    .ccy-opt:hover:not(:disabled) {
+
+        background:rgba(255,255,255,.04)
+
+    }
+
+    .ccy-opt[aria-checked=true] {
+
+        border-color:var(--gold-dim,#8a6f2e);
+        background:rgba(201,168,76,.1)
+
+    }
+
+    .ccy-opt:disabled {
+
+        opacity:.35;
+        cursor:not-allowed
+
+    }
+
+    .ccy-opt b {
+
+        font-weight:600;
+        color:var(--cream,#f0ead8);
+        letter-spacing:.04em
+
+    }
+
+    .ccy-opt span {
+
+        color:var(--muted,#6b6b58);
+        font-size:12px;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap
+
+    }
+
+    .ccy-opt em {
+
+        font-style:normal;
+        font-size:11px;
+        color:var(--gold,#c9a84c);
+        white-space:nowrap
+
+    }
+
+    .ccy-foot {
+
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        padding:10px 14px;
+        border-top:1px solid var(--border,#2c2c24);
+        font-size:11px;
+        color:var(--muted,#6b6b58)
+
+    }
+
+    .ccy-foot button {
+
+        padding:5px 10px;
+        border-radius:5px;
+        border:1px solid var(--border,#2c2c24);
+        background:transparent;
+        color:var(--muted,#6b6b58);
+        font:11px 'Jost',sans-serif;
+        cursor:pointer;
+        white-space:nowrap
+
+    }
+
+    .ccy-foot button:hover {
+
+        border-color:var(--gold-dim,#8a6f2e);
+        color:var(--gold,#c9a84c)
+
+    }
+
+    .ccy-note {
+
+        padding:0 14px 10px;
+        font-size:11px;
+        color:var(--muted,#6b6b58);
+        line-height:1.5
+
+    }
+
+    @media(max-width:560px) {
+
+        .ccy-ui {
+
+            margin-right:8px
+
+        }
+
+        .ccy-btn {
+
+            height:38px
+
+        }
+
+        .ccy-menu {
+
+            position:fixed;
+            right:12px;
+            left:12px;
+            top:64px;
+            width:auto;
+            max-width:none
+
+        }
+
+    }
+
+    @media print {
+
+        .ccy-ui {
+
+            display:none!important
+
+        }
+
+    }
+
 </style>
+
 <script>
+
 (function () {
-    if (window.__ccyLoaded) return; window.__ccyLoaded = true;
+
+    if (window.__ccyLoaded) 
+        
+        return; 
+        
+        window.__ccyLoaded = true;
 
     var CUR = {
+        
         PHP: {sym: '₱',    name: 'Philippine Peso',   dec: 2},
         USD: {sym: '$',    name: 'US Dollar',         dec: 2},
         EUR: {sym: '€',    name: 'Euro',              dec: 2},
@@ -61,7 +319,9 @@
         CAD: {sym: 'C$',   name: 'Canadian Dollar',   dec: 2},
         AED: {sym: 'AED ', name: 'UAE Dirham',        dec: 2},
         SAR: {sym: 'SAR ', name: 'Saudi Riyal',       dec: 2}
+
     };
+
     // Tantiya lang kapag walang internet at walang cache (Dec 1, 2026): ₱63.7 = $1, ₱69.7 = €1
     var ESTIMATE = {USD: 1 / 63.7, EUR: 1 / 69.7};
     var STALE_MS = 6 * 3600 * 1000;
@@ -69,26 +329,78 @@
 
     var AMT_G = /₱\s?(\d[\d,]*(?:\.\d+)?)([kM](?![A-Za-z]))?/g;     // "₱1,234.50" o compact na "₱1.2k" / "₱3M"
     var AMT_T = /₱\s?\d/;
-    var SKIP_TAGS = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, INPUT: 1};
+    
+    var SKIP_TAGS = {
+        
+        SCRIPT: 1, 
+        STYLE: 1, 
+        TEXTAREA: 1, 
+        NOSCRIPT: 1, 
+        INPUT: 1
+    
+    };
 
     var cur = 'PHP', data = null, observer = null, busy = false;
     var textRec = new WeakMap(), attrRec = new WeakMap();
     var ui = {};
 
     /* ───────── storage ───────── */
-    function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-    function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function load(k) { 
+        
+        try { 
+            
+            return JSON.parse(localStorage.getItem(k)); 
+        
+        } catch (e) { 
+            
+            return null; 
+        
+        } 
+    
+    }
+
+    function save(k, v) { 
+        
+        try { 
+            
+            localStorage.setItem(k, JSON.stringify(v)); 
+        
+        } catch (e) {} 
+    
+    }
 
     /* ───────── rates ───────── */
     function rateOf(code) {
-        if (code === 'PHP') return 1;
+
+        if (code === 'PHP') 
+            
+            return 1;
+        
         var r = data && data.rates && data.rates[code];
-        if (r > 0) return r;
-        if (!data || data.src === 'estimate') return ESTIMATE[code] || 0;
+        
+        if (r > 0) 
+            
+            return r;
+        
+        if (!data || data.src === 'estimate') 
+            
+            return ESTIMATE[code] || 0;
+        
         return 0;
+    
     }
-    function hasRate(code) { return rateOf(code) > 0; }
-    function isEstimate() { return !data || data.src === 'estimate'; }
+
+    function hasRate(code) { 
+        
+        return rateOf(code) > 0; 
+    
+    }
+
+    function isEstimate() { 
+        
+        return !data || data.src === 'estimate'; 
+    
+    }
 
     function fmtMoney(php, code) {
         var c = CUR[code], v = php * rateOf(code);
