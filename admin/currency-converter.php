@@ -534,109 +534,345 @@
         if (cur !== 'PHP') 
             
             applyAll();
-            
+
     }
 
     /* ───────── DOM conversion ───────── */
-    function skipEl(el) { return !el || SKIP_TAGS[el.tagName] || (el.closest && el.closest('.ccy-ui,[data-no-convert]')); }
+    function skipEl(el) { 
+        
+        return !el || SKIP_TAGS[el.tagName] || (el.closest && el.closest('.ccy-ui,[data-no-convert]')); 
+    
+    }
 
     function applyText(node) {
-        var p = node.parentElement; if (skipEl(p)) return;
+        
+        var p = node.parentElement; 
+        
+            if (skipEl(p)) 
+                
+                return;
+
         var rec = textRec.get(node);
         var src = (rec && node.nodeValue === rec.conv) ? rec.orig : node.nodeValue;     // laging ang orihinal na ₱ text ang batayan
-        if (!AMT_T.test(src)) { if (rec) textRec.delete(node); return; }
-        if (cur === 'PHP') { if (rec) { if (node.nodeValue !== src) node.nodeValue = src; textRec.delete(node); } return; }
+        
+        if (!AMT_T.test(src)) { 
+            
+            if (rec) 
+                
+                textRec.delete(node); 
+                
+                return; 
+            
+        }
+
+        if (cur === 'PHP') { 
+            
+            if (rec) { 
+                
+                if (node.nodeValue !== src) 
+                    
+                    node.nodeValue = src; 
+                    textRec.delete(node); 
+                
+            } 
+            
+        
+            return; 
+        
+        }
+
         var out = convert(src, !!(p.hasAttribute && p.hasAttribute('data-ccy-compact')));
-        if (node.nodeValue !== out) node.nodeValue = out;
+        
+        if (node.nodeValue !== out) 
+            
+            node.nodeValue = out;
+        
         textRec.set(node, {orig: src, conv: out});
+
     }
+
     function applyAttr(el) {
-        var v = el.getAttribute('title'); if (v == null || skipEl(el)) return;
+
+        var v = el.getAttribute('title'); 
+        
+            if (v == null || skipEl(el)) 
+                
+                return;
+
         var rec = attrRec.get(el);
         var src = (rec && v === rec.conv) ? rec.orig : v;
-        if (!AMT_T.test(src)) { if (rec) attrRec.delete(el); return; }
-        if (cur === 'PHP') { if (rec) { if (v !== src) el.setAttribute('title', src); attrRec.delete(el); } return; }
+        
+        if (!AMT_T.test(src)) { 
+            
+            if (rec) 
+                
+                attrRec.delete(el); 
+                
+                return; 
+            
+        }
+
+        if (cur === 'PHP') { 
+            
+            if (rec) { 
+                
+                if (v !== src) 
+                    
+                    el.setAttribute('title', src); 
+                    attrRec.delete(el); 
+                
+            } 
+            
+            return; 
+        
+        }
+
         var out = convert(src);
-        if (v !== out) el.setAttribute('title', out);
+        
+        if (v !== out) 
+            
+            el.setAttribute('title', out);
+        
         attrRec.set(el, {orig: src, conv: out});
+
     }
+
     function walk(root) {
-        if (root.nodeType === 3) { applyText(root); return; }
-        if (root.nodeType !== 1 || skipEl(root)) return;
+
+        if (root.nodeType === 3) { 
+            
+            applyText(root); 
+            
+            return; 
+        
+        }
+
+        if (root.nodeType !== 1 || skipEl(root)) 
+            
+            return;
+
         var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
-        while ((n = tw.nextNode())) applyText(n);
-        if (root.hasAttribute && root.hasAttribute('title')) applyAttr(root);
+        
+        while ((n = tw.nextNode())) 
+            
+            applyText(n);
+
+        if (root.hasAttribute && root.hasAttribute('title')) 
+            
+            applyAttr(root);
+
         var els = root.querySelectorAll('[title]');
-        for (var i = 0; i < els.length; i++) applyAttr(els[i]);
+        
+        for (var i = 0; i < els.length; i++) 
+            
+            applyAttr(els[i]);
+
     }
-    function applyAll() { walk(document.body); }
+
+    function applyAll() { 
+        
+        walk(document.body); 
+    
+    }
 
     function onMutations(list) {
+
         for (var i = 0; i < list.length; i++) {
+            
             var m = list[i];
-            if (m.type === 'characterData') applyText(m.target);
-            else if (m.type === 'attributes') applyAttr(m.target);
-            else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+            
+            if (m.type === 'characterData') 
+                
+                applyText(m.target);
+            
+            else if (m.type === 'attributes') 
+                
+                applyAttr(m.target);
+            
+            else for (var j = 0; j < m.addedNodes.length; j++) 
+            
+                walk(m.addedNodes[j]);
+
         }
+
     }
+
     function startObserver() {
-        if (observer || !window.MutationObserver) return;
+
+        if (observer || !window.MutationObserver) 
+            
+            return;
+            
         observer = new MutationObserver(onMutations);
         observer.observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title']});
+
     }
-    function stopObserver() { if (observer) { observer.disconnect(); observer = null; } }
+
+    function stopObserver() { 
+        
+        if (observer) { 
+            
+            observer.disconnect(); 
+            observer = null; 
+        
+        } 
+    
+    }
 
     /* ───────── UI ───────── */
     function setStatus(msg) {
-        if (!ui.status) return;
-        if (msg) { ui.status.textContent = msg; return; }
-        if (!data) { ui.status.textContent = 'Rates not loaded yet'; return; }
-        if (isEstimate()) { ui.status.textContent = 'Offline estimate — only USD and EUR. Connect to the internet for live rates.'; return; }
+
+        if (!ui.status) 
+            
+            return;
+
+        if (msg) { 
+            
+            ui.status.textContent = msg; 
+            
+            return; 
+        
+        }
+        
+        if (!data) { 
+            
+            ui.status.textContent = 'Rates not loaded yet'; 
+            
+            return; 
+        
+        }
+
+        if (isEstimate()) { 
+            
+            ui.status.textContent = 'Offline estimate — only USD and EUR. Connect to the internet for live rates.'; 
+            
+            return; 
+        
+        }
+
         var ago = Math.max(0, Math.round((Date.now() - data.t) / 60000));
+        
         ui.status.textContent = 'Live rates · updated ' + (ago < 60 ? ago + ' min ago' : Math.round(ago / 60) + ' h ago');
+
     }
+
     function renderButton() {
+
         var c = CUR[cur];
+        
         ui.sym.textContent = c.sym.trim();
         ui.code.textContent = cur;
         ui.btn.classList.toggle('on', cur !== 'PHP');
         ui.btn.title = 'Currency converter — showing ' + c.name;
+    
     }
+
     function renderMenu() {
-        if (!ui.list) return;
+        
+        if (!ui.list) 
+            
+            return;
+
         var html = '';
+        
         Object.keys(CUR).forEach(function (code) {
+
             var c = CUR[code], ok = hasRate(code), sub;
-            if (code === 'PHP') sub = 'base currency';
-            else if (!ok) sub = 'no rate';
-            else { var inv = 1 / rateOf(code); sub = '1 ' + code + ' = ₱' + inv.toLocaleString('en-US', {minimumFractionDigits: inv < 1 ? 4 : 2, maximumFractionDigits: inv < 1 ? 4 : 2}); }
+            
+            if (code === 'PHP') 
+                
+                sub = 'base currency';
+
+            else if (!ok) 
+                
+                sub = 'no rate';
+
+            else { 
+                
+                var inv = 1 / rateOf(code); 
+                
+                sub = '1 ' + code + ' = ₱' + inv.toLocaleString('en-US', {minimumFractionDigits: inv < 1 ? 4 : 2, maximumFractionDigits: inv < 1 ? 4 : 2}); 
+            
+            }
+
             html += '<button type="button" class="ccy-opt" role="menuitemradio" data-code="' + code + '" aria-checked="' + (code === cur) + '"' + (ok ? '' : ' disabled') + '>'
                 + '<b>' + code + '</b><span>' + c.name + '</span><em>' + sub + '</em></button>';
-        });
+
+        }
+    
+        );
+
         ui.list.innerHTML = html;
+    
     }
+
     function openMenu() {
-        ui.menu.hidden = false; ui.btn.setAttribute('aria-expanded', 'true');
-        renderMenu(); setStatus(); refresh(false);
+        
+        ui.menu.hidden = false; 
+        ui.btn.setAttribute('aria-expanded', 'true');
+        
+        renderMenu(); 
+        setStatus(); 
+        refresh(false);
+    
     }
-    function closeMenu() { ui.menu.hidden = true; ui.btn.setAttribute('aria-expanded', 'false'); }
+
+    function closeMenu() { 
+        
+        ui.menu.hidden = true; 
+        ui.btn.setAttribute('aria-expanded', 'false'); 
+    
+    }
 
     async function choose(code) {
-        if (!CUR[code]) return;
+
+        if (!CUR[code]) 
+            
+            return;
+        
         if (code !== 'PHP' && !hasRate(code)) {
+
             await refresh(true);
-            if (!hasRate(code)) { setStatus('No rate available for ' + code + ' right now.'); return; }
+            
+            if (!hasRate(code)) { 
+                
+                setStatus('No rate available for ' + code + ' right now.'); 
+                
+                return; 
+            
+            }
+
         }
+
         cur = code; save(KEY_CODE, cur);
-        renderButton(); renderMenu();
-        if (cur === 'PHP') { applyAll(); stopObserver(); }
-        else { applyAll(); startObserver(); }
+        
+        renderButton(); 
+        renderMenu();
+        
+        if (cur === 'PHP') { 
+            
+            applyAll(); 
+            stopObserver(); 
+        
+        }
+
+        else { 
+            
+            applyAll(); 
+            startObserver(); 
+        
+        }
+        
         closeMenu();
+    
     }
 
     function mount() {
+
         var wrap = document.createElement('div');
+
         wrap.className = 'ccy-ui'; wrap.setAttribute('data-no-convert', '');
+        
         wrap.innerHTML =
             '<button type="button" class="ccy-btn" aria-haspopup="true" aria-expanded="false">' +
                 '<span class="ccy-sym">₱</span><span class="ccy-code">PHP</span>' +
@@ -647,32 +883,107 @@
                 '<div class="ccy-note">Display only. Your records, forms and reports are still saved in Philippine pesos (₱).</div>' +
                 '<div class="ccy-foot"><span class="ccy-status"></span><button type="button" class="ccy-refresh">Refresh rates</button></div>' +
             '</div>';
-        var tb = document.querySelector('.topbar'), host = tb && tb.querySelector('.topbar-right');
-        if (host) host.insertBefore(wrap, host.firstChild);
-        else if (tb) { var u = tb.querySelector('.topbar-user'); if (u) tb.insertBefore(wrap, u); else tb.appendChild(wrap); }
-        else { wrap.classList.add('ccy-float'); document.body.appendChild(wrap); }
 
-        ui.wrap = wrap; ui.btn = wrap.querySelector('.ccy-btn'); ui.sym = wrap.querySelector('.ccy-sym'); ui.code = wrap.querySelector('.ccy-code');
-        ui.menu = wrap.querySelector('.ccy-menu'); ui.list = wrap.querySelector('.ccy-list'); ui.status = wrap.querySelector('.ccy-status');
+        var tb = document.querySelector('.topbar'), host = tb && tb.querySelector('.topbar-right');
+        
+        if (host) 
+            
+            host.insertBefore(wrap, host.firstChild);
+
+        else if (tb) { 
+            
+            var u = tb.querySelector('.topbar-user'); 
+            
+            if (u) tb.insertBefore(wrap, u); 
+            else tb.appendChild(wrap); 
+        
+        }
+
+        else { 
+            
+            wrap.classList.add('ccy-float'); 
+            
+            document.body.appendChild(wrap); 
+        
+        }
+
+        ui.wrap = wrap; 
+        ui.btn = wrap.querySelector('.ccy-btn'); 
+        ui.sym = wrap.querySelector('.ccy-sym'); 
+        ui.code = wrap.querySelector('.ccy-code');
+        ui.menu = wrap.querySelector('.ccy-menu'); 
+        ui.list = wrap.querySelector('.ccy-list'); 
+        ui.status = wrap.querySelector('.ccy-status');
 
         ui.btn.addEventListener('click', function () { ui.menu.hidden ? openMenu() : closeMenu(); });
         ui.list.addEventListener('click', function (e) { var b = e.target.closest('.ccy-opt'); if (b && !b.disabled) choose(b.dataset.code); });
+
         wrap.querySelector('.ccy-refresh').addEventListener('click', function () { refresh(true); });
+
         document.addEventListener('click', function (e) { if (!ui.menu.hidden && !wrap.contains(e.target)) closeMenu(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ui.menu.hidden) { closeMenu(); ui.btn.focus(); } });
+
     }
 
     function init() {
+
         var saved = load(KEY_CODE);
+
         data = load(KEY_RATES);
+
         mount();
-        if (typeof saved === 'string' && CUR[saved]) cur = saved;
-        renderButton(); renderMenu(); setStatus();
+
+        if (typeof saved === 'string' && CUR[saved]) 
+            
+            cur = saved;
+
+        
+            renderButton(); 
+            renderMenu(); 
+            setStatus();
+
         if (cur !== 'PHP') {
-            if (!hasRate(cur)) { var want = cur; cur = 'PHP'; renderButton(); refresh(true).then(function () { if (hasRate(want)) choose(want); }); }
-            else { applyAll(); startObserver(); refresh(false); }
+
+            if (!hasRate(cur)) { 
+                
+                var want = cur; cur = 'PHP'; 
+                
+                renderButton(); 
+                
+                refresh(true).then(function () { 
+                    
+                    if (hasRate(want)) 
+                        
+                        choose(want); 
+                    
+                }
+            
+                ); 
+            
+            }
+
+            else { 
+                
+                applyAll(); 
+                startObserver(); 
+                refresh(false); 
+            
+            }
+
         }
+
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
+
+    if (document.readyState === 'loading') 
+        
+        document.addEventListener('DOMContentLoaded', init); 
+        
+        else init();
+
+}
+
+)
+
+();
+
 </script>
