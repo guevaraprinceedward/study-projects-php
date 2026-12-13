@@ -1,54 +1,74 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
 
-$currentPage = basename($_SERVER['PHP_SELF']);
-$isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
-$invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
-$attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
+    include 'admin-config.php';
+    requireAdmin();
 
-$pendingCount = 0;
-if ($isOwner) {
-    try {
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
-        $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
-    } catch (Throwable $e) { $pendingCount = 0; }
-}
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $isOwner  = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    $invOpen  = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
+    $attOpen  = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
 
-// ── DELETE USER ───────────────────────────────────────────────────────────
-if (isset($_POST['delete_user'])) {
-    $delId = (int)$_POST['user_id'];
+    $pendingCount = 0;
 
-    // Delete user's order items, orders, then user
-    $conn->query("
-        DELETE oi FROM order_items oi
-        JOIN orders o ON oi.order_id = o.id
-        WHERE o.user_id = $delId
-    ");
-    $conn->query("DELETE FROM orders WHERE user_id = $delId");
-    $conn->query("DELETE FROM users WHERE id = $delId");
+    if ($isOwner) {
+        
+        try {
+            
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'")->fetch_assoc()['c'];
+            $pendingCount += (int)$conn->query("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")->fetch_assoc()['c'];
+        
+        } catch (Throwable $e) { 
+            
+            $pendingCount = 0; 
+            
+        }
+    
+    }
 
-    // Force logout by clearing their session (PHP sessions are file-based,
-    // so we store a "banned" flag in DB)
+    // ── DELETE USER ───────────────────────────────────────────────────────────
+    if (isset($_POST['delete_user'])) {
+
+        $delId = (int)$_POST['user_id'];
+
+        // Delete user's order items, orders, then user
+        $conn->query("
+
+            DELETE oi FROM order_items oi
+            JOIN orders o ON oi.order_id = o.id
+            WHERE o.user_id = $delId
+
+        ");
+
+        $conn->query("DELETE FROM orders WHERE user_id = $delId");
+        $conn->query("DELETE FROM users WHERE id = $delId");
+
+        // Force logout by clearing their session (PHP sessions are file-based,
+        // so we store a "banned" flag in DB)
+        $conn->query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned TINYINT(1) DEFAULT 0");
+
+        header("Location: admin-users.php?deleted=1");
+
+        exit();
+
+    }
+
+    // ── FETCH ALL USERS ───────────────────────────────────────────────────────
     $conn->query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned TINYINT(1) DEFAULT 0");
 
-    header("Location: admin-users.php?deleted=1");
-    exit();
-}
+    $users = $conn->query("
 
-// ── FETCH ALL USERS ───────────────────────────────────────────────────────
-$conn->query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned TINYINT(1) DEFAULT 0");
-$users = $conn->query("
-    SELECT u.id, u.username,
-           COUNT(DISTINCT o.id) AS total_orders,
-           COALESCE(SUM(oi.quantity * oi.price), 0) AS total_spent,
-           MAX(o.created_at) AS last_order
-    FROM users u
-    LEFT JOIN orders o ON o.user_id = u.id AND o.status != 'cancelled'
-    LEFT JOIN order_items oi ON oi.order_id = o.id
-    GROUP BY u.id
-    ORDER BY u.id ASC
-")->fetch_all(MYSQLI_ASSOC);
+        SELECT u.id, u.username,
+            COUNT(DISTINCT o.id) AS total_orders,
+            COALESCE(SUM(oi.quantity * oi.price), 0) AS total_spent,
+            MAX(o.created_at) AS last_order
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id AND o.status != 'cancelled'
+        LEFT JOIN order_items oi ON oi.order_id = o.id
+        GROUP BY u.id
+        ORDER BY u.id ASC
+
+    ")->fetch_all(MYSQLI_ASSOC);
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -58,109 +78,747 @@ $users = $conn->query("
 <title>User Management — Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;--sidebar-w:240px}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);pointer-events:none;z-index:0}
 
-/* SIDEBAR */
-#sidebar{position:fixed;top:0;left:0;height:100vh;width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
-.sb-brand{display:flex;align-items:center;gap:12px;padding:20px 16px 18px;border-bottom:1px solid var(--border);min-height:72px}
-.sb-icon{width:36px;height:36px;border:1px solid rgba(192,57,43,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-title{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--cream)}
-.sb-title span{color:#e05a5a}
-.sb-sub{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
-.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
-.sb-nav-label{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:400;transition:background 0.18s,color 0.18s}
-.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
-.nav-item.active{background:rgba(192,57,43,0.1);color:#e05a5a}
-.nav-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sb-footer{padding:10px;border-top:1px solid var(--border)}
-.nav-item.logout{color:#e05a5a}
-.nav-item.logout:hover{background:rgba(224,90,90,0.08)}
+    *,*::before,*::after {
 
-.sb-nav{overflow-y:auto}
-.nav-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
+        box-sizing:border-box;
+        margin:0;
+        padding:0
 
-/* ── Dropdown groups ── */
-.nav-toggle{width:100%;background:none;border:none;font-family:'Jost',sans-serif;cursor:pointer;text-align:left}
-.nav-chevron{margin-left:auto;display:flex;transition:transform 0.3s ease}
-.nav-group.open > .nav-toggle .nav-chevron{transform:rotate(180deg)}
-.nav-group.open > .nav-toggle{color:var(--text)}
-.nav-group.has-active > .nav-toggle{color:#e05a5a}
+    }
 
-.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows 0.35s ease}
-.nav-group.open > .nav-sub{grid-template-rows:1fr}
-.nav-sub-inner{
-    overflow:hidden;min-height:0;
-    display:flex;flex-direction:column;gap:2px;
-    margin-left:22px;border-left:1px solid var(--border);
-    visibility:hidden;opacity:0;
-    transition:opacity 0.3s ease, visibility 0.35s;
-}
-.nav-group.open > .nav-sub > .nav-sub-inner{visibility:visible;opacity:1}
-.nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-.nav-sub .nav-icon{width:18px;height:18px}
-.nav-sub .nav-icon svg{width:15px;height:15px}
-.nav-group.open > .nav-toggle .nav-badge{display:none}
+    :root {
 
-/* MAIN */
-#mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:100;background:rgba(11,11,9,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between}
-.topbar-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream)}
-.topbar-sub{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#e05a5a}
-.topbar-user{font-size:12.5px;color:var(--muted)}
-.topbar-user span{color:var(--gold);font-weight:500}
+        --bg:#0b0b09;
+        --surface:#131310;
+        --card:#1a1a16;
+        --border:#2c2c24;
+        --gold:#c9a84c;
+        --gold-dim:#8a6f2e;
+        --green:#4a7a3a;
+        --green-lt:#6aaa52;
+        --cream:#f0ead8;
+        --muted:#6b6b58;
+        --text:#e8e4d8;
+        --red:#c0392b;
+        --red-pale:rgba(192,57,43,0.1);
+        --amber:#d4820a;
+        --sidebar-w:240px
 
-.page-body{padding:28px 32px 60px;display:flex;flex-direction:column;gap:24px;max-width:1200px}
+    }
 
-/* ALERT */
-.success-alert{background:rgba(74,122,58,0.1);border:1px solid rgba(74,122,58,0.3);border-radius:4px;padding:12px 18px;color:var(--green-lt);font-size:13.5px;display:flex;align-items:center;gap:10px}
+    html {
 
-/* TABLE */
-.table-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-.table-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.table-header-title{font-size:14px;font-weight:500;color:var(--cream)}
-.user-count{background:var(--red-pale);color:#e05a5a;font-size:10px;font-weight:600;letter-spacing:0.08em;padding:3px 10px;border-radius:3px;text-transform:uppercase}
-table{width:100%;border-collapse:collapse}
-thead th{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
-tbody td{padding:13px 16px;font-size:13px;border-bottom:1px solid rgba(44,44,36,0.5);vertical-align:middle}
-tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:rgba(255,255,255,0.02)}
-.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2a1f08,#1a1a16);border:1px solid var(--gold-dim);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:13px;font-weight:700;color:var(--gold);flex-shrink:0}
-.user-info{display:flex;align-items:center;gap:10px}
-.user-name{font-weight:500;color:var(--cream)}
-.user-id{font-size:11px;color:var(--muted)}
+        scroll-behavior:smooth
 
-/* DELETE BUTTON */
-.delete-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:3px;border:1px solid rgba(192,57,43,0.4);background:var(--red-pale);color:#e05a5a;font-family:'Jost',sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;cursor:pointer;transition:all 0.2s}
-.delete-btn:hover{background:rgba(192,57,43,0.2);border-color:var(--red);color:#fff}
+    }
 
-/* CONFIRM MODAL */
-#confirmModal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity 0.3s}
-#confirmModal.show{opacity:1;pointer-events:all}
-.modal-card{background:var(--card);border:1px solid rgba(192,57,43,0.3);border-radius:6px;padding:32px;max-width:360px;width:90%;text-align:center;transform:translateY(20px);transition:transform 0.3s}
-#confirmModal.show .modal-card{transform:translateY(0)}
-.modal-card h3{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--cream);margin-bottom:10px}
-.modal-card p{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:24px}
-.modal-card p strong{color:#e05a5a}
-.modal-btns{display:flex;gap:10px;justify-content:center}
-.modal-confirm{padding:10px 24px;background:var(--red);border:none;border-radius:3px;font-family:'Jost',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#fff;cursor:pointer;transition:background 0.2s}
-.modal-confirm:hover{background:#a33535}
-.modal-cancel{padding:10px 24px;border:1px solid var(--border);border-radius:3px;font-family:'Jost',sans-serif;font-size:13px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);background:transparent;cursor:pointer;transition:all 0.2s}
-.modal-cancel:hover{border-color:var(--gold-dim);color:var(--gold)}
-.empty-row td{text-align:center;color:var(--muted);padding:40px 16px;font-size:13px}
+    body {
 
-/* Manipis at halos hindi nakikitang scrollbar sa sidebar */
-.sb-nav{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .3s}
-.sb-nav:hover{scrollbar-color:rgba(255,255,255,0.12) transparent}
-.sb-nav::-webkit-scrollbar{width:4px}
-.sb-nav::-webkit-scrollbar-track{background:transparent}
-.sb-nav::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
-.sb-nav:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12)}
-.sb-nav::-webkit-scrollbar-thumb:hover{background:rgba(224,90,90,0.5)}
+        font-family:'Jost',sans-serif;
+        background:var(--bg);
+        color:var(--text);
+        min-height:100vh;
+        display:flex;
+        overflow-x:hidden
+
+    }
+
+    body::before {
+
+        content:'';
+        position:fixed;
+        inset:0;
+        background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);
+        pointer-events:none;
+        z-index:0
+
+    }
+
+    /* SIDEBAR */
+
+    #sidebar {
+
+        position:fixed;
+        top:0;
+        left:0;
+        height:100vh;
+        width:var(--sidebar-w);
+        background:var(--surface);
+        border-right:1px solid var(--border);
+        display:flex;
+        flex-direction:column;
+        z-index:100
+
+    }
+
+    .sb-brand {
+
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:20px 16px 18px;
+        border-bottom:1px solid var(--border);
+        min-height:72px
+
+    }
+
+    .sb-icon {
+
+        width:36px;
+        height:36px;
+        border:1px solid rgba(192,57,43,0.4);
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0
+
+    }
+
+    .sb-title {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:16px;
+        font-weight:600;
+        color:var(--cream)
+
+    }
+
+    .sb-title span {
+
+        color:#e05a5a
+
+    }
+
+    .sb-sub {
+
+        font-size:10px;
+        letter-spacing:0.14em;
+        text-transform:uppercase;
+        color:var(--muted);
+        margin-top:2px
+
+    }
+
+    .sb-nav {
+
+        flex:1;
+        padding:14px 10px;
+        display:flex;
+        flex-direction:column;
+        gap:2px
+
+    }
+
+    .sb-nav-label {
+
+        font-size:9px;
+        letter-spacing:0.2em;
+        text-transform:uppercase;
+        color:var(--muted);
+        padding:10px 10px 4px
+
+    }
+
+    .nav-item {
+
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:11px 12px;
+        border-radius:6px;
+        text-decoration:none;
+        color:var(--muted);
+        font-size:13.5px;
+        font-weight:400;
+        transition:background 0.18s,color 0.18s
+
+    }
+
+    .nav-item:hover {
+
+        background:rgba(255,255,255,0.04);
+        color:var(--text)
+
+    }
+
+    .nav-item.active {
+
+        background:rgba(192,57,43,0.1);
+        color:#e05a5a
+
+    }
+
+    .nav-icon {
+
+        width:20px;
+        height:20px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0
+
+    }
+
+    .sb-footer {
+
+        padding:10px;
+        border-top:1px solid var(--border)
+
+    }
+
+    .nav-item.logout {
+
+        color:#e05a5a
+
+    }
+
+    .nav-item.logout:hover {
+
+        background:rgba(224,90,90,0.08)
+
+    }
+
+    .sb-nav {
+
+        overflow-y:auto
+
+    }
+
+    .nav-badge {
+
+        margin-left:auto;
+        background:var(--red);
+        color:#fff;
+        border-radius:10px;
+        padding:1px 7px;
+        font-size:10px
+
+    }
+
+    /* ── Dropdown groups ── */
+
+    .nav-toggle {
+
+        width:100%;
+        background:none;
+        border:none;
+        font-family:'Jost',sans-serif;
+        cursor:pointer;
+        text-align:left
+
+    }
+
+    .nav-chevron {
+
+        margin-left:auto;
+        display:flex;
+        transition:transform 0.3s ease
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-chevron {
+
+        transform:rotate(180deg)
+
+    }
+
+    .nav-group.open > .nav-toggle {
+
+        color:var(--text)
+
+    }
+
+    .nav-group.has-active > .nav-toggle {
+
+        color:#e05a5a
+
+    }
+
+    .nav-sub {
+
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows 0.35s ease
+
+    }
+
+    .nav-group.open > .nav-sub {
+
+        grid-template-rows:1fr
+
+    }
+
+    .nav-sub-inner {
+
+        overflow:hidden;
+        min-height:0;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        margin-left:22px;
+        border-left:1px solid var(--border);
+        visibility:hidden;
+        opacity:0;
+        transition:opacity 0.3s ease, visibility 0.35s
+
+    }
+
+    .nav-group.open > .nav-sub > .nav-sub-inner {
+
+        visibility:visible;
+        opacity:1
+
+    }
+
+    .nav-sub .nav-item {
+
+        padding:9px 12px 9px 18px;
+        font-size:13px
+
+    }
+
+    .nav-sub .nav-icon {
+
+        width:18px;
+        height:18px
+
+    }
+
+    .nav-sub .nav-icon svg {
+
+        width:15px;
+        height:15px
+
+    }
+
+    .nav-group.open > .nav-toggle .nav-badge {
+
+        display:none
+
+    }
+
+    /* MAIN */
+
+    #mainContent {
+
+        margin-left:var(--sidebar-w);
+        flex:1;
+        min-width:0;
+        position:relative;
+        z-index:1;
+        display:flex;
+        flex-direction:column
+
+    }
+
+    .topbar {
+
+        position:sticky;
+        top:0;
+        z-index:100;
+        background:rgba(11,11,9,0.9);
+        backdrop-filter:blur(20px);
+        border-bottom:1px solid var(--border);
+        padding:0 32px;
+        height:64px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between
+
+    }
+
+    .topbar-title {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:22px;
+        font-weight:600;
+        color:var(--cream)
+
+    }
+
+    .topbar-sub {
+
+        font-size:10px;
+        letter-spacing:0.2em;
+        text-transform:uppercase;
+        color:#e05a5a
+
+    }
+
+    .topbar-user {
+
+        font-size:12.5px;
+        color:var(--muted)
+
+    }
+
+    .topbar-user span {
+
+        color:var(--gold);
+        font-weight:500
+
+    }
+
+    .page-body {
+
+        padding:28px 32px 60px;
+        display:flex;
+        flex-direction:column;
+        gap:24px;
+        max-width:1200px
+
+    }
+
+    /* ALERT */
+
+    .success-alert {
+
+        background:rgba(74,122,58,0.1);
+        border:1px solid rgba(74,122,58,0.3);
+        border-radius:4px;
+        padding:12px 18px;
+        color:var(--green-lt);
+        font-size:13.5px;
+        display:flex;
+        align-items:center;
+        gap:10px
+
+    }
+
+    /* TABLE */
+
+    .table-card {
+
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:6px;
+        overflow:hidden
+
+    }
+
+    .table-header {
+
+        padding:18px 20px;
+        border-bottom:1px solid var(--border);
+        display:flex;
+        align-items:center;
+        justify-content:space-between
+
+    }
+
+    .table-header-title {
+
+        font-size:14px;
+        font-weight:500;
+        color:var(--cream)
+
+    }
+
+    .user-count {
+
+        background:var(--red-pale);
+        color:#e05a5a;
+        font-size:10px;
+        font-weight:600;
+        letter-spacing:0.08em;
+        padding:3px 10px;
+        border-radius:3px;
+        text-transform:uppercase
+
+    }
+
+    table {
+
+        width:100%;
+        border-collapse:collapse
+
+    }
+
+    thead th {
+
+        font-size:10px;
+        letter-spacing:0.14em;
+        text-transform:uppercase;
+        color:var(--muted);
+        padding:10px 16px;
+        text-align:left;
+        border-bottom:1px solid var(--border);
+        font-weight:500
+
+    }
+
+    tbody td {
+
+        padding:13px 16px;
+        font-size:13px;
+        border-bottom:1px solid rgba(44,44,36,0.5);
+        vertical-align:middle
+
+    }
+
+    tbody tr:last-child td {
+
+        border-bottom:none
+
+    }
+
+    tbody tr:hover {
+
+        background:rgba(255,255,255,0.02)
+
+    }
+
+    .user-avatar {
+
+        width:32px;
+        height:32px;
+        border-radius:50%;
+        background:linear-gradient(135deg,#2a1f08,#1a1a16);
+        border:1px solid var(--gold-dim);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-family:'Cormorant Garamond',serif;
+        font-size:13px;
+        font-weight:700;
+        color:var(--gold);
+        flex-shrink:0
+
+    }
+
+    .user-info {
+
+        display:flex;
+        align-items:center;
+        gap:10px
+
+    }
+
+    .user-name {
+
+        font-weight:500;
+        color:var(--cream)
+
+    }
+
+    .user-id {
+
+        font-size:11px;
+        color:var(--muted)
+
+    }
+
+    /* DELETE BUTTON */
+
+    .delete-btn {
+
+        display:inline-flex;
+        align-items:center;
+        gap:5px;
+        padding:6px 12px;
+        border-radius:3px;
+        border:1px solid rgba(192,57,43,0.4);
+        background:var(--red-pale);
+        color:#e05a5a;
+        font-family:'Jost',sans-serif;
+        font-size:11px;
+        font-weight:500;
+        letter-spacing:0.06em;
+        cursor:pointer;
+        transition:all 0.2s
+
+    }
+
+    .delete-btn:hover {
+
+        background:rgba(192,57,43,0.2);
+        border-color:var(--red);
+        color:#fff
+
+    }
+
+    /* CONFIRM MODAL */
+
+    #confirmModal {
+
+        position:fixed;
+        inset:0;
+        z-index:300;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:rgba(0,0,0,0.7);
+        backdrop-filter:blur(6px);
+        opacity:0;
+        pointer-events:none;
+        transition:opacity 0.3s
+
+    }
+
+    #confirmModal.show {
+
+        opacity:1;
+        pointer-events:all
+
+    }
+
+    .modal-card {
+
+        background:var(--card);
+        border:1px solid rgba(192,57,43,0.3);
+        border-radius:6px;
+        padding:32px;
+        max-width:360px;
+        width:90%;
+        text-align:center;
+        transform:translateY(20px);
+        transition:transform 0.3s
+
+    }
+
+    #confirmModal.show .modal-card {
+
+        transform:translateY(0)
+
+    }
+
+    .modal-card h3 {
+
+        font-family:'Cormorant Garamond',serif;
+        font-size:24px;
+        color:var(--cream);
+        margin-bottom:10px
+
+    }
+
+    .modal-card p {
+
+        font-size:13.5px;
+        color:var(--muted);
+        line-height:1.6;
+        margin-bottom:24px
+
+    }
+
+    .modal-card p strong {
+
+        color:#e05a5a
+
+    }
+
+    .modal-btns {
+
+        display:flex;
+        gap:10px;
+        justify-content:center
+
+    }
+
+    .modal-confirm {
+
+        padding:10px 24px;
+        background:var(--red);
+        border:none;
+        border-radius:3px;
+        font-family:'Jost',sans-serif;
+        font-size:13px;
+        font-weight:500;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        color:#fff;
+        cursor:pointer;
+        transition:background 0.2s
+
+    }
+
+    .modal-confirm:hover {
+
+        background:#a33535
+
+    }
+
+    .modal-cancel {
+
+        padding:10px 24px;
+        border:1px solid var(--border);
+        border-radius:3px;
+        font-family:'Jost',sans-serif;
+        font-size:13px;
+        font-weight:500;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        color:var(--muted);
+        background:transparent;
+        cursor:pointer;
+        transition:all 0.2s
+
+    }
+
+    .modal-cancel:hover {
+
+        border-color:var(--gold-dim);
+        color:var(--gold)
+
+    }
+
+    .empty-row td {
+
+        text-align:center;
+        color:var(--muted);
+        padding:40px 16px;
+        font-size:13px
+
+    }
+
+    /* Manipis at halos hindi nakikitang scrollbar sa sidebar */
+
+    .sb-nav {
+
+        scrollbar-width:thin;
+        scrollbar-color:transparent transparent;
+        transition:scrollbar-color .3s
+
+    }
+
+    .sb-nav:hover {
+
+        scrollbar-color:rgba(255,255,255,0.12) transparent
+
+    }
+
+    .sb-nav::-webkit-scrollbar {
+
+        width:4px
+
+    }
+
+    .sb-nav::-webkit-scrollbar-track {
+
+        background:transparent
+
+    }
+
+    .sb-nav::-webkit-scrollbar-thumb {
+
+        background:transparent;
+        border-radius:4px
+
+    }
+
+    .sb-nav:hover::-webkit-scrollbar-thumb {
+
+        background:rgba(255,255,255,0.12)
+
+    }
+
+    .sb-nav::-webkit-scrollbar-thumb:hover {
+
+        background:rgba(224,90,90,0.5)
+
+    }
+    
 </style>
 </head>
 <body>
@@ -277,26 +935,57 @@ tbody tr:hover{background:rgba(255,255,255,0.02)}
 
 <script>
 
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
+    document.querySelectorAll('.nav-toggle').forEach(btn => {
 
-function confirmDelete(id, username) {
-    document.getElementById('modalUserId').value = id;
-    document.getElementById('modalUsername').textContent = username;
-    document.getElementById('confirmModal').classList.add('show');
-}
-function closeModal() {
-    document.getElementById('confirmModal').classList.remove('show');
-}
-document.getElementById('confirmModal').addEventListener('click', function(e) {
-    if (e.target === this) closeModal();
-});
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+        btn.addEventListener('click', () => {
+            
+            const group = btn.closest('.nav-group');
+            const isOpen = group.classList.toggle('open');
+            
+            btn.setAttribute('aria-expanded', isOpen);
+        
+        }
+    
+        );
+
+    }
+
+    );
+
+    function confirmDelete(id, username) {
+
+        document.getElementById('modalUserId').value = id;
+        document.getElementById('modalUsername').textContent = username;
+        document.getElementById('confirmModal').classList.add('show');
+    
+    }
+
+    function closeModal() {
+        
+        document.getElementById('confirmModal').classList.remove('show');
+    
+    }
+
+    document.getElementById('confirmModal').addEventListener('click', function(e) {
+
+        if (e.target === this) 
+            
+            closeModal();
+    
+    }
+
+    );
+
+    document.addEventListener('keydown', e => { 
+        
+        if (e.key === 'Escape') 
+        
+            closeModal(); 
+            
+    }
+    
+    );
+
 </script>
 </body>
 </html>
