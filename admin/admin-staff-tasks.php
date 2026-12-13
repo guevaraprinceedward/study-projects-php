@@ -276,42 +276,104 @@
         );
 
     } elseif ($tab === 'checklists') {
+
         $today = date('Y-m-d');
         $day = get_date('date', $today);
+
         echo '<form class="row" method="get"><input type="hidden" name="tab" value="checklists">' . field('Date', 'date', 'date', '', $day) . '<button class="btn">View</button></form>';
-        if ($ME['manager']) panel('+ Add checklist item', form('add_item', select('Branch', 'branch', my_branches()) . select('Checklist', 'kind', $KIND) . field('Item', 'label'), 'Add item'));
+
+        if ($ME['manager']) 
+            
+            panel('+ Add checklist item', form('add_item', select('Branch', 'branch', my_branches()) . select('Checklist', 'kind', $KIND) . field('Item', 'label'), 'Add item'));
+
         [$cw, $cp] = ['1=1', []];
+
         $items = all("SELECT i.*, l.done_by, l.done_at FROM ft_checklist_items i LEFT JOIN ft_checklist_logs l ON l.item_id = i.id AND l.log_date = ? WHERE i.active = 1 AND $cw ORDER BY i.branch, i.id", array_merge([$day], $cp));
+        
         foreach (BRANCHES as $bk => $bn) {
+
             foreach ($KIND as $kk => $kn) {
+
                 $list = array_filter($items, fn($i) => $i['branch'] === $bk && $i['kind'] === $kk);
-                if (!$list) continue;
+
+                if (!$list) 
+                    
+                    continue;
+
                 $done = count(array_filter($list, fn($i) => $i['done_at']));
                 heading("$bn · $kn ($done/" . count($list) . ')');
                 $rows = [];
+
                 foreach ($list as $i) {
+
                     $act = $day === $today && isset(my_branches()[$bk]) ? btn('toggle_item', ['id' => $i['id']], $i['done_at'] ? 'Undo' : 'Mark done', $i['done_at'] ? '' : 'primary') : '';
-                    if ($handles($bk)) $act .= btn('remove_item', ['id' => $i['id']], 'Remove', 'danger', 'Remove this item from the checklist?');
+                    
+                    if ($handles($bk)) 
+                        
+                        $act .= btn('remove_item', ['id' => $i['id']], 'Remove', 'danger', 'Remove this item from the checklist?');
+                        
                     $rows[] = [e($i['label']), $i['done_at'] ? pill('Done', 'good') . '<small>' . e($i['done_by']) . ' · ' . e(dt($i['done_at'], 'g:i A')) . '</small>' : pill('Not done', 'warn'), $act ?: '—'];
+                
                 }
-                table(['Item', 'Status', 'Action'], $rows);
+        
+                table( [
+                    
+                    'Item', 
+                    'Status', 
+                    'Action'
+                    
+                ], $rows);
+            
             }
+        
         }
-        if (!$items) echo '<div class="empty">No checklist items yet.</div>';
+        
+        if (!$items) 
+            
+            echo '<div class="empty">No checklist items yet.</div>';
 
     } else {
+
         $from = get_date('from', date('Y-m-01'));
         $to = get_date('to', date('Y-m-d'));
+
         echo '<form class="row" method="get"><input type="hidden" name="tab" value="reports">' . field('From', 'from', 'date', '', $from) . field('To', 'to', 'date', '', $to) . '<button class="btn">View</button></form>';
+        
         $done = all("$base AND t.status = 'completed' AND DATE(t.completed_at) BETWEEN ? AND ? ORDER BY t.completed_at DESC", array_merge($p, [$from, $to]));
         $onTime = count(array_filter($done, fn($t) => !$t['due_at'] || $t['completed_at'] <= $t['due_at']));
-        stats(['Completed' => count($done), 'On time' => $onTime, 'Late' => count($done) - $onTime]);
+
+        stats( [
+            
+            'Completed' => count($done), 
+            'On time' => $onTime, 
+            'Late' => count($done) - $onTime
+            
+        ]
+        
+        );
+
         $rows = [];
+
         foreach ($done as $t) {
+
             $late = $t['due_at'] && $t['completed_at'] > $t['due_at'];
             $rows[] = [e($t['title']), e($t['full_name'] ?? '—'), e(dt($t['completed_at'])) . ' ' . pill($late ? 'Late' : 'On time', $late ? 'bad' : 'good'), nl2br(e($t['remarks'])),
                 $handles($t['branch']) ? btn('reopen', ['id' => $t['id']], 'Reopen') : '—'];
+        
         }
-        table(['Task', 'Employee', 'Completed', 'Remarks', 'Action'], $rows, 'No completed tasks in this period.');
+        
+        table( [
+            
+            'Task', 
+            'Employee', 
+            'Completed', 
+            'Remarks', 
+            'Action'
+            
+        ], $rows, 'No completed tasks in this period.'
+        
+        );
+
     }
+    
     layout_end();
