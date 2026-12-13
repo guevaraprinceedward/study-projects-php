@@ -425,29 +425,76 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
         ];
 
         $('#kpis').innerHTML = k.map(x => `<div class="kpi ${x.c}"><div class="kpi-l">${x.l}</div><div class="kpi-v">${x.v}</div><div class="kpi-s">${x.s}</div></div>`).join('');
-        
+
     }
 
     function renderFilters() {
+
         const html = [['0', 'All products'], ...S.products.map(p => [String(p.id), p.name])].map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
         const sel = $('#hProduct');
-        if (sel.dataset.sig !== html) { sel.innerHTML = html; sel.dataset.sig = html; }
-        if (document.activeElement !== sel) sel.value = String(F.product);
-        [['#hType', F.type], ['#hFrom', F.from], ['#hTo', F.to]].forEach(([s, v]) => { const el = $(s); if (document.activeElement !== el && el.value !== v) el.value = v; });
+        
+        if (sel.dataset.sig !== html) { 
+            
+            sel.innerHTML = html; 
+            sel.dataset.sig = html; 
+        
+        }
+
+        if (document.activeElement !== sel) 
+            
+            sel.value = String(F.product);
+
+        [['#hType', F.type], ['#hFrom', F.from], ['#hTo', F.to]].forEach(([s, v]) => { 
+            
+            const el = $(s); 
+            
+            if (document.activeElement !== el && el.value !== v) 
+                
+                el.value = v; 
+            
+        }
+    
+        );
+
         document.querySelectorAll('#rangeChips .chip').forEach(c => {
+            
             const r = c.dataset.range;
+            
             c.classList.toggle('on', r === 'all' ? !F.from && !F.to : F.to === ymd(0) && F.from === ymd(r === '0' ? 0 : +r - 1));
-        });
-        const q = new URLSearchParams({export: 'csv', product_id: F.product, type: F.type, date_from: F.from, date_to: F.to});
+
+        }
+    
+        );
+
+        const q = new URLSearchParams( {
+            
+            export: 'csv', 
+            product_id: F.product, 
+            type: F.type, 
+            date_from: F.from, 
+            date_to: F.to
+        
+        }
+    
+        );
+
         $('#exportBtn').href = 'admin-stock-movements.php?' + q;
+    
     }
 
     function renderTable() {
+
         const h = S.history, pages = Math.max(1, Math.ceil(h.length / PER_PAGE));
-        if (page > pages) page = pages;
+
+        if (page > pages) 
+            
+            page = pages;
+
         const shown = h.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
         $('#histCount').textContent = h.length ? (h.length >= 1000 ? 'Latest 1,000' : h.length + ' movement' + (h.length > 1 ? 's' : '')) : '';
         $('#histBody').innerHTML = shown.length ? shown.map(m => { const d = m.new - m.prev, cls = d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero';
+
             return `<tr ${newIds.has(m.id) ? 'class="flash-new"' : ''}>
               <td data-l="Date" style="white-space:nowrap"><div>${esc(fmtDate(m.ts))}</div><div class="sub">${rel(m.ts)}</div></td>
               <td class="pcell"><div class="pname">${esc(m.product || '—')}</div></td>
@@ -458,47 +505,187 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
               <td data-l="Reason"><span class="reason">${m.reason ? esc(m.reason) : '—'}</span></td>
               <td data-l="Recorded by" style="color:var(--muted);font-size:12px">${esc(m.by || '—')}</td></tr>`; }).join('')
             : '<tr class="empty-row"><td colspan="8">No movements match these filters.</td></tr>';
+
         newIds = new Set();
+
         buildPager($('#histPager'), h.length, page, PER_PAGE, 'data-pg');
+
     }
-    function renderAll() { renderKpis(); renderFilters(); renderTable(); }
+
+    function renderAll() { 
+        
+        renderKpis(); 
+        renderFilters(); 
+        renderTable(); 
+    
+    }
 
     async function poll() {
-        if (busy) { again = true; return; }
+        
+        if (busy) { 
+            
+            again = true; 
+            
+            return; 
+        
+        }
+        
         busy = true;
+        
         try {
+
             const q = new URLSearchParams({ajax: 1, product_id: F.product, type: F.type, date_from: F.from, date_to: F.to});
             const r = await fetch('admin-stock-movements.php?' + q, {cache: 'no-store', credentials: 'same-origin'});
-            if (r.redirected || !r.ok) throw new Error('auth');
-            const ns = await r.json(); fails = 0;
+
+            if (r.redirected || !r.ok) 
+                
+                throw new Error('auth');
+
+            const ns = await r.json(); 
+            
+                fails = 0;
+            
             skew = ns.now * 1000 - Date.now();
-            ns.history.forEach(m => { if (!seenIds.has(m.id)) { seenIds.add(m.id); newIds.add(m.id); } });
-            S = ns; renderAll();
-            $('#liveDot').classList.remove('off'); $('#liveTxt').textContent = 'Live';
-            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+            ns.history.forEach(m => { 
+                
+                if (!seenIds.has(m.id)) { 
+                    
+                    seenIds.add(m.id); 
+                    newIds.add(m.id); 
+                
+                } 
+            
+            }
+        
+            );
+
+            S = ns; 
+            
+            renderAll();
+            
+            $('#liveDot').classList.remove('off'); 
+            $('#liveTxt').textContent = 'Live';
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {
+                
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit'
+            
+            }
+        
+            );
+
         } catch (e) {
-            if (++fails >= 2) { $('#liveDot').classList.add('off'); $('#liveTxt').textContent = 'Reconnecting…'; $('#liveTime').textContent = ''; }
-        } finally { busy = false; if (again) { again = false; poll(); } }
+            
+            if (++fails >= 2) { 
+                
+                $('#liveDot').classList.add('off'); 
+                $('#liveTxt').textContent = 'Reconnecting…'; 
+                $('#liveTime').textContent = ''; 
+            
+            }
+
+        } finally { 
+            
+            busy = false; 
+            
+            if (again) { 
+                
+                again = false; 
+                
+                poll(); 
+            
+            } 
+        
+        }
+
     }
 
     function histChanged() {
-        F = {product: +$('#hProduct').value || 0, type: $('#hType').value, from: $('#hFrom').value, to: $('#hTo').value};
-        page = 1; renderFilters(); poll();
+
+        F = {
+            
+            product: +$('#hProduct').value || 0, type: $('#hType').value, 
+            from: $('#hFrom').value, 
+            to: $('#hTo').value
+        
+        };
+
+        page = 1; 
+        
+        renderFilters(); 
+        poll();
+
     }
+
     ['#hProduct', '#hType', '#hFrom', '#hTo'].forEach(s => $(s).addEventListener('change', histChanged));
+    
     document.addEventListener('click', e => {
-        const pg = e.target.closest('[data-pg]'); if (pg && !pg.disabled) { page = +pg.dataset.pg; renderTable(); $('#histBody').scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
-        const r = e.target.closest('#rangeChips .chip'); if (!r) return;
+
+        const pg = e.target.closest('[data-pg]'); 
+        
+            if (pg && !pg.disabled) { 
+                
+                page = +pg.dataset.pg; 
+                
+                    renderTable(); 
+                    
+                $('#histBody').scrollIntoView({behavior: 'smooth', block: 'nearest'}); 
+                
+                return; 
+            
+            }
+
+        const r = e.target.closest('#rangeChips .chip'); 
+        
+            if (!r) 
+                
+                return;
+
         const v = r.dataset.range;
-        if (v === 'all') { F.from = ''; F.to = ''; } else { F.to = ymd(0); F.from = ymd(v === '0' ? 0 : +v - 1); }
-        page = 1; renderFilters(); poll();
-    });
+        
+        if (v === 'all') { 
+            
+            F.from = ''; 
+            F.to = ''; 
+        
+        } else { 
+            
+            F.to = ymd(0); 
+            F.from = ymd(v === '0' ? 0 : +v - 1); 
+        
+        }
+
+        page = 1; 
+        
+        renderFilters(); 
+        poll();
+
+    }
+
+    );
 
     renderAll();
     setInterval(poll, 10000);
     setInterval(renderTable, 30000);                 // keep "5m ago" fresh
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
-})();
+
+    document.addEventListener('visibilitychange', () => { 
+        
+        if (!document.hidden) 
+            
+            poll(); 
+        
+    }
+
+    );
+
+}
+
+)
+
+();
+
 </script>
 </body>
 </html>
