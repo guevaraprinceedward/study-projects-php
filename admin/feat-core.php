@@ -106,14 +106,17 @@
             throw $e; 
             
         }
-        
+
     }
 
     function ft_schema(): void {
+
         global $conn;
         $id = 'id INT AUTO_INCREMENT PRIMARY KEY';
         $now = 'created_at DATETIME DEFAULT CURRENT_TIMESTAMP';
+        
         $tables = [
+            
             'ft_notifications' => "$id, employee_id INT NOT NULL, message VARCHAR(255) NOT NULL, link VARCHAR(120), read_at DATETIME NULL, $now",
             'ft_tasks' => "$id, branch VARCHAR(20) NOT NULL, employee_id INT NOT NULL, title VARCHAR(150) NOT NULL, details TEXT, priority VARCHAR(10) NOT NULL, due_at DATETIME NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending', remarks TEXT, completed_at DATETIME NULL, created_by VARCHAR(100), $now",
             'ft_checklist_items' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, label VARCHAR(150) NOT NULL, active TINYINT NOT NULL DEFAULT 1",
@@ -136,111 +139,313 @@
             'ft_activity' => "$id, actor VARCHAR(100) NOT NULL, role VARCHAR(20) NOT NULL, page VARCHAR(60) NOT NULL, detail VARCHAR(400) NOT NULL, $now",
             'ft_people' => "id INT NOT NULL PRIMARY KEY, admin_id INT NULL, full_name VARCHAR(150) NOT NULL, branch VARCHAR(20) NOT NULL, role VARCHAR(20) NOT NULL, position VARCHAR(100), login VARCHAR(100)",
             'ft_access' => "$id, admin_id INT NOT NULL, feature VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending', reason VARCHAR(255), decided_by VARCHAR(100), $now, UNIQUE (admin_id, feature)",
+        
         ];
-        foreach ($tables as $name => $cols) $conn->query("CREATE TABLE IF NOT EXISTS $name ($cols)");
-    }
-if (($_SESSION['ft_schema'] ?? '') !== 'v5' || !defined('FEAT_POLL')) { ft_schema(); $_SESSION['ft_schema'] = 'v5'; }
 
-/**
- * Listahan ng mga tao: bawat employee, at bawat login account na walang employee record.
- * id = employees.id, o negative admin id kapag account lang. Dito nakabase ang tasks, shifts at notifications.
- */
-function ft_sync_people(): void {
-    try {
-        $accounts = [];
-        foreach (all('SELECT id, username, role FROM admins') as $a) $accounts[(int)$a['id']] = $a;
-        $emps = all('SELECT * FROM employees');
-    } catch (Throwable $e) { error_log('[features] people sync: ' . $e->getMessage()); return; }
-    $claimed = [];
-    foreach ($emps as $e) if (isset($accounts[(int)($e['admin_id'] ?? 0)])) $claimed[(int)$e['admin_id']] = true;
-    $norm = fn($v) => mb_strtolower(preg_replace('/[\s._-]+/', '', (string)$v));
-    $want = [];
-    foreach ($emps as $e) {
-        $aid = (int)($e['admin_id'] ?? 0);
-        if (!isset($accounts[$aid])) { // hindi naka-link: subukang itugma ang pangalan sa username
-            $match = array_filter($accounts, fn($a) => !isset($claimed[(int)$a['id']]) && $norm($a['username']) === $norm($e['full_name'] ?? ''));
-            $aid = count($match) === 1 ? (int)array_key_first($match) : 0;
-            if ($aid) $claimed[$aid] = true;
-        }
-        $acc = $accounts[$aid] ?? null;
-        $want[(int)$e['id']] = [$aid ?: null, (string)($e['full_name'] ?? 'Employee'), strtolower((string)($e['branch'] ?? '')), (string)($acc['role'] ?? $e['role'] ?? 'staff'), (string)($e['position'] ?? ''), (string)($acc['username'] ?? '')];
+        foreach ($tables as $name => $cols) 
+            
+            $conn->query("CREATE TABLE IF NOT EXISTS $name ($cols)");
+            
     }
-    foreach ($accounts as $aid => $a)
-        if (!isset($claimed[$aid])) $want[-$aid] = [$aid, (string)$a['username'], '', (string)$a['role'], '', (string)$a['username']];
-    $have = [];
-    foreach (all('SELECT * FROM ft_people') as $r) $have[(int)$r['id']] = [$r['admin_id'] === null ? null : (int)$r['admin_id'], $r['full_name'], $r['branch'], $r['role'], $r['position'], $r['login']];
-    foreach ($want as $id => $v) {
-        if (!isset($have[$id])) run('INSERT IGNORE INTO ft_people (id, admin_id, full_name, branch, role, position, login) VALUES (?, ?, ?, ?, ?, ?, ?)', array_merge([$id], $v));
-        elseif ($have[$id] !== $v) run('UPDATE ft_people SET admin_id = ?, full_name = ?, branch = ?, role = ?, position = ?, login = ? WHERE id = ?', array_merge($v, [$id]));
-    }
-    foreach (array_diff_key($have, $want) as $id => $v) {
-        // Nagkaroon na ng employee record ang account: ilipat ang dati niyang records
-        if ($id < 0) foreach ($want as $new => $w) if ($w[0] === -$id) {
-            foreach (['ft_tasks', 'ft_notifications', 'ft_shifts', 'ft_availability', 'ft_acks'] as $t) run("UPDATE IGNORE $t SET employee_id = ? WHERE employee_id = ?", [$new, $id]);
-            run('UPDATE ft_incidents SET assigned_to = ? WHERE assigned_to = ?', [$new, $id]);
-            break;
-        }
-        run('DELETE FROM ft_people WHERE id = ?', [$id]);
-    }
-}
-ft_sync_people();
 
-// ── Sino ang naka-login ─────────────────────────────────────────────────
-$ME = ['id' => 0, 'name' => '', 'role' => '', 'emp' => null, 'manager' => false, 'global' => false];
-if (!defined('FEAT_PUBLIC')) {
-    $ME['id']   = (int)($_SESSION['admin']['id'] ?? 0);
-    $ME['name'] = (string)($_SESSION['admin']['username'] ?? '');
-    $ME['role'] = (string)($_SESSION['admin']['role'] ?? 'staff');
-    $ME['manager'] = in_array($ME['role'], ['owner', 'super_admin', 'admin', 'manager'], true);
-    $ME['global']  = in_array($ME['role'], ['owner', 'super_admin', 'admin'], true);
-    $ME['ids'] = [];
-    foreach (all("SELECT * FROM ft_people WHERE admin_id = ? ORDER BY CASE WHEN branch = '' THEN 1 ELSE 0 END, id DESC", [$ME['id']]) as $row) {
-        $ME['emp'] = $ME['emp'] ?? $row;
-        $ME['ids'][] = (int)$row['id'];
+    if (($_SESSION['ft_schema'] ?? '') !== 'v5' || !defined('FEAT_POLL')) { 
+        
+        ft_schema(); 
+        
+        $_SESSION['ft_schema'] = 'v5'; 
+        
     }
-}
-function my_emp_id(): int { global $ME; return $ME['ids'][0] ?? 0; }
-function is_me($personId): bool { global $ME; return in_array((int)$personId, $ME['ids'] ?? [], true); }
-/** SQL condition para sa records na akin */
-function mine(string $col): array {
-    global $ME;
-    $ids = $ME['ids'] ?? [];
-    return $ids ? ["$col IN (" . implode(',', array_fill(0, count($ids), '?')) . ')', $ids] : ['1=0', []];
-}
-/** Para sa incidents: kapag walang branch ang account, lahat ng branch ang puwede */
-function open_branches(): array { return my_branches() ?: BRANCHES; }
-function branch_name(string $b): string { return BRANCHES[$b] ?? 'No branch'; }
-/** Mga branch na puwedeng makita ng naka-login */
-function my_branches(): array {
-    global $ME;
-    if ($ME['global']) return BRANCHES;
-    $b = strtolower($ME['emp']['branch'] ?? '');
-    return isset(BRANCHES[$b]) ? [$b => BRANCHES[$b]] : [];
-}
-/** SQL "IN (...)" para sa branch scope */
-function scope(string $col): array {
-    $b = array_keys(my_branches());
-    if (!$b) return ['1=0', []];
-    return ["$col IN (" . implode(',', array_fill(0, count($b), '?')) . ')', $b];
-}
-function staff_list(): array {
-    global $ME;
-    [$w, $p] = scope('branch');
-    if ($ME['global']) $w = "($w OR branch = '')";
-    return all("SELECT * FROM ft_people WHERE $w ORDER BY full_name", $p);
-}
-/** Employee na nasa branch scope ko, kung hindi ay error */
-function staff_or_fail(int $id): array {
-    foreach (staff_list() as $s) if ((int)$s['id'] === $id) return $s;
-    throw new UserError('Employee not found in your branch.');
-}
-function require_manager(): void { global $ME; if (!$ME['manager']) throw new UserError('Only managers and administrators can do this.'); }
-function require_global(): void { global $ME; if (!$ME['global']) throw new UserError('Only the Owner or an administrator can do this.'); }
-function check_branch(string $b): string { if (!isset(my_branches()[$b])) throw new UserError('You do not have access to that branch.'); return $b; }
-function notify(array $employeeIds, string $msg, string $link): void {
-    foreach (array_unique($employeeIds) as $id)
-        if ($id) insert('ft_notifications', ['employee_id' => (int)$id, 'message' => mb_substr($msg, 0, 250), 'link' => $link]);
-}
+
+    /**
+     * Listahan ng mga tao: bawat employee, at bawat login account na walang employee record.
+     * id = employees.id, o negative admin id kapag account lang. Dito nakabase ang tasks, shifts at notifications.
+     */
+    function ft_sync_people(): void {
+
+        try {
+            
+            $accounts = [];
+            
+            foreach (all('SELECT id, username, role FROM admins') as $a) $accounts[(int)$a['id']] = $a;
+            
+            $emps = all('SELECT * FROM employees');
+        
+        } catch (Throwable $e) { 
+            
+            error_log('[features] people sync: ' . $e->getMessage()); 
+            
+            return; 
+            
+        }
+
+        $claimed = [];
+        
+        foreach ($emps as $e) 
+            
+            if (isset($accounts[(int)($e['admin_id'] ?? 0)])) 
+                
+                $claimed[(int)$e['admin_id']] = true;
+
+        $norm = fn($v) => mb_strtolower(preg_replace('/[\s._-]+/', '', (string)$v));
+        $want = [];
+
+        foreach ($emps as $e) {
+
+            $aid = (int)($e['admin_id'] ?? 0);
+            
+            if (!isset($accounts[$aid])) { // hindi naka-link: subukang itugma ang pangalan sa username
+                
+                $match = array_filter($accounts, fn($a) => !isset($claimed[(int)$a['id']]) && $norm($a['username']) === $norm($e['full_name'] ?? ''));
+                $aid = count($match) === 1 ? (int)array_key_first($match) : 0;
+                
+                if ($aid) 
+                    
+                    $claimed[$aid] = true;
+            
+            }
+
+            $acc = $accounts[$aid] ?? null;
+            
+            $want[(int)$e['id']] = [
+                
+                $aid ?: null, 
+                
+                (string)($e['full_name'] ?? 'Employee'), strtolower((string)($e['branch'] ?? '')), 
+                (string)($acc['role'] ?? $e['role'] ?? 'staff'), 
+                (string)($e['position'] ?? ''), 
+                (string)($acc['username'] ?? '')
+                
+            ];
+
+        }
+
+        foreach ($accounts as $aid => $a)
+
+            if (!isset($claimed[$aid])) 
+                
+                $want[-$aid] = [$aid, (string)$a['username'], '', (string)$a['role'], '', (string)$a['username']];
+
+        $have = [];
+        
+        foreach (all('SELECT * FROM ft_people') as $r) 
+            
+            $have[(int)$r['id']] = [
+                
+                $r['admin_id'] === null ? null : (int)$r['admin_id'], 
+                $r['full_name'], 
+                $r['branch'], 
+                $r['role'], 
+                $r['position'], 
+                $r['login']
+                
+            ];
+
+        foreach ($want as $id => $v) {
+            
+            if (!isset($have[$id])) 
+                
+                run('INSERT IGNORE INTO ft_people (id, admin_id, full_name, branch, role, position, login) VALUES (?, ?, ?, ?, ?, ?, ?)', array_merge([$id], $v));
+            
+            elseif ($have[$id] !== $v) 
+                
+                run('UPDATE ft_people SET admin_id = ?, full_name = ?, branch = ?, role = ?, position = ?, login = ? WHERE id = ?', array_merge($v, [$id]));
+
+        }
+
+        foreach (array_diff_key($have, $want) as $id => $v) {
+
+            // Nagkaroon na ng employee record ang account: ilipat ang dati niyang records
+            if ($id < 0) 
+                
+                foreach ($want as $new => $w) if ($w[0] === -$id) {
+
+                foreach ( [
+                    
+                    'ft_tasks', 
+                    'ft_notifications', 
+                    'ft_shifts', 
+                    'ft_availability', 
+                    'ft_acks'
+                    
+                ] as $t) 
+                
+                run("UPDATE IGNORE $t SET employee_id = ? WHERE employee_id = ?", [$new, $id]);
+                run('UPDATE ft_incidents SET assigned_to = ? WHERE assigned_to = ?', [$new, $id]);
+                
+                break;
+            
+            }
+
+            run('DELETE FROM ft_people WHERE id = ?', [$id]);
+
+        }
+
+    }
+
+    ft_sync_people();
+
+    // ── Sino ang naka-login ─────────────────────────────────────────────────
+    $ME = ['id' => 0, 'name' => '', 'role' => '', 'emp' => null, 'manager' => false, 'global' => false];
+
+    if (!defined('FEAT_PUBLIC')) {
+        
+        $ME['id']   = (int)($_SESSION['admin']['id'] ?? 0);
+        $ME['name'] = (string)($_SESSION['admin']['username'] ?? '');
+        $ME['role'] = (string)($_SESSION['admin']['role'] ?? 'staff');
+        $ME['manager'] = in_array($ME['role'], ['owner', 'super_admin', 'admin', 'manager'], true);
+        $ME['global']  = in_array($ME['role'], ['owner', 'super_admin', 'admin'], true);
+        $ME['ids'] = [];
+
+        foreach (all("SELECT * FROM ft_people WHERE admin_id = ? ORDER BY CASE WHEN branch = '' THEN 1 ELSE 0 END, id DESC", [$ME['id']]) as $row) {
+            
+            $ME['emp'] = $ME['emp'] ?? $row;
+            $ME['ids'][] = (int)$row['id'];
+        
+        }
+
+    }
+
+    function my_emp_id(): int { 
+        
+        global $ME; 
+        
+        return $ME['ids'][0] ?? 0; 
+        
+    }
+
+    function is_me($personId): bool { 
+        
+        global $ME; 
+        
+        return in_array((int)$personId, $ME['ids'] ?? [], true); 
+        
+    }
+
+    /** SQL condition para sa records na akin */
+    function mine(string $col): array {
+
+        global $ME;
+        $ids = $ME['ids'] ?? [];
+        
+        return $ids ? ["$col IN (" . implode(',', array_fill(0, count($ids), '?')) . ')', $ids] : ['1=0', []];
+    
+    }
+
+    /** Para sa incidents: kapag walang branch ang account, lahat ng branch ang puwede */
+    function open_branches(): array { 
+        
+        return my_branches() ?: BRANCHES; 
+        
+    }
+
+    function branch_name(string $b): string { 
+        
+        return BRANCHES[$b] ?? 'No branch'; 
+        
+    }
+
+    /** Mga branch na puwedeng makita ng naka-login */
+    function my_branches(): array {
+
+        global $ME;
+        
+        if ($ME['global']) 
+            
+            return BRANCHES;
+        
+        $b = strtolower($ME['emp']['branch'] ?? '');
+        
+        return isset(BRANCHES[$b]) ? [$b => BRANCHES[$b]] : [];
+    
+    }
+    
+    /** SQL "IN (...)" para sa branch scope */
+    function scope(string $col): array {
+        
+        $b = array_keys(my_branches());
+        
+        if (!$b) 
+            
+            return ['1=0', []];
+        
+        return ["$col IN (" . implode(',', array_fill(0, count($b), '?')) . ')', $b];
+    
+    }
+
+    function staff_list(): array {
+
+        global $ME;
+        
+        [$w, $p] = scope('branch');
+        
+        if ($ME['global']) 
+            
+            $w = "($w OR branch = '')";
+        
+        return all("SELECT * FROM ft_people WHERE $w ORDER BY full_name", $p);
+    
+    }
+
+    /** Employee na nasa branch scope ko, kung hindi ay error */
+    function staff_or_fail(int $id): array {
+        
+        foreach (staff_list() as $s) 
+            
+            if ((int)$s['id'] === $id) 
+                
+                return $s;
+        
+        throw new UserError('Employee not found in your branch.');
+    
+    }
+    
+    function require_manager(): void { 
+        
+        global $ME; 
+        
+        if (!$ME['manager']) 
+            
+            throw new UserError('Only managers and administrators can do this.'); 
+            
+    }
+
+    function require_global(): void { 
+        
+        global $ME; 
+        
+        if (!$ME['global']) 
+            
+            throw new UserError('Only the Owner or an administrator can do this.'); 
+            
+    }
+
+    function check_branch(string $b): string { 
+        
+        if (!isset(my_branches()[$b])) 
+            
+            throw new UserError('You do not have access to that branch.'); 
+            
+        return $b; 
+        
+    }
+
+    function notify(array $employeeIds, string $msg, string $link): void {
+
+        foreach (array_unique($employeeIds) as $id)
+            
+            if ($id) 
+                
+                insert('ft_notifications', [
+                    
+                    'employee_id' => (int)$id, 
+                    'message' => mb_substr($msg, 0, 250), 
+                    'link' => $link
+                    
+                ]
+                
+                );
+                
+    }
 
 // ── Input validation ────────────────────────────────────────────────────
 function in_str(string $k, int $max = 150, bool $required = true): string {
