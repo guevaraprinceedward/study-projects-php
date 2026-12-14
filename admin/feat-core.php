@@ -444,148 +444,393 @@
                 ]
                 
                 );
+
+    }
+
+    // ── Input validation ────────────────────────────────────────────────────
+    function in_str(string $k, int $max = 150, bool $required = true): string {
+
+        $v = $_POST[$k] ?? '';
+        $v = is_string($v) ? trim($v) : '';
+        
+        $label = ucfirst(str_replace('_', ' ', $k));
+        
+        if ($required && $v === '') 
+            
+            throw new UserError("$label is required.");
+        
+        if (mb_strlen($v) > $max) 
+            
+            throw new UserError("$label is too long (max $max characters).");
+        
+        return $v;
+
+    }
+
+    function in_int(string $k): int { 
+        
+        return (int)(is_scalar($_POST[$k] ?? null) ? $_POST[$k] : 0); 
+        
+    }
+
+    function in_num(string $k, float $min = 0): float {
+        
+        $v = $_POST[$k] ?? '';
+        
+        $label = ucfirst(str_replace('_', ' ', $k));
+        
+        if (!is_numeric($v) || (float)$v < $min || (float)$v > 99999999) 
+            
+            throw new UserError("$label must be a number, at least $min.");
+        
+        return round((float)$v, 2);
+    
+    }
+
+    function in_choice(string $k, array $allowed): string {
+        
+        $v = $_POST[$k] ?? '';
+        
+        if (!is_string($v) || !array_key_exists($v, $allowed)) 
+            
+            throw new UserError('Please choose a valid ' . str_replace('_', ' ', $k) . '.');
+        
+        return $v;
+    
+    }
+
+    function valid_date(string $v): bool { 
+        
+        $d = DateTime::createFromFormat('!Y-m-d', $v); 
+        
+        return $d && $d->format('Y-m-d') === $v; 
+        
+    }
+
+    function in_date(string $k, bool $required = true): ?string {
+        
+        $v = in_str($k, 10, $required);
+        
+        if ($v === '') 
+            
+            return null;
+        
+        if (!valid_date($v)) throw new UserError('Invalid date.');
+        return $v;
+    }
+
+    function get_date(string $k, string $default): string { 
+        
+        $v = $_GET[$k] ?? ''; 
+        
+        return is_string($v) && valid_date($v) ? $v : $default; 
+        
+    }
+
+    function get_choice(string $k, array $allowed, string $default): string { 
+        
+        $v = $_GET[$k] ?? ''; 
+        
+        return is_string($v) && isset($allowed[$v]) ? $v : $default; 
+        
+    }
+
+    /** Maikling paglalarawan ng record na ginalaw (kinukuha bago ang action para gumana rin sa delete) */
+
+    function activity_subject(string $action): string {
+        
+        $post = fn(string $k) => is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
+        
+        if (basename($_SERVER['SCRIPT_NAME']) === 'customer-feedback.php') 
+            
+            return ''; // huwag ilagay ang sinulat ng customer
+        
+        foreach ( [
+            
+            'title', 
+            'label', 
+            'description', 
+            'name', 
+            'reason'
+            
+        ] as $k) 
+        
+        if ($post($k) !== '') 
+            
+            return $post($k);
+
+        if ((int)$post('employee')) 
+            
+            return (string)val('SELECT full_name FROM ft_people WHERE id = ?', [(int)$post('employee')]);
+
+        
+            $id = (int)$post('id');
+        
+        if (!$id) 
+            
+            return '';
+        
+            $page = basename($_SERVER['SCRIPT_NAME']);
+
+            $map = [
                 
+                'admin-staff-tasks.php' => str_ends_with($action, '_item') ? 'SELECT label FROM ft_checklist_items WHERE id = ?' : 'SELECT title FROM ft_tasks WHERE id = ?',
+                'admin-incidents.php' => 'SELECT title FROM ft_incidents WHERE id = ?',
+                'admin-announcements.php' => 'SELECT title FROM ft_announcements WHERE id = ?',
+                'admin-feedback.php' => 'SELECT ref_code FROM ft_feedback WHERE id = ?',
+                'admin-permissions.php' => 'SELECT p.full_name FROM ft_access a JOIN ft_people p ON p.admin_id = a.admin_id WHERE a.id = ?',
+                'admin-cash.php' => 'SELECT cashier_name FROM ft_cash_sessions WHERE id = ?',
+                'admin-shifts.php' => $action === 'remove' ? 'SELECT p.full_name FROM ft_shifts s JOIN ft_people p ON p.id = s.employee_id WHERE s.id = ?' : 'SELECT p.full_name FROM ft_swaps s JOIN ft_people p ON p.id = s.from_employee_id WHERE s.id = ?',
+            
+            ];
+        
+        if ($page === 'admin-expenses.php' && in_array($action, ['decide_po', 'receive'], true)) 
+            
+            return 'PO-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
+
+        if ($page === 'admin-expenses.php' && $action === 'delete_expense') 
+            
+            return (string)val('SELECT description FROM ft_expenses WHERE id = ?', [$id]);
+
+        return isset($map[$page]) ? (string)val($map[$page], [$id]) : '';
+
     }
 
-// ── Input validation ────────────────────────────────────────────────────
-function in_str(string $k, int $max = 150, bool $required = true): string {
-    $v = $_POST[$k] ?? '';
-    $v = is_string($v) ? trim($v) : '';
-    $label = ucfirst(str_replace('_', ' ', $k));
-    if ($required && $v === '') throw new UserError("$label is required.");
-    if (mb_strlen($v) > $max) throw new UserError("$label is too long (max $max characters).");
-    return $v;
-}
-function in_int(string $k): int { return (int)(is_scalar($_POST[$k] ?? null) ? $_POST[$k] : 0); }
-function in_num(string $k, float $min = 0): float {
-    $v = $_POST[$k] ?? '';
-    $label = ucfirst(str_replace('_', ' ', $k));
-    if (!is_numeric($v) || (float)$v < $min || (float)$v > 99999999) throw new UserError("$label must be a number, at least $min.");
-    return round((float)$v, 2);
-}
-function in_choice(string $k, array $allowed): string {
-    $v = $_POST[$k] ?? '';
-    if (!is_string($v) || !array_key_exists($v, $allowed)) throw new UserError('Please choose a valid ' . str_replace('_', ' ', $k) . '.');
-    return $v;
-}
-function valid_date(string $v): bool { $d = DateTime::createFromFormat('!Y-m-d', $v); return $d && $d->format('Y-m-d') === $v; }
-function in_date(string $k, bool $required = true): ?string {
-    $v = in_str($k, 10, $required);
-    if ($v === '') return null;
-    if (!valid_date($v)) throw new UserError('Invalid date.');
-    return $v;
-}
-function get_date(string $k, string $default): string { $v = $_GET[$k] ?? ''; return is_string($v) && valid_date($v) ? $v : $default; }
-function get_choice(string $k, array $allowed, string $default): string { $v = $_GET[$k] ?? ''; return is_string($v) && isset($allowed[$v]) ? $v : $default; }
+    function log_activity(string $action, string $msg, string $subject): void {
 
-/** Maikling paglalarawan ng record na ginalaw (kinukuha bago ang action para gumana rin sa delete) */
-function activity_subject(string $action): string {
-    $post = fn(string $k) => is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
-    if (basename($_SERVER['SCRIPT_NAME']) === 'customer-feedback.php') return ''; // huwag ilagay ang sinulat ng customer
-    foreach (['title', 'label', 'description', 'name', 'reason'] as $k) if ($post($k) !== '') return $post($k);
-    if ((int)$post('employee')) return (string)val('SELECT full_name FROM ft_people WHERE id = ?', [(int)$post('employee')]);
-    $id = (int)$post('id');
-    if (!$id) return '';
-    $page = basename($_SERVER['SCRIPT_NAME']);
-    $map = [
-        'admin-staff-tasks.php' => str_ends_with($action, '_item') ? 'SELECT label FROM ft_checklist_items WHERE id = ?' : 'SELECT title FROM ft_tasks WHERE id = ?',
-        'admin-incidents.php' => 'SELECT title FROM ft_incidents WHERE id = ?',
-        'admin-announcements.php' => 'SELECT title FROM ft_announcements WHERE id = ?',
-        'admin-feedback.php' => 'SELECT ref_code FROM ft_feedback WHERE id = ?',
-        'admin-permissions.php' => 'SELECT p.full_name FROM ft_access a JOIN ft_people p ON p.admin_id = a.admin_id WHERE a.id = ?',
-        'admin-cash.php' => 'SELECT cashier_name FROM ft_cash_sessions WHERE id = ?',
-        'admin-shifts.php' => $action === 'remove' ? 'SELECT p.full_name FROM ft_shifts s JOIN ft_people p ON p.id = s.employee_id WHERE s.id = ?' : 'SELECT p.full_name FROM ft_swaps s JOIN ft_people p ON p.id = s.from_employee_id WHERE s.id = ?',
+        global $ME;
+        
+        if (in_array($action, ['view', 'read_all'], true)) 
+            
+            return;
+        
+        $public = basename($_SERVER['SCRIPT_NAME']) === 'customer-feedback.php';
+
+        if ($public) 
+            
+            $msg = 'Sent new feedback.';
+        
+        $extra = [];
+        
+        if ($subject !== '') 
+            
+            $extra[] = $subject;
+        
+        foreach ( [
+            
+            'amount' => 'Amount', 
+            'opening_balance' => 'Opening', 
+            'counted_cash' => 'Counted'
+            
+        ] as $k => $l)
+            
+        
+        if (is_numeric($_POST[$k] ?? null)) 
+            
+            $extra[] = "$l " . peso($_POST[$k]);
+
+        try {
+
+            insert('ft_activity', [
+                
+                'actor' => $public ? 'Customer' : $ME['name'], 
+                'role' => $public ? 'customer' : $ME['role'],
+                'page' => basename($_SERVER['SCRIPT_NAME']), 
+                'detail' => mb_substr($msg . ($extra ? ' — ' . implode(' · ', $extra) : ''), 0, 390)
+                
+            ]
+            
+            );
+
+        } catch (Throwable $e) { 
+            
+            error_log('[features] activity: ' . $e->getMessage()); 
+            
+        }
+
+    }
+
+    /** POST handler: CSRF check, run action, tapos redirect (para walang double submit) */
+    function handle(array $actions): void {
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') 
+            
+            return;
+
+        try {
+            
+            if (!$_POST) 
+                
+                throw new UserError('Upload is too large. Try smaller photos.');
+
+            if (!hash_equals($_SESSION['ft_csrf'], (string)($_POST['csrf'] ?? ''))) 
+                
+                throw new UserError('Your session expired. Please try again.');
+
+            $a = (string)($_POST['action'] ?? '');
+            
+            if (!isset($actions[$a])) 
+                
+                throw new UserError('Unknown action.');
+            
+            $subject = activity_subject($a);
+            $msg = $actions[$a]();
+            
+            log_activity($a, $msg ?: 'Saved.', $subject);
+            
+            $_SESSION['ft_flash'] = ['ok', $msg ?: 'Saved.'];
+        
+        } catch (UserError $e) {
+
+            $_SESSION['ft_flash'] = ['err', $e->getMessage()];
+        
+        } catch (Throwable $e) {
+            
+            error_log('[features] ' . $e->getMessage());
+            
+            $_SESSION['ft_flash'] = ['err', 'Something went wrong. Nothing was saved. Check the PHP error log.'];
+        
+        }
+        
+        $qs = $_SERVER['QUERY_STRING'] ?? '';
+        
+        header('Location: ' . basename($_SERVER['SCRIPT_NAME']) . ($qs ? "?$qs" : ''));
+        
+        exit;
+    
+    }
+
+    // ── Access na kailangan ng approval ng Owner (para sa staff) ────────────
+    const GATED = [
+        
+        'shifts' => ['Shift Schedule', 'admin-shifts.php'], 
+        'cash' => ['Cash Drawer', 'admin-cash.php'], 
+        'expenses' => ['Expenses & Purchases', 'admin-expenses.php']
+        
     ];
-    if ($page === 'admin-expenses.php' && in_array($action, ['decide_po', 'receive'], true)) return 'PO-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
-    if ($page === 'admin-expenses.php' && $action === 'delete_expense') return (string)val('SELECT description FROM ft_expenses WHERE id = ?', [$id]);
-    return isset($map[$page]) ? (string)val($map[$page], [$id]) : '';
-}
-function log_activity(string $action, string $msg, string $subject): void {
-    global $ME;
-    if (in_array($action, ['view', 'read_all'], true)) return;
-    $public = basename($_SERVER['SCRIPT_NAME']) === 'customer-feedback.php';
-    if ($public) $msg = 'Sent new feedback.';
-    $extra = [];
-    if ($subject !== '') $extra[] = $subject;
-    foreach (['amount' => 'Amount', 'opening_balance' => 'Opening', 'counted_cash' => 'Counted'] as $k => $l)
-        if (is_numeric($_POST[$k] ?? null)) $extra[] = "$l " . peso($_POST[$k]);
-    try {
-        insert('ft_activity', ['actor' => $public ? 'Customer' : $ME['name'], 'role' => $public ? 'customer' : $ME['role'],
-            'page' => basename($_SERVER['SCRIPT_NAME']), 'detail' => mb_substr($msg . ($extra ? ' — ' . implode(' · ', $extra) : ''), 0, 390)]);
-    } catch (Throwable $e) { error_log('[features] activity: ' . $e->getMessage()); }
-}
 
-/** POST handler: CSRF check, run action, tapos redirect (para walang double submit) */
-function handle(array $actions): void {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') return;
-    try {
-        if (!$_POST) throw new UserError('Upload is too large. Try smaller photos.');
-        if (!hash_equals($_SESSION['ft_csrf'], (string)($_POST['csrf'] ?? ''))) throw new UserError('Your session expired. Please try again.');
-        $a = (string)($_POST['action'] ?? '');
-        if (!isset($actions[$a])) throw new UserError('Unknown action.');
-        $subject = activity_subject($a);
-        $msg = $actions[$a]();
-        log_activity($a, $msg ?: 'Saved.', $subject);
-        $_SESSION['ft_flash'] = ['ok', $msg ?: 'Saved.'];
-    } catch (UserError $e) {
-        $_SESSION['ft_flash'] = ['err', $e->getMessage()];
-    } catch (Throwable $e) {
-        error_log('[features] ' . $e->getMessage());
-        $_SESSION['ft_flash'] = ['err', 'Something went wrong. Nothing was saved. Check the PHP error log.'];
+    function gate(string $feature): void {
+
+        global $ME, $READONLY, $GATE;
+        
+        if ($ME['role'] !== 'staff') 
+            
+            return;
+        
+        $row = one('SELECT * FROM ft_access WHERE admin_id = ? AND feature = ?', [$ME['id'], $feature]);
+        
+        if ($row && $row['status'] === 'approved') 
+            
+            return;
+        
+        [$label, $page] = GATED[$feature];
+        
+        // Makikita ang records, pero walang puwedeng baguhin hangga't walang approval
+        $READONLY = true;
+        
+        $GATE = [
+            
+            'label' => $label, 
+            'page' => $page, 
+            'row' => $row
+            
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'request_access') {
+
+            $_SESSION['ft_flash'] = ['err', "You need the Owner's approval before making changes here."];
+            
+            header('Location: ' . $page); exit;
+        
+        }
+        
+        handle(['request_access' => function () use ($feature, $label, $row, $ME) {
+
+            $reason = in_str('reason', 255);
+
+            if ($row && $row['status'] === 'pending') 
+                
+                throw new UserError('Your request is already waiting for the Owner.');
+
+            if ($row) 
+                
+                run("UPDATE ft_access SET status = 'pending', reason = ?, decided_by = NULL, created_at = NOW() WHERE id = ?", [$reason, (int)$row['id']]);
+
+            else insert('ft_access', [
+                
+                'admin_id' => $ME['id'], 
+                'feature' => $feature, 
+                'reason' => $reason
+                
+            ]
+            
+            );
+
+            $owners = all("SELECT id FROM ft_people WHERE role = 'owner'");
+            
+            notify(array_column($owners, 'id'), "{$ME['name']} is asking for access to $label", 'admin-permissions.php');
+            
+            return 'Request sent. You can use this page once the Owner approves it.';
+        
+        }
+        
+        ]
+        
+        );
+
     }
-    $qs = $_SERVER['QUERY_STRING'] ?? '';
-    header('Location: ' . basename($_SERVER['SCRIPT_NAME']) . ($qs ? "?$qs" : ''));
-    exit;
-}
 
-// ── Access na kailangan ng approval ng Owner (para sa staff) ────────────
-const GATED = ['shifts' => ['Shift Schedule', 'admin-shifts.php'], 'cash' => ['Cash Drawer', 'admin-cash.php'], 'expenses' => ['Expenses & Purchases', 'admin-expenses.php']];
+    function access_notice(): void {
 
-function gate(string $feature): void {
-    global $ME, $READONLY, $GATE;
-    if ($ME['role'] !== 'staff') return;
-    $row = one('SELECT * FROM ft_access WHERE admin_id = ? AND feature = ?', [$ME['id'], $feature]);
-    if ($row && $row['status'] === 'approved') return;
-    [$label, $page] = GATED[$feature];
-    // Makikita ang records, pero walang puwedeng baguhin hangga't walang approval
-    $READONLY = true;
-    $GATE = ['label' => $label, 'page' => $page, 'row' => $row];
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'request_access') {
-        $_SESSION['ft_flash'] = ['err', "You need the Owner's approval before making changes here."];
-        header('Location: ' . $page); exit;
+        global $GATE;
+        
+        if (!$GATE) 
+            
+            return;
+        
+        ['label' => $label, 'page' => $page, 'row' => $row] = $GATE;
+        
+        $status = $row['status'] ?? '';
+        
+        echo '<article class="item"><h3>View only ' . ($status === 'pending' ? pill('Waiting for approval', 'warn') : ($status === 'rejected' ? pill('Not approved', 'bad') : '')) . '</h3>';
+        echo '<p>You can see the records. To make changes in ' . e($label) . ', you need the Owner\'s permission.</p>';
+        
+        if ($status === 'pending') 
+            
+            echo '<p><small>Your request was sent on ' . e(dt($row['created_at'])) . '.</small></p><div><a class="btn" href="' . e($page) . '">Check again</a></div>';
+        
+        else 
+            
+            echo '<form method="post" class="grid">' . hidden('request_access') . field('Why do you need access?', 'reason', 'text', 'required maxlength="255"') . '<div class="wide"><button class="btn primary">Request access</button></div></form>';
+            echo '</article>';
+
     }
-    handle(['request_access' => function () use ($feature, $label, $row, $ME) {
-        $reason = in_str('reason', 255);
-        if ($row && $row['status'] === 'pending') throw new UserError('Your request is already waiting for the Owner.');
-        if ($row) run("UPDATE ft_access SET status = 'pending', reason = ?, decided_by = NULL, created_at = NOW() WHERE id = ?", [$reason, (int)$row['id']]);
-        else insert('ft_access', ['admin_id' => $ME['id'], 'feature' => $feature, 'reason' => $reason]);
-        $owners = all("SELECT id FROM ft_people WHERE role = 'owner'");
-        notify(array_column($owners, 'id'), "{$ME['name']} is asking for access to $label", 'admin-permissions.php');
-        return 'Request sent. You can use this page once the Owner approves it.';
-    }]);
-}
-function access_notice(): void {
-    global $GATE;
-    if (!$GATE) return;
-    ['label' => $label, 'page' => $page, 'row' => $row] = $GATE;
-    $status = $row['status'] ?? '';
-    echo '<article class="item"><h3>View only ' . ($status === 'pending' ? pill('Waiting for approval', 'warn') : ($status === 'rejected' ? pill('Not approved', 'bad') : '')) . '</h3>';
-    echo '<p>You can see the records. To make changes in ' . e($label) . ', you need the Owner\'s permission.</p>';
-    if ($status === 'pending') echo '<p><small>Your request was sent on ' . e(dt($row['created_at'])) . '.</small></p><div><a class="btn" href="' . e($page) . '">Check again</a></div>';
-    else echo '<form method="post" class="grid">' . hidden('request_access') . field('Why do you need access?', 'reason', 'text', 'required maxlength="255"') . '<div class="wide"><button class="btn primary">Request access</button></div></form>';
-    echo '</article>';
-}
 
-// ── HTML helpers ────────────────────────────────────────────────────────
-function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function peso($n): string { return '₱' . number_format((float)$n, 2); }
-function dt(?string $v, string $f = 'M j, Y g:i A'): string { return $v ? date($f, strtotime($v)) : '—'; }
-function pill(string $text, string $tone = ''): string { return '<span class="pill ' . e($tone) . '">' . e($text) . '</span>'; }
-function hidden(string $action, array $more = []): string {
-    $h = '<input type="hidden" name="csrf" value="' . e($_SESSION['ft_csrf']) . '"><input type="hidden" name="action" value="' . e($action) . '">';
-    foreach ($more as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
-    return $h;
-}
+    // ── HTML helpers ────────────────────────────────────────────────────────
+    function e($v): string { 
+        
+        return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); 
+        
+    }
+
+    function peso($n): string { 
+        
+        return '₱' . number_format((float)$n, 2); 
+        
+    }
+
+    function dt(?string $v, string $f = 'M j, Y g:i A'): string { 
+        
+        return $v ? date($f, strtotime($v)) : '—'; 
+        
+    }
+    
+    function pill(string $text, string $tone = ''): string { return '<span class="pill ' . e($tone) . '">' . e($text) . '</span>'; }
+    function hidden(string $action, array $more = []): string {
+        $h = '<input type="hidden" name="csrf" value="' . e($_SESSION['ft_csrf']) . '"><input type="hidden" name="action" value="' . e($action) . '">';
+        foreach ($more as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+        return $h;
+    }
 /** Maliit na form na isang button lang */
 function btn(string $action, array $data, string $label, string $class = '', string $confirm = ''): string {
     if (readonly_page()) return '';
