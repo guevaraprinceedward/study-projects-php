@@ -1,81 +1,144 @@
 <?php
-/**
- * Shared base ng mga bagong feature: database tables, permissions, security at responsive layout.
- * Ilagay sa parehong folder ng admin-config.php.
- */
-require_once __DIR__ . '/admin-config.php';
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-if (!defined('FEAT_PUBLIC')) requireAdmin();
-if (empty($_SESSION['ft_csrf'])) $_SESSION['ft_csrf'] = bin2hex(random_bytes(32));
 
-const BRANCHES = ['laguna' => 'Laguna', 'manila' => 'Manila'];
+    /**
+     * Shared base ng mga bagong feature: database tables, permissions, security at responsive layout.
+     * Ilagay sa parehong folder ng admin-config.php.
+     */
+    require_once __DIR__ . '/admin-config.php';
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    if (!defined('FEAT_PUBLIC')) requireAdmin();
+    if (empty($_SESSION['ft_csrf'])) $_SESSION['ft_csrf'] = bin2hex(random_bytes(32));
 
-class UserError extends Exception {}
+    const BRANCHES = ['laguna' => 'Laguna', 'manila' => 'Manila'];
 
-// ── Database helpers (prepared statements lahat) ────────────────────────
-function db_run(string $sql, array $p = []) {
-    global $conn;
-    $st = $conn->prepare($sql);
-    if (!$st) throw new RuntimeException('Database error: ' . $conn->error);
-    if ($p) {
-        $types = '';
-        foreach ($p as $v) $types .= is_int($v) ? 'i' : (is_float($v) ? 'd' : 's');
-        $st->bind_param($types, ...$p);
+    class UserError extends Exception {}
+
+    // ── Database helpers (prepared statements lahat) ────────────────────────
+    function db_run(string $sql, array $p = []) {
+
+        global $conn;
+        $st = $conn->prepare($sql);
+        
+        if (!$st) 
+            
+            throw new RuntimeException('Database error: ' . $conn->error);
+        
+        if ($p) {
+            
+            $types = '';
+            
+            foreach ($p as $v) 
+                
+                $types .= is_int($v) ? 'i' : (is_float($v) ? 'd' : 's');
+            
+            $st->bind_param($types, ...$p);
+        
+        }
+
+        if (!$st->execute()) 
+            
+            throw new RuntimeException('Database error: ' . $st->error);
+        
+        return $st;
+    
     }
-    if (!$st->execute()) throw new RuntimeException('Database error: ' . $st->error);
-    return $st;
-}
-function all(string $sql, array $p = []): array {
-    $r = db_run($sql, $p)->get_result();
-    return $r ? $r->fetch_all(MYSQLI_ASSOC) : [];
-}
-function one(string $sql, array $p = []): ?array { return all($sql, $p)[0] ?? null; }
-function val(string $sql, array $p = []) { $r = one($sql, $p); return $r ? reset($r) : null; }
-function run(string $sql, array $p = []): int { return (int)db_run($sql, $p)->affected_rows; }
-function insert(string $table, array $data): int {
-    global $conn;
-    $cols = implode(',', array_keys($data));
-    $marks = implode(',', array_fill(0, count($data), '?'));
-    db_run("INSERT INTO $table ($cols) VALUES ($marks)", array_values($data));
-    return (int)$conn->insert_id;
-}
-function tx(callable $fn) {
-    global $conn;
-    $conn->begin_transaction();
-    try { $out = $fn(); $conn->commit(); return $out; }
-    catch (Throwable $e) { $conn->rollback(); throw $e; }
-}
+    
+    function all(string $sql, array $p = []): array {
+        
+        $r = db_run($sql, $p)->get_result();
+        
+        return $r ? $r->fetch_all(MYSQLI_ASSOC) : [];
+    
+    }
+    
+    function one(string $sql, array $p = []): ?array { 
+        
+        return all($sql, $p)[0] ?? null; 
+        
+    }
 
-function ft_schema(): void {
-    global $conn;
-    $id = 'id INT AUTO_INCREMENT PRIMARY KEY';
-    $now = 'created_at DATETIME DEFAULT CURRENT_TIMESTAMP';
-    $tables = [
-        'ft_notifications' => "$id, employee_id INT NOT NULL, message VARCHAR(255) NOT NULL, link VARCHAR(120), read_at DATETIME NULL, $now",
-        'ft_tasks' => "$id, branch VARCHAR(20) NOT NULL, employee_id INT NOT NULL, title VARCHAR(150) NOT NULL, details TEXT, priority VARCHAR(10) NOT NULL, due_at DATETIME NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending', remarks TEXT, completed_at DATETIME NULL, created_by VARCHAR(100), $now",
-        'ft_checklist_items' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, label VARCHAR(150) NOT NULL, active TINYINT NOT NULL DEFAULT 1",
-        'ft_checklist_logs' => "$id, item_id INT NOT NULL, log_date DATE NOT NULL, done_by VARCHAR(100) NOT NULL, done_at DATETIME NOT NULL, UNIQUE (item_id, log_date)",
-        'ft_shifts' => "$id, employee_id INT NOT NULL, shift_date DATE NOT NULL, shift_type VARCHAR(10) NOT NULL, start_time VARCHAR(5), end_time VARCHAR(5), note VARCHAR(150), UNIQUE (employee_id, shift_date)",
-        'ft_availability' => "$id, employee_id INT NOT NULL, weekday INT NOT NULL, available TINYINT NOT NULL, note VARCHAR(150), UNIQUE (employee_id, weekday)",
-        'ft_swaps' => "$id, shift_id INT NOT NULL, from_employee_id INT NOT NULL, to_employee_id INT NOT NULL, shift_date DATE NOT NULL, reason VARCHAR(255), status VARCHAR(10) NOT NULL DEFAULT 'pending', decided_by VARCHAR(100), $now",
-        'ft_cash_sessions' => "$id, branch VARCHAR(20) NOT NULL, cashier_admin_id INT NOT NULL, cashier_name VARCHAR(100) NOT NULL, opening DECIMAL(12,2) NOT NULL, opened_at DATETIME NOT NULL, closed_at DATETIME NULL, cash_sales DECIMAL(12,2) NULL, expected DECIMAL(12,2) NULL, counted DECIMAL(12,2) NULL, difference DECIMAL(12,2) NULL, remarks TEXT, closed_by VARCHAR(100), open_key VARCHAR(20) NULL UNIQUE",
-        'ft_cash_moves' => "$id, session_id INT NOT NULL, kind VARCHAR(5) NOT NULL, amount DECIMAL(12,2) NOT NULL, reason VARCHAR(255) NOT NULL, recorded_by VARCHAR(100), $now",
-        'ft_suppliers' => "$id, name VARCHAR(150) NOT NULL, contact VARCHAR(100), phone VARCHAR(50), email VARCHAR(120), address VARCHAR(255), active TINYINT NOT NULL DEFAULT 1",
-        'ft_expenses' => "$id, branch VARCHAR(20) NOT NULL, expense_date DATE NOT NULL, category VARCHAR(30) NOT NULL, description VARCHAR(255) NOT NULL, amount DECIMAL(12,2) NOT NULL, supplier_id INT NULL, recorded_by VARCHAR(100), $now",
-        'ft_po' => "$id, branch VARCHAR(20) NOT NULL, supplier_id INT NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'submitted', notes VARCHAR(255), expected_date DATE NULL, created_by VARCHAR(100), decided_by VARCHAR(100), $now",
-        'ft_po_items' => "$id, po_id INT NOT NULL, item_name VARCHAR(150) NOT NULL, unit VARCHAR(20), qty DECIMAL(10,2) NOT NULL, unit_cost DECIMAL(12,2) NOT NULL, received_qty DECIMAL(10,2) NOT NULL DEFAULT 0",
-        'ft_feedback' => "$id, ref_code VARCHAR(20) NOT NULL UNIQUE, branch VARCHAR(20) NOT NULL, customer_name VARCHAR(100), contact VARCHAR(120), rating INT NOT NULL, service_rating INT NULL, product_name VARCHAR(150), product_rating INT NULL, is_complaint TINYINT NOT NULL DEFAULT 0, message TEXT, status VARCHAR(10) NOT NULL DEFAULT 'new', response TEXT, responded_by VARCHAR(100), $now",
-        'ft_announcements' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(15) NOT NULL, title VARCHAR(150) NOT NULL, body TEXT NOT NULL, posted_by VARCHAR(100), $now",
-        'ft_acks' => "$id, announcement_id INT NOT NULL, employee_id INT NOT NULL, viewed_at DATETIME NOT NULL, ack_at DATETIME NULL, UNIQUE (announcement_id, employee_id)",
-        'ft_incidents' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, equipment VARCHAR(120), title VARCHAR(150) NOT NULL, description TEXT NOT NULL, severity VARCHAR(10) NOT NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending', assigned_to INT NULL, reporter_admin_id INT NOT NULL, reporter_name VARCHAR(100), resolved_at DATETIME NULL, $now",
-        'ft_incident_photos' => "$id, incident_id INT NOT NULL, filename VARCHAR(80) NOT NULL",
-        'ft_incident_logs' => "$id, incident_id INT NOT NULL, status VARCHAR(12) NOT NULL, note TEXT, cost DECIMAL(12,2) NOT NULL DEFAULT 0, by_name VARCHAR(100), $now",
-        'ft_activity' => "$id, actor VARCHAR(100) NOT NULL, role VARCHAR(20) NOT NULL, page VARCHAR(60) NOT NULL, detail VARCHAR(400) NOT NULL, $now",
-        'ft_people' => "id INT NOT NULL PRIMARY KEY, admin_id INT NULL, full_name VARCHAR(150) NOT NULL, branch VARCHAR(20) NOT NULL, role VARCHAR(20) NOT NULL, position VARCHAR(100), login VARCHAR(100)",
-        'ft_access' => "$id, admin_id INT NOT NULL, feature VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending', reason VARCHAR(255), decided_by VARCHAR(100), $now, UNIQUE (admin_id, feature)",
-    ];
-    foreach ($tables as $name => $cols) $conn->query("CREATE TABLE IF NOT EXISTS $name ($cols)");
-}
+    function val(string $sql, array $p = []) { 
+        
+        $r = one($sql, $p); 
+        
+        return $r ? reset($r) : null; 
+        
+    }
+
+    function run(string $sql, array $p = []): int { 
+        
+        return (int)db_run($sql, $p)->affected_rows; 
+        
+    }
+
+    function insert(string $table, array $data): int {
+
+        global $conn;
+        
+        $cols = implode(',', array_keys($data));
+        $marks = implode(',', array_fill(0, count($data), '?'));
+        
+        db_run("INSERT INTO $table ($cols) VALUES ($marks)", array_values($data));
+        
+        return (int)$conn->insert_id;
+    
+    }
+
+    function tx(callable $fn) {
+        
+        global $conn;
+        
+        $conn->begin_transaction();
+        
+        try { 
+            
+            $out = $fn(); 
+            $conn->commit(); 
+            
+            return $out; 
+            
+        }
+
+        catch (Throwable $e) { 
+            
+            $conn->rollback(); 
+            
+            throw $e; 
+            
+        }
+        
+    }
+
+    function ft_schema(): void {
+        global $conn;
+        $id = 'id INT AUTO_INCREMENT PRIMARY KEY';
+        $now = 'created_at DATETIME DEFAULT CURRENT_TIMESTAMP';
+        $tables = [
+            'ft_notifications' => "$id, employee_id INT NOT NULL, message VARCHAR(255) NOT NULL, link VARCHAR(120), read_at DATETIME NULL, $now",
+            'ft_tasks' => "$id, branch VARCHAR(20) NOT NULL, employee_id INT NOT NULL, title VARCHAR(150) NOT NULL, details TEXT, priority VARCHAR(10) NOT NULL, due_at DATETIME NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending', remarks TEXT, completed_at DATETIME NULL, created_by VARCHAR(100), $now",
+            'ft_checklist_items' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, label VARCHAR(150) NOT NULL, active TINYINT NOT NULL DEFAULT 1",
+            'ft_checklist_logs' => "$id, item_id INT NOT NULL, log_date DATE NOT NULL, done_by VARCHAR(100) NOT NULL, done_at DATETIME NOT NULL, UNIQUE (item_id, log_date)",
+            'ft_shifts' => "$id, employee_id INT NOT NULL, shift_date DATE NOT NULL, shift_type VARCHAR(10) NOT NULL, start_time VARCHAR(5), end_time VARCHAR(5), note VARCHAR(150), UNIQUE (employee_id, shift_date)",
+            'ft_availability' => "$id, employee_id INT NOT NULL, weekday INT NOT NULL, available TINYINT NOT NULL, note VARCHAR(150), UNIQUE (employee_id, weekday)",
+            'ft_swaps' => "$id, shift_id INT NOT NULL, from_employee_id INT NOT NULL, to_employee_id INT NOT NULL, shift_date DATE NOT NULL, reason VARCHAR(255), status VARCHAR(10) NOT NULL DEFAULT 'pending', decided_by VARCHAR(100), $now",
+            'ft_cash_sessions' => "$id, branch VARCHAR(20) NOT NULL, cashier_admin_id INT NOT NULL, cashier_name VARCHAR(100) NOT NULL, opening DECIMAL(12,2) NOT NULL, opened_at DATETIME NOT NULL, closed_at DATETIME NULL, cash_sales DECIMAL(12,2) NULL, expected DECIMAL(12,2) NULL, counted DECIMAL(12,2) NULL, difference DECIMAL(12,2) NULL, remarks TEXT, closed_by VARCHAR(100), open_key VARCHAR(20) NULL UNIQUE",
+            'ft_cash_moves' => "$id, session_id INT NOT NULL, kind VARCHAR(5) NOT NULL, amount DECIMAL(12,2) NOT NULL, reason VARCHAR(255) NOT NULL, recorded_by VARCHAR(100), $now",
+            'ft_suppliers' => "$id, name VARCHAR(150) NOT NULL, contact VARCHAR(100), phone VARCHAR(50), email VARCHAR(120), address VARCHAR(255), active TINYINT NOT NULL DEFAULT 1",
+            'ft_expenses' => "$id, branch VARCHAR(20) NOT NULL, expense_date DATE NOT NULL, category VARCHAR(30) NOT NULL, description VARCHAR(255) NOT NULL, amount DECIMAL(12,2) NOT NULL, supplier_id INT NULL, recorded_by VARCHAR(100), $now",
+            'ft_po' => "$id, branch VARCHAR(20) NOT NULL, supplier_id INT NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'submitted', notes VARCHAR(255), expected_date DATE NULL, created_by VARCHAR(100), decided_by VARCHAR(100), $now",
+            'ft_po_items' => "$id, po_id INT NOT NULL, item_name VARCHAR(150) NOT NULL, unit VARCHAR(20), qty DECIMAL(10,2) NOT NULL, unit_cost DECIMAL(12,2) NOT NULL, received_qty DECIMAL(10,2) NOT NULL DEFAULT 0",
+            'ft_feedback' => "$id, ref_code VARCHAR(20) NOT NULL UNIQUE, branch VARCHAR(20) NOT NULL, customer_name VARCHAR(100), contact VARCHAR(120), rating INT NOT NULL, service_rating INT NULL, product_name VARCHAR(150), product_rating INT NULL, is_complaint TINYINT NOT NULL DEFAULT 0, message TEXT, status VARCHAR(10) NOT NULL DEFAULT 'new', response TEXT, responded_by VARCHAR(100), $now",
+            'ft_announcements' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(15) NOT NULL, title VARCHAR(150) NOT NULL, body TEXT NOT NULL, posted_by VARCHAR(100), $now",
+            'ft_acks' => "$id, announcement_id INT NOT NULL, employee_id INT NOT NULL, viewed_at DATETIME NOT NULL, ack_at DATETIME NULL, UNIQUE (announcement_id, employee_id)",
+            'ft_incidents' => "$id, branch VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, equipment VARCHAR(120), title VARCHAR(150) NOT NULL, description TEXT NOT NULL, severity VARCHAR(10) NOT NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending', assigned_to INT NULL, reporter_admin_id INT NOT NULL, reporter_name VARCHAR(100), resolved_at DATETIME NULL, $now",
+            'ft_incident_photos' => "$id, incident_id INT NOT NULL, filename VARCHAR(80) NOT NULL",
+            'ft_incident_logs' => "$id, incident_id INT NOT NULL, status VARCHAR(12) NOT NULL, note TEXT, cost DECIMAL(12,2) NOT NULL DEFAULT 0, by_name VARCHAR(100), $now",
+            'ft_activity' => "$id, actor VARCHAR(100) NOT NULL, role VARCHAR(20) NOT NULL, page VARCHAR(60) NOT NULL, detail VARCHAR(400) NOT NULL, $now",
+            'ft_people' => "id INT NOT NULL PRIMARY KEY, admin_id INT NULL, full_name VARCHAR(150) NOT NULL, branch VARCHAR(20) NOT NULL, role VARCHAR(20) NOT NULL, position VARCHAR(100), login VARCHAR(100)",
+            'ft_access' => "$id, admin_id INT NOT NULL, feature VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending', reason VARCHAR(255), decided_by VARCHAR(100), $now, UNIQUE (admin_id, feature)",
+        ];
+        foreach ($tables as $name => $cols) $conn->query("CREATE TABLE IF NOT EXISTS $name ($cols)");
+    }
 if (($_SESSION['ft_schema'] ?? '') !== 'v5' || !defined('FEAT_POLL')) { ft_schema(); $_SESSION['ft_schema'] = 'v5'; }
 
 /**
