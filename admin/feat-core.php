@@ -824,75 +824,173 @@
         return $v ? date($f, strtotime($v)) : '—'; 
         
     }
-    
-    function pill(string $text, string $tone = ''): string { return '<span class="pill ' . e($tone) . '">' . e($text) . '</span>'; }
+
+    function pill(string $text, string $tone = ''): string { 
+        
+        return '<span class="pill ' . e($tone) . '">' . e($text) . '</span>'; 
+        
+    }
+
     function hidden(string $action, array $more = []): string {
+        
         $h = '<input type="hidden" name="csrf" value="' . e($_SESSION['ft_csrf']) . '"><input type="hidden" name="action" value="' . e($action) . '">';
+        
         foreach ($more as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+        
         return $h;
+    
     }
-/** Maliit na form na isang button lang */
-function btn(string $action, array $data, string $label, string $class = '', string $confirm = ''): string {
-    if (readonly_page()) return '';
-    $c = $confirm ? ' data-confirm="' . e($confirm) . '"' : '';
-    return '<form method="post" class="inline"' . $c . '>' . hidden($action, $data) . '<button class="btn ' . e($class) . '">' . e($label) . '</button></form>';
-}
-function readonly_page(): bool { global $READONLY; return !empty($READONLY); }
-/** Button na nagbubukas ng form; walang lalabas kung walang form */
-function drop(string $label, string $form, string $class = ''): string {
-    return $form === '' ? '' : '<details><summary class="btn ' . e($class) . '">' . e($label) . '</summary>' . $form . '</details>';
-}
-function field(string $label, string $name, string $type = 'text', string $attr = 'required', $value = ''): string {
-    $input = $type === 'textarea'
-        ? "<textarea name=\"$name\" rows=\"3\" $attr>" . e($value) . '</textarea>'
-        : "<input type=\"$type\" name=\"$name\" value=\"" . e($value) . "\" $attr>";
-    return '<label class="field' . ($type === 'textarea' ? ' wide' : '') . '"><span>' . e($label) . '</span>' . $input . '</label>';
-}
-function select(string $label, string $name, array $options, $selected = '', string $attr = 'required'): string {
-    $h = '<label class="field"><span>' . e($label) . "</span><select name=\"$name\" $attr>";
-    foreach ($options as $v => $t) $h .= '<option value="' . e($v) . '"' . ((string)$v === (string)$selected ? ' selected' : '') . '>' . e($t) . '</option>';
-    return $h . '</select></label>';
-}
-function person_label(array $s): string {
-    return $s['full_name'] . ' · ' . branch_name($s['branch']) . ($s['login'] !== '' ? ' (login: ' . $s['login'] . ')' : ' (no login account)');
-}
-function staff_options(array $staff, bool $blank = false): array {
-    $o = $blank ? ['' => '— Select —'] : [];
-    foreach ($staff as $s) $o[$s['id']] = person_label($s);
-    return $o;
-}
-function panel(string $title, string $body, bool $open = false): void {
-    if ($body === '') return;
-    echo '<details class="panel"' . ($open ? ' open' : '') . '><summary>' . e($title) . '</summary><div class="panel-body">' . $body . '</div></details>';
-}
-function form(string $action, string $fields, string $submit = 'Save', array $data = [], string $extra = ''): string {
-    if (readonly_page()) return '';
-    return "<form method=\"post\" class=\"grid\" $extra>" . hidden($action, $data) . $fields . '<div class="wide"><button class="btn primary">' . e($submit) . '</button></div></form>';
-}
-/** Table na nagiging cards sa phone. Ang cells ay HTML na (naka-escape na dapat). */
-function table(array $heads, array $rows, string $empty = 'Nothing here yet.'): void {
-    if (!$rows) { echo '<div class="empty">' . e($empty) . '</div>'; return; }
-    echo '<div class="table-card"><table><thead><tr>';
-    foreach ($heads as $h) echo '<th>' . e($h) . '</th>';
-    echo '</tr></thead><tbody>';
-    foreach ($rows as $r) {
-        echo '<tr>';
-        foreach (array_values($r) as $i => $c) echo '<td data-label="' . e($heads[$i]) . '"><div>' . $c . '</div></td>';
-        echo '</tr>';
+    /** Maliit na form na isang button lang */
+    function btn(string $action, array $data, string $label, string $class = '', string $confirm = ''): string {
+
+        if (readonly_page()) 
+            
+            return '';
+        
+        $c = $confirm ? ' data-confirm="' . e($confirm) . '"' : '';
+        
+        return '<form method="post" class="inline"' . $c . '>' . hidden($action, $data) . '<button class="btn ' . e($class) . '">' . e($label) . '</button></form>';
+
     }
-    echo '</tbody></table></div>';
-}
-function stats(array $items): void {
-    echo '<div class="stats">';
-    foreach ($items as $label => $v) echo '<div class="stat"><span>' . e($label) . '</span><b>' . e($v) . '</b></div>';
-    echo '</div>';
-}
-function heading(string $t): void { echo '<h2>' . e($t) . '</h2>'; }
-function tabs(array $tabs, string $current): void {
-    echo '<div class="tabs">';
-    foreach ($tabs as $k => $t) echo '<a class="' . ($k === $current ? 'on' : '') . '" href="?tab=' . e($k) . '">' . e($t) . '</a>';
-    echo '</div>';
-}
+
+    function readonly_page(): bool { 
+        
+        global $READONLY; 
+        
+        return !empty($READONLY); 
+        
+    }
+
+    /** Button na nagbubukas ng form; walang lalabas kung walang form */
+    function drop(string $label, string $form, string $class = ''): string {
+
+        return $form === '' ? '' : '<details><summary class="btn ' . e($class) . '">' . e($label) . '</summary>' . $form . '</details>';
+    
+    }
+    
+    function field(string $label, string $name, string $type = 'text', string $attr = 'required', $value = ''): string {
+        
+        $input = $type === 'textarea'
+            ? "<textarea name=\"$name\" rows=\"3\" $attr>" . e($value) . '</textarea>'
+            : "<input type=\"$type\" name=\"$name\" value=\"" . e($value) . "\" $attr>";
+        
+        return '<label class="field' . ($type === 'textarea' ? ' wide' : '') . '"><span>' . e($label) . '</span>' . $input . '</label>';
+    
+    }
+    
+    function select(string $label, string $name, array $options, $selected = '', string $attr = 'required'): string {
+        
+        $h = '<label class="field"><span>' . e($label) . "</span><select name=\"$name\" $attr>";
+        
+        foreach ($options as $v => $t) 
+            
+            $h .= '<option value="' . e($v) . '"' . ((string)$v === (string)$selected ? ' selected' : '') . '>' . e($t) . '</option>';
+        
+        return $h . '</select></label>';
+
+    }
+
+    
+    function person_label(array $s): string {
+        
+        return $s['full_name'] . ' · ' . branch_name($s['branch']) . ($s['login'] !== '' ? ' (login: ' . $s['login'] . ')' : ' (no login account)');
+    
+    }
+
+    function staff_options(array $staff, bool $blank = false): array {
+
+        $o = $blank ? ['' => '— Select —'] : [];
+        
+        foreach ($staff as $s) 
+            
+            $o[$s['id']] = person_label($s);
+        
+        return $o;
+
+    }
+    function panel(string $title, string $body, bool $open = false): void {
+        
+        if ($body === '') 
+            
+            return;
+        
+        echo '<details class="panel"' . ($open ? ' open' : '') . '><summary>' . e($title) . '</summary><div class="panel-body">' . $body . '</div></details>';
+    
+    }
+    
+    function form(string $action, string $fields, string $submit = 'Save', array $data = [], string $extra = ''): string {
+        
+        if (readonly_page()) 
+            
+            return '';
+        
+        return "<form method=\"post\" class=\"grid\" $extra>" . hidden($action, $data) . $fields . '<div class="wide"><button class="btn primary">' . e($submit) . '</button></div></form>';
+    
+    }
+
+    /** Table na nagiging cards sa phone. Ang cells ay HTML na (naka-escape na dapat). */
+    function table(array $heads, array $rows, string $empty = 'Nothing here yet.'): void {
+        
+        if (!$rows) { 
+            
+            echo '<div class="empty">' . e($empty) . '</div>'; 
+            
+            return; 
+            
+        }
+        
+        echo '<div class="table-card"><table><thead><tr>';
+        
+        foreach ($heads as $h) 
+            
+            echo '<th>' . e($h) . '</th>';
+            echo '</tr></thead><tbody>';
+        
+        foreach ($rows as $r) {
+            
+            echo '<tr>';
+            
+            foreach (array_values($r) as $i => $c) 
+                
+                echo '<td data-label="' . e($heads[$i]) . '"><div>' . $c . '</div></td>';
+            
+            echo '</tr>';
+
+        }
+
+        echo '</tbody></table></div>';
+        
+    }
+
+    function stats(array $items): void {
+        
+        echo '<div class="stats">';
+        
+        foreach ($items as $label => $v) 
+            
+            echo '<div class="stat"><span>' . e($label) . '</span><b>' . e($v) . '</b></div>';
+        
+        echo '</div>';
+    
+    }
+
+    function heading(string $t): void { 
+        
+        echo '<h2>' . e($t) . '</h2>'; 
+        
+    }
+
+    function tabs(array $tabs, string $current): void {
+        
+        echo '<div class="tabs">';
+        
+        foreach ($tabs as $k => $t) 
+            
+            echo '<a class="' . ($k === $current ? 'on' : '') . '" href="?tab=' . e($k) . '">' . e($t) . '</a>';
+        
+        echo '</div>';
+    
+     }
 
 function ft_styles(): void { ?>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
