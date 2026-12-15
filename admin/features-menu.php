@@ -152,7 +152,7 @@
 </div>
 
 <style>
-    
+
     /* Sariling style at script ng mga dropdown, para gumana sa kahit anong admin page */
 
     .sb-nav .ft-group {
@@ -266,15 +266,70 @@ document.querySelectorAll('.ft-group').forEach(function (group) {
 </script>
 
 <?php
-$ftLink('admin-activity.php', 'Activity Log', $ftIcons['list']);
-if ($ftRole === 'owner') $ftLink('admin-permissions.php', 'Access Requests', $ftIcons['access'], $ftPending ?: ($ftCounts['admin-permissions.php'] ?? 0));
+
+    $ftLink('admin-activity.php', 'Activity Log', $ftIcons['list']);
+
+    if ($ftRole === 'owner') 
+        
+        $ftLink('admin-permissions.php', 'Access Requests', $ftIcons['access'], $ftPending ?: ($ftCounts['admin-permissions.php'] ?? 0));
+
 ?>
 
 <style>
-#ftToast{position:fixed;right:20px;bottom:20px;z-index:1000;width:min(340px,calc(100vw - 24px));background:#1a1a16;border:1px solid #c9a84c;border-radius:8px;padding:14px 44px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.6);font:14px 'Jost',sans-serif;color:#f0ead8;overflow-wrap:anywhere}
-#ftToast a{display:inline-block;margin-top:8px;color:#c9a84c;font-weight:500}
-#ftToast button{position:absolute;top:6px;right:8px;width:30px;height:30px;background:none;border:none;color:#8c8c76;font-size:18px;cursor:pointer}
-@media(max-width:560px){#ftToast{right:12px;bottom:12px}}
+
+    #ftToast {
+        
+        position:fixed;
+        right:20px;
+        bottom:20px;
+        z-index:1000;
+        width:min(340px,calc(100vw - 24px));
+        background:#1a1a16;
+        border:1px solid #c9a84c;
+        border-radius:8px;
+        padding:14px 44px 14px 16px;
+        box-shadow:0 12px 40px rgba(0,0,0,.6);
+        font:14px 'Jost',sans-serif;
+        color:#f0ead8;
+        overflow-wrap:anywhere
+    
+    }
+
+    #ftToast a {
+        
+        display:inline-block;
+        margin-top:8px;
+        color:#c9a84c;
+        font-weight:500
+    
+    }
+
+    #ftToast button {
+        
+        position:absolute;
+        top:6px;
+        right:8px;
+        width:30px;
+        height:30px;
+        background:none;
+        border:none;
+        color:#8c8c76;
+        font-size:18px;
+        cursor:pointer
+    
+    }
+
+    @media(max-width:560px) {
+        
+        #ftToast {
+            
+            right:12px;
+            bottom:12px
+        
+        }
+    
+    }
+
 </style>
 <script>
 /* Live notifications: tumitingin kada 10 segundo, kaya hindi na kailangang i-refresh */
