@@ -230,27 +230,87 @@
             exit; 
             
         }
+
         $conn->query("DELETE FROM $table WHERE id = $id");
         echo json_encode(['success'=>true,'message'=>'Request cancelled.']);
+
         exit;
+
     }
 
-// ── OWNER: REVIEW (APPROVE / REJECT) ─────────────────────────────────────
-if ($action === 'review_leave' || $action === 'review_overtime') {
-    if (!$isOwner) { echo json_encode(['success'=>false,'message'=>'Only the Owner can review requests.']); exit; }
-    $id = (int)($_POST['id'] ?? 0);
-    $decision = $_POST['decision'] ?? '';
-    if (!in_array($decision, ['approved','rejected'], true)) { echo json_encode(['success'=>false,'message'=>'Invalid decision.']); exit; }
+    // ── OWNER: REVIEW (APPROVE / REJECT) ─────────────────────────────────────
+    if ($action === 'review_leave' || $action === 'review_overtime') {
 
-    $table = $action === 'review_leave' ? 'leave_requests' : 'overtime_requests';
-    $stmt = $conn->prepare("UPDATE $table SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'pending'");
-    $stmt->bind_param('sii', $decision, $myAdminId, $id);
-    if ($stmt->execute() && $stmt->affected_rows > 0) {
-        echo json_encode(['success'=>true,'message'=>'Request '.$decision.'.']);
-    } else {
-        echo json_encode(['success'=>false,'message'=>'Could not update — it may have already been reviewed.']);
+        if (!$isOwner) { 
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Only the Owner can review requests.'
+                
+            ]
+            
+            ); 
+            
+            exit; 
+            
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $decision = $_POST['decision'] ?? '';
+        
+        if (!in_array($decision, ['approved','rejected'], true)) { 
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Invalid decision.'
+                
+            ]
+            
+            ); 
+            
+            exit; 
+            
+        }
+
+        $table = $action === 'review_leave' ? 'leave_requests' : 'overtime_requests';
+        $stmt = $conn->prepare("UPDATE $table SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'pending'");
+        $stmt->bind_param('sii', $decision, $myAdminId, $id);
+
+        if ($stmt->execute() && $stmt->affected_rows > 0) {
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Request '.$decision.'.'
+                
+            ]
+            
+        );
+
+        } else {
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Could not update — it may have already been reviewed.'
+                
+            ]
+            
+            );
+
+        }
+
+        exit;
+    
     }
-    exit;
-}
 
-echo json_encode(['success'=>false,'message'=>'Unknown action.']);
+    echo json_encode( [
+        
+        'success'=>false,
+        'message'=>'Unknown action.'
+        
+    ]
+    
+    );
