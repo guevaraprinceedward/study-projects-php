@@ -1,53 +1,105 @@
 <?php
-/* Menu ng mga bagong feature.
-   Para lumabas sa mga luma mong page, ilagay ito bago ang <div class="sb-nav-label">Site</div>:
-       <?php include 'features-menu.php'; ?>
-*/
-global $conn;
-$ftRole = $_SESSION['admin']['role'] ?? 'staff';
-$ftIsManager = in_array($ftRole, ['owner', 'super_admin', 'admin', 'manager'], true);
-// Unread notifications kada page, at pending access requests para sa Owner
-$ftCounts = []; $ftLatest = 0;
-try {
-    $ftAdmin = (int)($_SESSION['admin']['id'] ?? 0);
-    $ftRes = $conn->query("SELECT n.link, COUNT(*) c, MAX(n.id) m FROM ft_notifications n JOIN ft_people p ON p.id = n.employee_id WHERE p.admin_id = $ftAdmin AND n.read_at IS NULL GROUP BY n.link");
-    foreach ($ftRes->fetch_all(MYSQLI_ASSOC) as $ftRow) { $ftCounts[$ftRow['link']] = (int)$ftRow['c']; $ftLatest = max($ftLatest, (int)$ftRow['m']); }
-    // Huwag nang ipakita ang badge ng page na kasalukuyang binubuksan
-    unset($ftCounts[basename($_SERVER['SCRIPT_NAME'])]);
-} catch (Throwable $ex) { $ftCounts = []; }
-$ftPending = 0;
-if ($ftRole === 'owner') {
-    try { $ftPending = (int)$conn->query("SELECT COUNT(*) c FROM ft_access WHERE status = 'pending'")->fetch_assoc()['c']; }
-    catch (Throwable $ex) { $ftPending = 0; }
-}
-$ftIcons = [
-    'tasks' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-    'shifts' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-    'cash' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
-    'finance' => '<path d="M4 2v20l3-2 2.5 2L12 20l2.5 2L17 20l3 2V2z"/><path d="M8 8h8M8 12h6"/>',
-    'feedback' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    'news' => '<path d="M3 11v2l13 5V6zM16 8a4 4 0 0 1 0 8M7 15v5h3v-4"/>',
-    'incidents' => '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
-    'access' => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    'list' => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-    'reports' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
-    'sales' => '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
-    'lowstock' => '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
-    'moves' => '<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
-];
+
+    /* Menu ng mga bagong feature.
+    Para lumabas sa mga luma mong page, ilagay ito bago ang <div class="sb-nav-label">Site</div>:
+        <?php include 'features-menu.php'; ?>
+    */
+    global $conn;
+    
+    $ftRole = $_SESSION['admin']['role'] ?? 'staff';
+    $ftIsManager = in_array($ftRole, ['owner', 'super_admin', 'admin', 'manager'], true);
+    
+    // Unread notifications kada page, at pending access requests para sa Owner
+    $ftCounts = []; $ftLatest = 0;
+    
+    try {
+        
+        $ftAdmin = (int)($_SESSION['admin']['id'] ?? 0);
+
+        $ftRes = $conn->query(
+            
+            " SELECT n.link, COUNT(*) c, MAX(n.id) m FROM ft_notifications n 
+              JOIN ft_people p 
+              ON p.id = n.employee_id 
+              WHERE p.admin_id = $ftAdmin 
+              AND n.read_at IS NULL 
+              GROUP BY n.link
+              
+            ");
+
+        foreach ($ftRes->fetch_all(MYSQLI_ASSOC) as $ftRow) { 
+            
+            $ftCounts[$ftRow['link']] = (int)$ftRow['c']; 
+            $ftLatest = max($ftLatest, (int)$ftRow['m']); 
+            
+        }
+
+        // Huwag nang ipakita ang badge ng page na kasalukuyang binubuksan
+        unset($ftCounts[basename($_SERVER['SCRIPT_NAME'])]);
+    
+    } catch (Throwable $ex) { 
+        
+        $ftCounts = []; 
+        
+    }
+
+    $ftPending = 0;
+
+    if ($ftRole === 'owner') {
+
+        try { 
+            
+            $ftPending = (int)$conn->query(
+                
+                " SELECT COUNT(*) c FROM ft_access 
+                  WHERE status = 'pending'")->fetch_assoc()['c']; 
+                  
+        } catch (Throwable $ex) { 
+            
+            $ftPending = 0; 
+            
+        }
+
+    }
+
+    $ftIcons = [
+
+        'tasks' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+        'shifts' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        'cash' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+        'finance' => '<path d="M4 2v20l3-2 2.5 2L12 20l2.5 2L17 20l3 2V2z"/><path d="M8 8h8M8 12h6"/>',
+        'feedback' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        'news' => '<path d="M3 11v2l13 5V6zM16 8a4 4 0 0 1 0 8M7 15v5h3v-4"/>',
+        'incidents' => '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+        'access' => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        'list' => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        'reports' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+        'sales' => '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+        'lowstock' => '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+        'moves' => '<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
+
+    ];
 
 /** Isang link sa menu */
-$ftLink = function (string $file, string $label, string $icon, int $badge = 0, int $size = 17) {
-    $active = basename($_SERVER['SCRIPT_NAME']) === $file ? 'active' : '';
-    echo '<a href="' . $file . '" data-ft="' . $file . '" class="nav-item ' . $active . '"><span class="nav-icon"><svg width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' . $icon . '</svg></span>'
-        . htmlspecialchars($label) . ($badge ? '<span class="nav-badge">' . $badge . '</span>' : '') . '</a>';
-};
-$ftFinanceOpen = in_array(basename($_SERVER['SCRIPT_NAME']), ['admin-expenses.php', 'admin-cash.php'], true);
+    $ftLink = function (string $file, string $label, string $icon, int $badge = 0, int $size = 17) {
+
+        $active = basename($_SERVER['SCRIPT_NAME']) === $file ? 'active' : '';
+        echo '<a href="' . $file . '" data-ft="' . $file . '" class="nav-item ' . $active . '"><span class="nav-icon"><svg width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' . $icon . '</svg></span>'
+            . htmlspecialchars($label) . ($badge ? '<span class="nav-badge">' . $badge . '</span>' : '') . '</a>';
+            
+    };
+
+    $ftFinanceOpen = in_array(basename($_SERVER['SCRIPT_NAME']), ['admin-expenses.php', 'admin-cash.php'], true);
+
 ?>
+
 <div class="sb-nav-label">Operations</div>
+
 <?php
-$ftLink('admin-staff-tasks.php', 'Staff Tasks', $ftIcons['tasks'], $ftCounts['admin-staff-tasks.php'] ?? 0);
-$ftLink('admin-shifts.php', 'Shift Schedule', $ftIcons['shifts'], $ftCounts['admin-shifts.php'] ?? 0);
+
+    $ftLink('admin-staff-tasks.php', 'Staff Tasks', $ftIcons['tasks'], $ftCounts['admin-staff-tasks.php'] ?? 0);
+    $ftLink('admin-shifts.php', 'Shift Schedule', $ftIcons['shifts'], $ftCounts['admin-shifts.php'] ?? 0);
+
 ?>
 
 <!-- FINANCE DROPDOWN (dating Expenses & Purchases) -->
@@ -69,10 +121,12 @@ $ftLink('admin-shifts.php', 'Shift Schedule', $ftIcons['shifts'], $ftCounts['adm
 
 
 <?php
-$ftLink('admin-feedback.php', 'Customer Feedback', $ftIcons['feedback']);
-$ftReportFiles = ['admin-sales-summary.php', 'admin-cash-reports.php', 'admin-lowstock-alerts.php', 'admin-stock-movements.php', 'admin-incidents.php', 'admin-announcements.php'];
-$ftReportsOpen = in_array(basename($_SERVER['SCRIPT_NAME']), $ftReportFiles, true);
-$ftReportsCount = ($ftCounts['admin-announcements.php'] ?? 0) + ($ftCounts['admin-incidents.php'] ?? 0);
+
+    $ftLink('admin-feedback.php', 'Customer Feedback', $ftIcons['feedback']);
+    $ftReportFiles = ['admin-sales-summary.php', 'admin-cash-reports.php', 'admin-lowstock-alerts.php', 'admin-stock-movements.php', 'admin-incidents.php', 'admin-announcements.php'];
+    $ftReportsOpen = in_array(basename($_SERVER['SCRIPT_NAME']), $ftReportFiles, true);
+    $ftReportsCount = ($ftCounts['admin-announcements.php'] ?? 0) + ($ftCounts['admin-incidents.php'] ?? 0);
+
 ?>
 
 <!-- REPORTS DROPDOWN (dating News & Incidents) -->
@@ -98,20 +152,107 @@ $ftReportsCount = ($ftCounts['admin-announcements.php'] ?? 0) + ($ftCounts['admi
 </div>
 
 <style>
-/* Sariling style at script ng mga dropdown, para gumana sa kahit anong admin page */
-.sb-nav .ft-group{flex-shrink:0}
-.sb-nav .ft-group.open>.nav-toggle .nav-badge{display:none}
-.sb-nav .ft-group .nav-toggle .nav-badge+.nav-chevron{margin-left:0}
-.sb-nav .ft-group>.nav-toggle{width:100%;background:none;border:none;font-family:'Jost',sans-serif;cursor:pointer;text-align:left}
-.sb-nav .ft-group .nav-chevron{margin-left:auto;display:flex;transition:transform .3s}
-.sb-nav .ft-group.open>.nav-toggle .nav-chevron{transform:rotate(180deg)}
-.sb-nav .ft-group.open>.nav-toggle{color:var(--text)}
-.sb-nav .ft-group.has-active>.nav-toggle{color:#e05a5a}
-.sb-nav .ft-group>.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}
-.sb-nav .ft-group.open>.nav-sub{grid-template-rows:1fr}
-.sb-nav .ft-group .nav-sub-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px;margin-left:22px;border-left:1px solid var(--border);visibility:hidden;opacity:0;transition:opacity .3s,visibility .35s}
-.sb-nav .ft-group.open .nav-sub-inner{visibility:visible;opacity:1}
-.sb-nav .ft-group .nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
+    
+    /* Sariling style at script ng mga dropdown, para gumana sa kahit anong admin page */
+
+    .sb-nav .ft-group {
+
+        flex-shrink:0
+
+    }
+
+    .sb-nav .ft-group.open>.nav-toggle .nav-badge {
+
+        display:none
+
+    }
+
+    .sb-nav .ft-group .nav-toggle .nav-badge+.nav-chevron {
+
+        margin-left:0
+
+    }
+
+    .sb-nav .ft-group>.nav-toggle {
+
+        width:100%;
+        background:none;
+        border:none;
+        font-family:'Jost',sans-serif;
+        cursor:pointer;
+        text-align:left
+
+    }
+
+    .sb-nav .ft-group .nav-chevron {
+
+        margin-left:auto;
+        display:flex;
+        transition:transform .3s
+
+    }
+
+    .sb-nav .ft-group.open>.nav-toggle .nav-chevron {
+
+        transform:rotate(180deg)
+
+    }
+
+    .sb-nav .ft-group.open>.nav-toggle {
+
+        color:var(--text)
+
+    }
+
+    .sb-nav .ft-group.has-active>.nav-toggle {
+
+        color:#e05a5a
+
+    }
+
+    .sb-nav .ft-group>.nav-sub {
+
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows .35s
+
+    }
+
+    .sb-nav .ft-group.open>.nav-sub {
+
+        grid-template-rows:1fr
+
+    }
+
+    .sb-nav .ft-group .nav-sub-inner {
+
+        overflow:hidden;
+        min-height:0;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        margin-left:22px;
+        border-left:1px solid var(--border);
+        visibility:hidden;
+        opacity:0;
+        transition:opacity .3s,visibility .35s
+
+    }
+
+    .sb-nav .ft-group.open .nav-sub-inner {
+
+        visibility:visible;
+        opacity:1
+
+    }
+
+    .sb-nav .ft-group .nav-sub .nav-item {
+
+        padding:9px 12px 9px 18px;
+        font-size:13px
+
+    }
+
 </style>
 <script>
 document.querySelectorAll('.ft-group').forEach(function (group) {
