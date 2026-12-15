@@ -332,48 +332,171 @@ document.querySelectorAll('.ft-group').forEach(function (group) {
 
 </style>
 <script>
-/* Live notifications: tumitingin kada 10 segundo, kaya hindi na kailangang i-refresh */
-(function () {
-    var seen = <?= (int)$ftLatest ?>, here = <?= json_encode(basename($_SERVER['SCRIPT_NAME']), JSON_HEX_TAG) ?>;
-    function badge(link, n) {
-        var b = link.querySelector('.nav-badge');
-        if (!n) { if (b) b.remove(); return; }
-        if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; link.appendChild(b); }
-        b.textContent = n;
-    }
-    function toast(item) {
-        var old = document.getElementById('ftToast'); if (old) old.remove();
-        var box = document.createElement('div'); box.id = 'ftToast'; box.setAttribute('role', 'status');
-        var text = document.createElement('div'); text.textContent = item.message; box.appendChild(text);
-        var a = document.createElement('a'); a.textContent = item.link === here ? 'Refresh to view' : 'Open';
-        a.href = /^admin-[a-z-]+\.php$/.test(item.link) ? item.link : 'admin-announcements.php'; box.appendChild(a);
-        var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Dismiss');
-        x.onclick = function () { box.remove(); }; box.appendChild(x);
-        document.body.appendChild(box);
-    }
-    function check() {
-        if (document.hidden) return;
-        fetch('features-notify.php', { cache: 'no-store', credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                document.querySelectorAll('a[data-ft]').forEach(function (l) {
-                    var f = l.getAttribute('data-ft');
-                    if (f !== 'admin-permissions.php') badge(l, d.counts[f] || 0);
-                });
-                document.querySelectorAll('.ft-group').forEach(function (group) {
-                    var total = 0;
-                    group.querySelectorAll('a[data-ft]').forEach(function (l) { total += d.counts[l.getAttribute('data-ft')] || 0; });
-                    var button = group.querySelector('.nav-toggle');
-                    badge(button, total);
-                    var b = button.querySelector('.nav-badge');
-                    if (b) button.insertBefore(b, button.querySelector('.nav-chevron'));
-                });
-                if (d.latest && Number(d.latest.id) > seen) { seen = Number(d.latest.id); toast(d.latest); }
-            })
-            .catch(function () {});
-    }
-    setTimeout(check, 1500);
-    setInterval(check, 10000);
-    document.addEventListener('visibilitychange', check);
-})();
+
+    /* Live notifications: tumitingin kada 10 segundo, kaya hindi na kailangang i-refresh */
+    (function () {
+
+        var seen = <?= (int)$ftLatest ?>, here = <?= json_encode(basename($_SERVER['SCRIPT_NAME']), JSON_HEX_TAG) ?>;
+        
+        function badge(link, n) {
+
+            var b = link.querySelector('.nav-badge');
+            
+            if (!n) { 
+                
+                if (b) 
+                    
+                    b.remove(); 
+                    
+                    return; 
+                
+            }
+
+            if (!b) { 
+                
+                b = document.createElement('span'); 
+                b.className = 'nav-badge'; 
+                
+                link.appendChild(b); 
+            
+            }
+
+            b.textContent = n;
+
+        }
+
+        function toast(item) {
+            
+            var old = document.getElementById('ftToast'); 
+            
+                if (old) 
+                    
+                    old.remove();
+
+            var box = document.createElement('div'); 
+            
+                box.id = 'ftToast'; 
+                box.setAttribute('role', 'status');
+
+            var text = document.createElement('div'); 
+            
+                text.textContent = item.message; 
+                box.appendChild(text);
+
+            var a = document.createElement('a'); 
+            
+                a.textContent = item.link === here ? 'Refresh to view' : 'Open';
+
+            
+            a.href = /^admin-[a-z-]+\.php$/.test(item.link) ? item.link : 'admin-announcements.php'; 
+            
+                box.appendChild(a);
+
+            var x = document.createElement('button'); 
+            
+                x.type = 'button'; 
+                x.textContent = '×'; 
+                x.setAttribute('aria-label', 'Dismiss');
+
+            x.onclick = function () { 
+                
+                box.remove(); 
+            
+            }; 
+            
+            box.appendChild(x);
+            document.body.appendChild(box);
+        
+        }
+
+        function check() {
+
+            if (document.hidden) 
+                
+                return;
+            
+            fetch('features-notify.php', { 
+                
+                cache: 'no-store', 
+                credentials: 'same-origin' 
+            
+            }
+        
+            )
+
+                .then(function (r) { 
+                    
+                    return r.json(); 
+                
+                }
+            
+                )
+
+                .then(function (d) {
+
+                    document.querySelectorAll('a[data-ft]').forEach(function (l) {
+
+                        var f = l.getAttribute('data-ft');
+
+                        if (f !== 'admin-permissions.php') 
+                            
+                            badge(l, d.counts[f] || 0);
+
+                    }
+                
+                    );
+
+                    document.querySelectorAll('.ft-group').forEach(function (group) {
+
+                        var total = 0;
+                        
+                        group.querySelectorAll('a[data-ft]').forEach(function (l) { 
+                            
+                            total += d.counts[l.getAttribute('data-ft')] || 0; 
+                        
+                        }
+                    
+                        );
+
+                        var button = group.querySelector('.nav-toggle');
+                        
+                        badge(button, total);
+                        
+                        var b = button.querySelector('.nav-badge');
+                        
+                        if (b) 
+                            
+                            button.insertBefore(b, button.querySelector('.nav-chevron'));
+
+                    }
+                
+                    );
+
+                    if (d.latest && Number(d.latest.id) > seen) { 
+                        
+                        seen = Number(d.latest.id); 
+                        
+                        toast(d.latest); 
+                    
+                    }
+
+                }
+            
+                )
+
+                .catch(function () {});
+        
+        }
+        
+        setTimeout(check, 1500);
+        setInterval(check, 10000);
+
+        document.addEventListener('visibilitychange', check);
+
+}
+
+)
+    
+();
+
 </script>
