@@ -2110,33 +2110,61 @@ function ft_styles(): void { ?>
         background:rgba(224,90,90,0.5)
 
     }
-    
+
 </style>
 <?php }
 
-/** Mga value na kailangan ng sidebar (kapareho ng admin-dashboard.php) */
-function sidebar_state(): array {
-    global $ME;
-    $count = function (string $sql, array $p = []): int { try { return (int)val($sql, $p); } catch (Throwable $e) { return 0; } };
-    $page = basename($_SERVER['SCRIPT_NAME']);
-    $owner = $ME['role'] === 'owner';
-    return [
-        'currentPage' => $page, 'isOwner' => $owner,
-        'ordOpen' => in_array($page, ['admin-orders.php', 'admin-delivery.php'], true),
-        'invOpen' => in_array($page, ['admin-inventory.php', 'admin-products.php'], true),
-        'attOpen' => in_array($page, ['admin-attendance.php', 'admin-leave-overtime.php'], true),
-        'dlvPendingCount' => $count("SELECT COUNT(*) FROM orders WHERE service_type = 'delivery' AND status = 'pending'"),
-        'pendingCount' => $owner ? $count("SELECT COUNT(*) FROM leave_requests WHERE status = 'pending'") + $count("SELECT COUNT(*) FROM overtime_requests WHERE status = 'pending'") : 0,
-        'toConfirm' => $owner ? 0 : $count("SELECT COUNT(*) FROM payroll p JOIN employees e ON e.id = p.employee_id WHERE e.admin_id = ? AND p.status = 'paid' AND p.received_at IS NULL", [$ME['id']]),
-    ];
-}
+    /** Mga value na kailangan ng sidebar (kapareho ng admin-dashboard.php) */
+    function sidebar_state(): array {
+
+        global $ME;
+        
+        $count = function (string $sql, array $p = []): int { 
+            
+            try { 
+                
+                return (int)val($sql, $p); 
+                
+            } catch (Throwable $e) { 
+                
+                return 0; 
+                
+            } 
+            
+        };
+        
+        $page = basename($_SERVER['SCRIPT_NAME']);
+        $owner = $ME['role'] === 'owner';
+
+        return [
+            
+            'currentPage' => $page, 
+            'isOwner' => $owner,
+            'ordOpen' => in_array($page, ['admin-orders.php', 'admin-delivery.php'], true),
+            'invOpen' => in_array($page, ['admin-inventory.php', 'admin-products.php'], true),
+            'attOpen' => in_array($page, ['admin-attendance.php', 'admin-leave-overtime.php'], true),
+            'dlvPendingCount' => $count("SELECT COUNT(*) FROM orders WHERE service_type = 'delivery' AND status = 'pending'"),
+            'pendingCount' => $owner ? $count("SELECT COUNT(*) FROM leave_requests WHERE status = 'pending'") + $count("SELECT COUNT(*) FROM overtime_requests WHERE status = 'pending'") : 0,
+            'toConfirm' => $owner ? 0 : $count("SELECT COUNT(*) FROM payroll p JOIN employees e ON e.id = p.employee_id WHERE e.admin_id = ? AND p.status = 'paid' AND p.received_at IS NULL", [$ME['id']]),
+        
+        ];
+
+    }
 
 function layout_start(string $title): void {
+
     global $ME, $conn;
+    
     extract(sidebar_state());
-    $flash = $_SESSION['ft_flash'] ?? null; unset($_SESSION['ft_flash']);
+    
+    $flash = $_SESSION['ft_flash'] ?? null; 
+    
+        unset($_SESSION['ft_flash']);
+    
     [$nw, $np] = mine('employee_id');
+    
     run("UPDATE ft_notifications SET read_at = NOW() WHERE read_at IS NULL AND link = ? AND $nw", array_merge([basename($_SERVER['SCRIPT_NAME'])], $np));
+    
     ?><!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> — SIPPERÉ Café</title><?php ft_styles(); ?></head><body>
@@ -2182,21 +2210,118 @@ function layout_end(): void { ?>
   </main>
 </div>
 <script>
-(function(){
-  document.querySelectorAll('.nav-toggle').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-expanded',t.closest('.nav-group').classList.toggle('open'))})});
-  var b=document.body,m=document.getElementById('menuBtn');
-  function set(o){b.classList.toggle('sb-open',o);m.setAttribute('aria-expanded',o)}
-  m.addEventListener('click',function(){set(true)});
-  ['overlay','sbClose'].forEach(function(i){document.getElementById(i).addEventListener('click',function(){set(false)})});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
-  window.addEventListener('resize',function(){if(innerWidth>1024)set(false)});
-  document.addEventListener('submit',function(e){
-    var f=e.target;
-    if(f.dataset.confirm&&!confirm(f.dataset.confirm)){e.preventDefault();return}
-    setTimeout(function(){f.querySelectorAll('button').forEach(function(x){x.disabled=true})},0);
-  });
-  window.addEventListener('pageshow',function(){document.querySelectorAll('button:disabled').forEach(function(x){x.disabled=false})});
-})();
+
+    (function(){
+
+        document.querySelectorAll('.nav-toggle').forEach(function(t) {
+            
+            t.addEventListener('click',function() {
+                
+                t.setAttribute('aria-expanded',t.closest('.nav-group').classList.toggle('open'))
+            
+            }
+        
+            )
+        
+        }
+    
+        );
+
+        var b=document.body,m=document.getElementById('menuBtn');
+
+        function set(o) {
+            
+            b.classList.toggle('sb-open',o);
+            m.setAttribute('aria-expanded',o)
+        
+        }
+
+        m.addEventListener('click',function(){
+            
+            set(true)
+        
+        }
+    
+        );
+
+    ['overlay','sbClose'].forEach(function(i) {
+        
+        document.getElementById(i).addEventListener('click',function() {
+            
+            set(false)
+        
+        }
+    
+        )
+    
+    }
+
+    );
+
+    document.addEventListener('keydown',function(e) {
+        
+        if(e.key==='Escape')set(false)
+        
+    }
+
+    );
+
+    window.addEventListener('resize',function() {
+        
+        if(innerWidth>1024)
+            
+            set(false)
+    }
+
+    );
+
+    document.addEventListener('submit',function(e) {
+
+        var f=e.target;
+        
+        if(f.dataset.confirm&&!confirm(f.dataset.confirm)) {
+            
+            e.preventDefault();
+            
+            return
+        
+        }
+
+        setTimeout(function() {
+            
+            f.querySelectorAll('button').forEach(function(x) {
+                
+                x.disabled=true
+            
+            }
+        
+            )
+        
+        },0);
+
+    }
+
+    );
+
+    window.addEventListener('pageshow',function() {
+        
+        document.querySelectorAll('button:disabled').forEach(function(x) {
+            
+            x.disabled=false
+        
+        }
+    
+        )
+    
+    }
+
+    );
+
+}
+
+)
+
+();
 </script>
 </body></html>
 <?php }
