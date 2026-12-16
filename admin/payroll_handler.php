@@ -1,70 +1,173 @@
 <?php
-include 'admin-config.php';
-requireAdmin();
-requireRole(['owner']);
 
-header('Content-Type: application/json');
-$action = $_POST['action'] ?? '';
+    include 'admin-config.php';
+    requireAdmin();
+    requireRole(['owner']);
 
-// ── ADD EMPLOYEE ─────────────────────────────────────────────────────────
-if ($action === 'add_employee') {
-    $name    = trim($_POST['full_name'] ?? '');
-    $role    = $_POST['role'] ?? 'staff';
-    $pos     = trim($_POST['position'] ?? '');
-    $payType = $_POST['pay_type'] ?? 'daily';
-    $rate    = floatval($_POST['rate'] ?? 0);
-    $userId  = intval($_POST['user_id'] ?? 0) ?: null;
+    header('Content-Type: application/json');
+    $action = $_POST['action'] ?? '';
 
-    $validRoles = ['owner','super_admin','admin','manager','staff'];
-    if (!$name) { echo json_encode(['success'=>false,'message'=>'Name is required.']); exit; }
-    if (!in_array($role, $validRoles, true)) { $role = 'staff'; }
-    if (!in_array($payType, ['daily','hourly','monthly'], true)) { $payType = 'daily'; }
+    // ── ADD EMPLOYEE ─────────────────────────────────────────────────────────
+    if ($action === 'add_employee') {
+        
+        $name    = trim($_POST['full_name'] ?? '');
+        $role    = $_POST['role'] ?? 'staff';
+        $pos     = trim($_POST['position'] ?? '');
+        $payType = $_POST['pay_type'] ?? 'daily';
+        $rate    = floatval($_POST['rate'] ?? 0);
+        $userId  = intval($_POST['user_id'] ?? 0) ?: null;
 
-    $stmt = $conn->prepare("INSERT INTO employees (user_id, full_name, role, position, pay_type, rate, status) VALUES (?,?,?,?,?,?, 'active')");
-    $stmt->bind_param('isssds', $userId, $name, $role, $pos, $payType, $rate);
-    if ($stmt->execute()) {
-        echo json_encode(['success'=>true,'message'=>'Employee added.']);
-    } else {
-        echo json_encode(['success'=>false,'message'=>'Database error: '.$conn->error]);
-    }
-    exit;
-}
+        $validRoles = [
+            
+            'owner',
+            'super_admin',
+            'admin',
+            'manager',
+            'staff'
+            
+        ];
 
-// ── UPDATE SINGLE FIELD ──────────────────────────────────────────────────
-if ($action === 'update_employee') {
-    $id    = intval($_POST['id'] ?? 0);
-    $field = $_POST['field'] ?? '';
-    $value = $_POST['value'] ?? '';
-
-    $allowed = ['role','pay_type','rate','status','position','full_name'];
-    if (!$id || !in_array($field, $allowed, true)) {
-        echo json_encode(['success'=>false,'message'=>'Invalid field.']); exit;
-    }
-    if ($field === 'role') {
-        $validRoles = ['owner','super_admin','admin','manager','staff'];
-        if (!in_array($value, $validRoles, true)) { echo json_encode(['success'=>false,'message'=>'Invalid role.']); exit; }
-    }
-    if ($field === 'pay_type' && !in_array($value, ['daily','hourly','monthly'], true)) {
-        echo json_encode(['success'=>false,'message'=>'Invalid pay type.']); exit;
-    }
-    if ($field === 'rate') $value = floatval($value);
-
-    $stmt = $conn->prepare("UPDATE employees SET `$field` = ? WHERE id = ?");
-    $stmt->bind_param('si', $value, $id);
-    if ($stmt->execute()) {
-        // Keep linked admins.role in sync so admin-panel access level matches
-        $emp = $conn->query("SELECT admin_id FROM employees WHERE id=".intval($id))->fetch_assoc();
-        if ($field === 'role' && $emp && $emp['admin_id']) {
-            $upd = $conn->prepare("UPDATE admins SET role=? WHERE id=?");
-            $upd->bind_param('si', $value, $emp['admin_id']);
-            $upd->execute();
+        if (!$name) { 
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Name is required.'
+                
+            ]
+            
+            ); 
+            
+            exit; 
+            
         }
-        echo json_encode(['success'=>true]);
-    } else {
-        echo json_encode(['success'=>false,'message'=>'Database error: '.$conn->error]);
+
+        if (!in_array($role, $validRoles, true)) { 
+            
+            $role = 'staff'; 
+            
+        }
+
+        if (!in_array($payType, ['daily','hourly','monthly'], true)) { 
+            
+            $payType = 'daily'; 
+            
+        }
+
+        $stmt = $conn->prepare("INSERT INTO employees (user_id, full_name, role, position, pay_type, rate, status) VALUES (?,?,?,?,?,?, 'active')");
+        $stmt->bind_param('isssds', $userId, $name, $role, $pos, $payType, $rate);
+
+        if ($stmt->execute()) {
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Employee added.'
+                
+            ]
+            
+            );
+
+        } else {
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Database error: '.$conn->error
+                
+            ]
+            
+            );
+
+        }
+
+        exit;
+
     }
-    exit;
-}
+
+    // ── UPDATE SINGLE FIELD ──────────────────────────────────────────────────
+    if ($action === 'update_employee') {
+
+        $id    = intval($_POST['id'] ?? 0);
+        $field = $_POST['field'] ?? '';
+        $value = $_POST['value'] ?? '';
+
+        $allowed = [
+            
+            'role',
+            'pay_type',
+            'rate',
+            'status',
+            'position',
+            'full_name'
+            
+        ];
+
+        if (!$id || !in_array($field, $allowed, true)) {
+            
+            echo json_encode( [
+                
+                'success'=>false,
+                'message'=>'Invalid field.'
+                
+            ]
+            
+            ); 
+            
+            exit;
+
+        }
+
+        if ($field === 'role') {
+            
+            $validRoles = [
+                
+                'owner',
+                'super_admin',
+                'admin',
+                'manager',
+                'staff'
+                
+            ];
+
+            if (!in_array($value, $validRoles, true)) { 
+                    
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'Invalid role.'
+                    
+                ]
+                
+                ); 
+                
+                exit; 
+                
+            }
+
+        }
+        
+        if ($field === 'pay_type' && !in_array($value, ['daily','hourly','monthly'], true)) {
+            echo json_encode(['success'=>false,'message'=>'Invalid pay type.']); exit;
+        }
+        if ($field === 'rate') $value = floatval($value);
+
+        $stmt = $conn->prepare("UPDATE employees SET `$field` = ? WHERE id = ?");
+        $stmt->bind_param('si', $value, $id);
+        if ($stmt->execute()) {
+            // Keep linked admins.role in sync so admin-panel access level matches
+            $emp = $conn->query("SELECT admin_id FROM employees WHERE id=".intval($id))->fetch_assoc();
+            if ($field === 'role' && $emp && $emp['admin_id']) {
+                $upd = $conn->prepare("UPDATE admins SET role=? WHERE id=?");
+                $upd->bind_param('si', $value, $emp['admin_id']);
+                $upd->execute();
+            }
+            echo json_encode(['success'=>true]);
+        } else {
+            echo json_encode(['success'=>false,'message'=>'Database error: '.$conn->error]);
+        }
+        exit;
+    }
 
 // ── DELETE EMPLOYEE ──────────────────────────────────────────────────────
 if ($action === 'delete_employee') {
