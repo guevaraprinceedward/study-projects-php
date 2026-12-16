@@ -107,7 +107,7 @@
             $inProcess++; 
             
         }
-        
+
     }
 
     // Sidebar state
@@ -117,8 +117,11 @@
 
     // JSON para sa receipt modal
     $jsSlips = [];
+
     foreach ($slips as $s) {
+        
         $jsSlips[$s['id']] = [
+            
             'id' => (int)$s['id'],
             'status' => $s['status'],
             'period' => date('M j', strtotime($s['period_start'])) . ' – ' . date('M j, Y', strtotime($s['period_end'])),
@@ -135,17 +138,24 @@
             'bonus' => (float)$s['bonuses'],
             'deduct' => (float)$s['deductions'],
             'net' => (float)$s['net_pay'],
+
         ];
+
     }
+
     $jsEmp = [
+        
         'name' => $emp['full_name'] ?? ($_SESSION['admin']['username'] ?? ''),
         'role' => $roleLabels[$emp['role'] ?? $myRole] ?? $myRole,
         'position' => $emp['position'] ?? '',
         'branch' => ucfirst($emp['branch'] ?? ''),
         'pay_type' => $payTypeLabels[$emp['pay_type'] ?? 'daily'] ?? '',
         'rate' => (float)($emp['rate'] ?? 0),
+
     ];
+
     $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1493,139 +1503,222 @@
 <div id="toast"></div>
 
 <script>
-const SLIPS = <?= json_encode($jsSlips, $flags) ?>;
-const EMP   = <?= json_encode($jsEmp, $flags) ?>;
-let currentId = null;
 
-document.querySelectorAll('.nav-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const group = btn.closest('.nav-group');
-        const isOpen = group.classList.toggle('open');
-        btn.setAttribute('aria-expanded', isOpen);
-    });
-});
+    const SLIPS = <?= json_encode($jsSlips, $flags) ?>;
+    const EMP   = <?= json_encode($jsEmp, $flags) ?>;
+    
+    let currentId = null;
 
-    const peso = n => '₱' + Number(n).toLocaleString('en-PH', {
+    document.querySelectorAll('.nav-toggle').forEach(btn => {
         
-        minimumFractionDigits:2, maximumFractionDigits:2
+        btn.addEventListener('click', () => {
+            
+            const group = btn.closest('.nav-group');
+            const isOpen = group.classList.toggle('open');
+            
+            btn.setAttribute('aria-expanded', isOpen);
+        
+        }
+    
+        );
 
     }
 
-);
+    );
 
-const esc  = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const peso = n => '₱' + Number(n).toLocaleString('en-PH', {
+            
+            minimumFractionDigits:2, maximumFractionDigits:2
 
-const line = (k, v, cls='') => `<div class="r-line ${cls}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+        }
 
-function openReceipt(id) {
+        );
 
-    const s = SLIPS[id]; if (!s) return;
+    const esc  = s => String(s ?? '').replace(/[&<>"']/g, c => ( {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const line = (k, v, cls='') => `<div class="r-line ${cls}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 
-        currentId = id;
+    function openReceipt(id) {
 
-    const received = s.status === 'paid' && s.received_at;
-
-        let stamp = '', note = '';
-
-    if (received)                { 
+        const s = SLIPS[id]; 
         
-        stamp = '<span class="stamp received">RECEIVED</span>'; note = 'You confirmed this payment on ' + esc(s.received_at) + '.'; 
+        if (!s) 
+            
+            return;
+
+            currentId = id;
+
+        const received = s.status === 'paid' && s.received_at;
+
+            let stamp = '', note = '';
+
+        if (received) { 
+            
+            stamp = '<span class="stamp received">RECEIVED</span>'; 
+            note = 'You confirmed this payment on ' + esc(s.received_at) + '.'; 
+        
+        }
+
+        else if (s.status === 'paid') {
+            
+            stamp = '<span class="stamp paid">PAID</span>'; 
+            note = 'Paid by the Owner. Please confirm once you have received it.'; 
+        
+        }
+
+        else if (s.status === 'approved') {
+            
+            stamp = '<span class="stamp wait">APPROVED</span>'; 
+            note = 'Approved. Waiting for the Owner to release payment.'; 
+        
+        }
+
+        else {
+            
+            stamp = '<span class="stamp wait">PROCESSING</span>'; 
+            note = 'Waiting for the Owner to approve this payroll.'; 
+
+        }
+
+        const who = EMP.role + (EMP.position ? ' — ' + EMP.position : '');
+
+        let html = `
+
+        <div class="r-head">
+
+                <div class="r-brand">SIPPERÉ <span>Café</span></div>
+                <div class="r-title">Salary payment receipt</div>
+                <div class="r-no">RCPT-${String(s.id).padStart(5,'0')}</div>
+
+        </div>
+
+
+        <div class="r-block">
+        
+            ${line('Employee', esc(EMP.name))}
+            ${line('Role', esc(who))}
+            ${EMP.branch ? line('Branch', esc(EMP.branch)) : ''}
+            ${line('Pay period', esc(s.period))}
+            ${line('Pay type', esc(EMP.pay_type) + ' · ' + peso(EMP.rate))}
+
+        </div>
+
+        <div class="r-block">
+
+            <div class="r-h">Work summary</div>
+            ${line('Days present', s.days_present)}
+            ${line('Days late', s.days_late, s.days_late > 0 ? 'neg' : '')}
+            ${line('Days on approved leave', s.days_on_leave)}
+            ${line('Hours worked', s.hours + ' hrs')}
+            ${s.ot_hours > 0 ? line('Approved overtime', s.ot_hours + ' hrs') : ''}
+            ${line('Customers served', s.customers)}
+
+        </div>
+
+        <div class="r-block">
+
+            <div class="r-h">Pay breakdown</div>
+            ${line('Base pay', peso(s.base))}
+            ${s.ot_pay > 0 ? line('Overtime pay', '+ ' + peso(s.ot_pay), 'pos') : ''}
+            ${line('Bonuses', '+ ' + peso(s.bonus), s.bonus > 0 ? 'pos' : '')}
+            ${line('Deductions', '− ' + peso(s.deduct), s.deduct > 0 ? 'neg' : '')}
+
+        </div>
+
+        <div class="r-total"><span class="k">Net pay</span><span class="v">${peso(s.net)}</span></div>
+        <div class="r-status">${stamp}<br>${note}</div>
+        <div class="r-foot">Issued ${esc(s.generated)} by the Owner.<br>Computed from your clock-in/out records, approved leave and overtime.</div>`;
+
+        document.getElementById('receiptBody').innerHTML = html;
+
+        const cb = document.getElementById('modalConfirmBtn');
+
+        cb.style.display = (s.status === 'paid' && !s.received_at) ? '' : 'none';
+        cb.disabled = false;
+
+        document.getElementById('receiptModal').classList.add('show');
+    }
+
+    function closeReceipt() { 
+        
+        document.getElementById('receiptModal').classList.remove('show'); 
     
     }
 
-    else if (s.status === 'paid') {
+    document.addEventListener('keydown', e => { 
         
-        stamp = '<span class="stamp paid">PAID</span>'; 
-        note = 'Paid by the Owner. Please confirm once you have received it.'; 
+        if (e.key === 'Escape') 
+            
+            closeReceipt(); 
+        
+    }
+
+    );
+
+    function confirmReceived(id, btn) {
+
+        if (!confirm('Confirm that you received this salary payment?')) 
+            
+            return;
+
+        btn.disabled = true;
+
+        const fd = new FormData();
+
+        fd.append('action', 'confirm_received');
+        fd.append('id', id);
+        
+        fetch('receipt-payment-salary.php', { method:'POST', body: fd })
+
+            .then(r => r.json())
+
+            .then(d => {
+
+                if (d.success) { 
+                    
+                    showToast(d.message); 
+                    setTimeout(() => location.reload(), 900); 
+                
+                }
+
+                else { 
+                    
+                    showToast(d.message || 'Failed.', true); 
+                    
+                    btn.disabled = false; 
+                
+                }
+
+            }
+        
+            )
+
+            .catch(() => { 
+                
+                showToast('Network error.', true); 
+                
+                btn.disabled = false; 
+            
+            }
+        
+            );
+
+    }
+
+    let toastTimer;
+
+    function showToast(msg, isErr) {
+
+        const t = document.getElementById('toast');
+
+        t.textContent = msg;
+        t.className = isErr ? 'error show' : 'show';
+
+        clearTimeout(toastTimer); 
+        
+        toastTimer = setTimeout(() => t.className = '', 3200);
+
+    }
     
-    }
-
-    else if (s.status === 'approved') {
-        
-        stamp = '<span class="stamp wait">APPROVED</span>'; note = 'Approved. Waiting for the Owner to release payment.'; 
-    
-    }
-
-    else {
-        
-    stamp = '<span class="stamp wait">PROCESSING</span>'; note = 'Waiting for the Owner to approve this payroll.'; 
-
-    }
-
-    const who = EMP.role + (EMP.position ? ' — ' + EMP.position : '');
-
-    let html = `
-
-      <div class="r-head">
-
-            <div class="r-brand">SIPPERÉ <span>Café</span></div>
-            <div class="r-title">Salary payment receipt</div>
-            <div class="r-no">RCPT-${String(s.id).padStart(5,'0')}</div>
-      </div>
-
-
-      <div class="r-block">
-      
-        ${line('Employee', esc(EMP.name))}
-        ${line('Role', esc(who))}
-        ${EMP.branch ? line('Branch', esc(EMP.branch)) : ''}
-        ${line('Pay period', esc(s.period))}
-        ${line('Pay type', esc(EMP.pay_type) + ' · ' + peso(EMP.rate))}
-      </div>
-
-      <div class="r-block">
-        <div class="r-h">Work summary</div>
-        ${line('Days present', s.days_present)}
-        ${line('Days late', s.days_late, s.days_late > 0 ? 'neg' : '')}
-        ${line('Days on approved leave', s.days_on_leave)}
-        ${line('Hours worked', s.hours + ' hrs')}
-        ${s.ot_hours > 0 ? line('Approved overtime', s.ot_hours + ' hrs') : ''}
-        ${line('Customers served', s.customers)}
-      </div>
-
-      <div class="r-block">
-
-        <div class="r-h">Pay breakdown</div>
-        ${line('Base pay', peso(s.base))}
-        ${s.ot_pay > 0 ? line('Overtime pay', '+ ' + peso(s.ot_pay), 'pos') : ''}
-        ${line('Bonuses', '+ ' + peso(s.bonus), s.bonus > 0 ? 'pos' : '')}
-        ${line('Deductions', '− ' + peso(s.deduct), s.deduct > 0 ? 'neg' : '')}
-      </div>
-      <div class="r-total"><span class="k">Net pay</span><span class="v">${peso(s.net)}</span></div>
-      <div class="r-status">${stamp}<br>${note}</div>
-      <div class="r-foot">Issued ${esc(s.generated)} by the Owner.<br>Computed from your clock-in/out records, approved leave and overtime.</div>`;
-    document.getElementById('receiptBody').innerHTML = html;
-
-    const cb = document.getElementById('modalConfirmBtn');
-    cb.style.display = (s.status === 'paid' && !s.received_at) ? '' : 'none';
-    cb.disabled = false;
-    document.getElementById('receiptModal').classList.add('show');
-}
-function closeReceipt() { document.getElementById('receiptModal').classList.remove('show'); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReceipt(); });
-
-function confirmReceived(id, btn) {
-    if (!confirm('Confirm that you received this salary payment?')) return;
-    btn.disabled = true;
-    const fd = new FormData();
-    fd.append('action', 'confirm_received');
-    fd.append('id', id);
-    fetch('receipt-payment-salary.php', { method:'POST', body: fd })
-        .then(r => r.json())
-        .then(d => {
-            if (d.success) { showToast(d.message); setTimeout(() => location.reload(), 900); }
-            else { showToast(d.message || 'Failed.', true); btn.disabled = false; }
-        })
-        .catch(() => { showToast('Network error.', true); btn.disabled = false; });
-}
-
-let toastTimer;
-function showToast(msg, isErr) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.className = isErr ? 'error show' : 'show';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 3200);
-}
 </script>
 </body>
 </html>
