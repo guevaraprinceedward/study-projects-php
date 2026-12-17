@@ -1,364 +1,1178 @@
 <style>
 
-/* Para lang sa laman ng analytics. Hindi ginagalaw ang sidebar. */
+    /* Para lang sa laman ng analytics. Hindi ginagalaw ang sidebar. */
 
-#mainContent {
-    background:
-        radial-gradient(560px 440px at 10% 12%,rgba(201,168,76,.15),transparent 70%),
-        radial-gradient(600px 480px at 94% 38%,rgba(106,170,82,.09),transparent 70%),
-        radial-gradient(640px 500px at 40% 96%,rgba(192,57,43,.10),transparent 70%)
-}
+    #mainContent {
+        
+        background:
+            radial-gradient(560px 440px at 10% 12%,rgba(201,168,76,.15),transparent 70%),
+            radial-gradient(600px 480px at 94% 38%,rgba(106,170,82,.09),transparent 70%),
+            radial-gradient(640px 500px at 40% 96%,rgba(192,57,43,.10),transparent 70%)
+    
+    }
 
-#mainContent .topbar { background:rgba(11,11,9,.55); border-bottom-color:rgba(255,255,255,.07) }
 
-/* Glass cards */
-#mainContent .card,
-#mainContent .metric,
-#mainContent .bestseller {
-    background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
-    border:1px solid rgba(255,255,255,.10);
-    border-radius:18px;
-    box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
-    -webkit-backdrop-filter:blur(18px);
-    backdrop-filter:blur(18px)
-}
+    #mainContent .topbar {
+        
+        background:rgba(11,11,9,.55);
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
 
-#mainContent .metric { border-radius:12px; box-shadow:inset 0 1px 0 rgba(255,255,255,.05) }
-#mainContent .bestseller { border-radius:12px; box-shadow:none }
-
-#mainContent .card.kpi { transition:transform .2s,border-color .2s }
-#mainContent .card.kpi:hover { transform:translateY(-2px); border-color:rgba(201,168,76,.4) }
-
-/* Insight banner: iniingatan ang kulay ng up / down */
-#mainContent .insight { border-left-width:3px }
-#mainContent .insight.up   { background:linear-gradient(100deg,rgba(106,170,82,.20),rgba(255,255,255,.03) 65%) }
-#mainContent .insight.down { background:linear-gradient(100deg,rgba(224,90,90,.20),rgba(255,255,255,.03) 65%) }
-
-/* Range selector na parang segmented control */
-#mainContent .ranges {
-    padding:4px; gap:2px;
-    background:rgba(255,255,255,.04);
-    border:1px solid rgba(255,255,255,.08);
-    border-radius:26px;
-    -webkit-backdrop-filter:blur(12px);
-    backdrop-filter:blur(12px)
-}
-
-#mainContent .ranges button { border-color:transparent; transition:background .2s,color .2s }
-#mainContent .ranges button:hover:not([aria-pressed=true]) { color:var(--text) }
-#mainContent .ranges button[aria-pressed=true] {
-    background:rgba(201,168,76,.2);
-    border-color:rgba(201,168,76,.5);
-    box-shadow:0 4px 14px rgba(201,168,76,.15)
-}
-
-#mainContent .ranges button:focus-visible,
-#mainContent .restock-btn:focus-visible,
-#mainContent .pager button:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
-
-/* Mas malinis na mga numero at label */
-#mainContent .k-label,
-#mainContent .label { color:#a6a390 }
-
-#mainContent .k-value,
-#mainContent .branch-sales strong,
-#mainContent .metric b,
-#mainContent .prod-money b { font-variant-numeric:lining-nums tabular-nums }
-
-#mainContent .bar { background:rgba(255,255,255,.08) }
-
-#mainContent .prod,
-#mainContent .hist-row { border-bottom-color:rgba(255,255,255,.07) }
-
-/* Glass na table (desktop at tablet lang; sa phone, card style ang gamit) */
-@media(min-width:561px) {
-    #mainContent .table-card {
-        background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+    /* Glass cards */
+    #mainContent .card,
+    #mainContent .metric,
+    #mainContent .bestseller {
+        
+        background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
         border:1px solid rgba(255,255,255,.10);
         border-radius:18px;
         box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
         -webkit-backdrop-filter:blur(18px);
         backdrop-filter:blur(18px)
+    
     }
-    #mainContent .table-card th,
-    #mainContent .table-card td { border-bottom-color:rgba(255,255,255,.07) }
-    #mainContent .table-card tbody tr { transition:background .15s }
-    #mainContent .table-card tbody tr:hover { background:rgba(255,255,255,.04) }
-    #mainContent .table-header,
-    #mainContent .pager { border-color:rgba(255,255,255,.07) }
-}
 
-#mainContent .restock-btn { border-radius:10px; transition:background .2s }
-#mainContent .restock-btn:hover:not(:disabled) { background:rgba(74,122,58,.25) }
-#mainContent .pager button { border-radius:10px }
+    #mainContent .metric {
+        
+        border-radius:12px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.05)
+    
+    }
 
-</style>
+    #mainContent .bestseller {
+        
+        border-radius:12px;
+        box-shadow:none
+    
+    }
 
-<style>
+    #mainContent .card.kpi {
+        
+        transition:transform .2s,border-color .2s
+    
+    }
 
-/* Smooth na dropdown (para sa Performance Trend, kung naka-on ang TREND_DROPDOWN sa baba) */
-.acc { display:grid; grid-template-rows:0fr; transition:grid-template-rows .55s cubic-bezier(.22,1,.36,1) }
-.acc.open { grid-template-rows:1fr }
-.acc-in {
-    overflow:hidden; min-height:0; opacity:0; transform:translateY(-8px); visibility:hidden;
-    transition:opacity .4s ease,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s linear .55s
-}
-.acc.open > .acc-in {
-    opacity:1; transform:none; visibility:visible;
-    transition:opacity .45s ease .08s,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s
-}
-.acc-btn {
-    display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:22px;
-    border:1px solid rgba(201,168,76,.4); background:rgba(201,168,76,.1); color:#e0c377;
-    font:500 12.5px 'Jost',sans-serif; cursor:pointer; transition:background .2s
-}
-.acc-btn:hover { background:rgba(201,168,76,.22) }
-.acc-btn:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
-.acc-btn svg { transition:transform .4s cubic-bezier(.22,1,.36,1) }
-.acc-btn[aria-expanded=true] svg { transform:rotate(180deg) }
-#mainContent .card-head.is-toggle { cursor:pointer; margin-bottom:0 }
-.acc-pad { padding-top:16px }
-.acc-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px }
+    #mainContent .card.kpi:hover {
+        
+        transform:translateY(-2px);
+        border-color:rgba(201,168,76,.4)
+    
+    }
 
+    /* Insight banner: iniingatan ang kulay ng up / down */
+    #mainContent .insight {
+        
+        border-left-width:3px
+    
+    }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   BRANCH PERFORMANCE — compact muna, bubukas kapag hinover / na-focus / na-tap
-   ══════════════════════════════════════════════════════════════════════════ */
+    #mainContent .insight.up {
+        
+        background:linear-gradient(100deg,rgba(106,170,82,.20),rgba(255,255,255,.03) 65%)
+    
+    }
 
-#mainContent .branches { align-items:start; gap:20px }
+    #mainContent .insight.down {
+        
+        background:linear-gradient(100deg,rgba(224,90,90,.20),rgba(255,255,255,.03) 65%)
+    
+    }
 
-#mainContent .branch {
-    --bx-e:cubic-bezier(.22,1,.36,1);
-    position:relative; isolation:isolate; overflow:hidden;
-    padding:0; border-radius:22px; cursor:pointer; outline:none;
-    container-type:inline-size;
-    background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.016) 55%);
-    border:1px solid rgba(255,255,255,.09);
-    box-shadow:0 20px 44px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.07);
-    transition:border-color .45s,box-shadow .6s var(--bx-e),transform .6s var(--bx-e),opacity .45s,filter .45s
-}
+    /* Range selector na parang segmented control */
+    #mainContent .ranges {
+        
+        padding:4px;
+        gap:2px;
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.08);
+        border-radius:26px;
+        -webkit-backdrop-filter:blur(12px);
+        backdrop-filter:blur(12px)
+    
+    }
 
-/* spotlight na sumusunod sa cursor */
-#mainContent .branch::before {
-    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-    background:radial-gradient(520px circle at var(--mx,72%) var(--my,0%),color-mix(in srgb,var(--accent) 20%,transparent),transparent 62%);
-    opacity:.5; transition:opacity .5s
-}
+    #mainContent .ranges button {
+        
+        border-color:transparent;
+        transition:background .2s,color .2s
+    
+    }
 
-/* manipis na accent line sa taas */
-#mainContent .branch::after {
-    content:''; position:absolute; left:22px; right:22px; top:0; height:2px; border-radius:2px; pointer-events:none;
-    background:linear-gradient(90deg,transparent,var(--accent),transparent);
-    opacity:.5; transform:scaleX(.3); transition:transform .8s var(--bx-e),opacity .5s
-}
+    #mainContent .ranges button:hover:not([aria-pressed=true]) {
+        
+        color:var(--text)
+    
+    }
 
-#mainContent .branch.open {
-    transform:translateY(-2px);
-    border-color:color-mix(in srgb,var(--accent) 48%,transparent);
-    box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.1)
-}
-#mainContent .branch.open::before { opacity:1 }
-#mainContent .branch.open::after  { opacity:1; transform:scaleX(1) }
-#mainContent .branch:focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+    #mainContent .ranges button[aria-pressed=true] {
+        
+        background:rgba(201,168,76,.2);
+        border-color:rgba(201,168,76,.5);
+        box-shadow:0 4px 14px rgba(201,168,76,.15)
+    
+    }
 
-/* kapag may bukas na card, medyo lumalabo ang isa para doon ang focus */
-#mainContent .branches:has(.branch.open) .branch:not(.open) { opacity:.6; filter:saturate(.7) }
+    #mainContent .ranges button:focus-visible,
+    #mainContent .restock-btn:focus-visible,
+    #mainContent .pager button:focus-visible {
+        
+        outline:2px solid var(--gold);
+        outline-offset:2px
+    
+    }
 
-/* ── laging nakikita: title. Ang description + hint ay nawawala kapag bukas na ── */
-.bx-head { padding:24px 22px 22px; display:flex; flex-direction:column; transition:padding .65s var(--bx-e) }
-.branch.open .bx-head { padding-bottom:16px }
+    /* Mas malinis na mga numero at label */
+    #mainContent .k-label,
+    #mainContent .label {
+        
+        color:#a6a390
+    
+    }
 
-.bx-tagrow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px }
-.bx-tag {
-    display:inline-flex; align-items:center; gap:10px;
-    font:500 10.5px 'Jost',sans-serif; letter-spacing:.24em; text-transform:uppercase; color:var(--accent)
-}
-.bx-tag::before { content:''; width:22px; height:1px; background:currentColor; transition:width .6s var(--bx-e) }
-.branch.open .bx-tag::before { width:40px }
+    #mainContent .k-value,
+    #mainContent .branch-sales strong,
+    #mainContent .metric b,
+    #mainContent .prod-money b {
+        
+        font-variant-numeric:lining-nums tabular-nums
+    
+    }
 
-.bx-plus {
-    flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:var(--accent);
-    border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
-    transition:transform .6s var(--bx-e),background .3s
-}
-.branch:hover .bx-plus { background:color-mix(in srgb,var(--accent) 12%,transparent) }
-.branch.open .bx-plus { transform:rotate(45deg); background:color-mix(in srgb,var(--accent) 18%,transparent) }
+    #mainContent .bar {
+        
+        background:rgba(255,255,255,.08)
+    
+    }
 
-.bx-head .branch-name { justify-content:flex-start; gap:12px }
-.bx-head .branch-name h3 { font-size:32px; line-height:1.1; letter-spacing:.01em }
+    #mainContent .prod,
+    #mainContent .hist-row {
+        
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
 
-/* description + hint: sumasara nang smooth para saktong-sakto ang laki ng card kapag bukas */
-.bx-intro { display:grid; grid-template-rows:1fr; transition:grid-template-rows .65s var(--bx-e),opacity .35s ease }
-.bx-intro-in { min-height:0; overflow:hidden; padding-top:10px }
-.branch.open .bx-intro { grid-template-rows:0fr; opacity:0 }
+    /* Glass na table (desktop at tablet lang; sa phone, card style ang gamit) */
+    @media(min-width:561px) {
+        
+        #mainContent .table-card {
+            
+            background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+            border:1px solid rgba(255,255,255,.10);
+            border-radius:18px;
+            box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
+            -webkit-backdrop-filter:blur(18px);
+            backdrop-filter:blur(18px)
+        
+        }
 
-.bx-desc { font-size:13.5px; line-height:1.65; color:#9a9a84; max-width:44ch }
-.bx-hint {
-    display:flex; align-items:center; gap:9px; margin-top:14px;
-    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#7f7f6b
-}
-.bx-hint::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--accent); animation:bxDot 2.2s ease-in-out infinite }
-@keyframes bxDot { 50% { opacity:.25; transform:scale(.7) } }
-.bx-hint .tap { display:none }
+        #mainContent .table-card th,
+        #mainContent .table-card td {
+            
+            border-bottom-color:rgba(255,255,255,.07)
+        
+        }
 
-/* ── lalabas kapag bukas: ang buong detalye ── */
-.bx-panel { display:grid; grid-template-rows:0fr; transition:grid-template-rows .65s var(--bx-e) }
-.branch.open .bx-panel { grid-template-rows:1fr }
+        #mainContent .table-card tbody tr {
+            
+            transition:background .15s
+        
+        }
 
-.bx-panel-in {
-    min-height:0; overflow:hidden; opacity:0; visibility:hidden;
-    transition:opacity .3s ease,visibility 0s linear .65s
-}
-.branch.open .bx-panel-in { opacity:1; visibility:visible; transition:opacity .5s ease .1s,visibility 0s }
+        #mainContent .table-card tbody tr:hover {
+            
+            background:rgba(255,255,255,.04)
+        
+        }
 
-.bx-body {
-    margin:0 22px; padding:20px 0 24px; display:flex; flex-direction:column; gap:18px;
-    border-top:1px solid rgba(255,255,255,.08)
-}
-.branch.open .bx-body > * { animation:bxRise .75s var(--bx-e) backwards }
-.branch.open .bx-body > *:nth-child(2) { animation-delay:.07s }
-.branch.open .bx-body > *:nth-child(3) { animation-delay:.14s }
-.branch.open .bx-body > *:nth-child(4) { animation-delay:.21s }
-@keyframes bxRise { from { opacity:0; transform:translateY(14px) } }
+        #mainContent .table-header,
+        #mainContent .pager {
+            
+            border-color:rgba(255,255,255,.07)
+        
+        }
+    
+    }
 
-/* kapag na-rebuild ang card habang naka-hover (live refresh), walang flicker */
-.branch.peek, .branch.peek * { transition:none !important; animation:none !important }
+    #mainContent .restock-btn {
+        
+        border-radius:10px;
+        transition:background .2s
+    
+    }
 
-/* loob ng panel */
-.bx-hero .branch-sales { margin-top:0 }
-.bx-hero .branch-sales strong { font-size:clamp(34px,4vw,48px) }
-.bx-hero .card-sub { margin-top:6px }
-.bx-hero .chart { margin-top:10px }
+    #mainContent .restock-btn:hover:not(:disabled) {
+        
+        background:rgba(74,122,58,.25)
+    
+    }
 
-.bx-body .share-line { color:#a6a390 }
-.bx-body .bar i { background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,transparent),var(--accent)) }
-
-.bx-body .metric {
-    background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); border-radius:14px;
-    -webkit-backdrop-filter:none; backdrop-filter:none; transition:border-color .3s,transform .3s var(--bx-e)
-}
-.bx-body .metric:hover { border-color:color-mix(in srgb,var(--accent) 40%,transparent); transform:translateY(-2px) }
-
-.bx-duo { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:stretch }
-.bx-body .bestseller {
-    border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.035); border-radius:14px;
-    -webkit-backdrop-filter:none; backdrop-filter:none
-}
-.bx-duo .label { margin-bottom:8px !important }
-
-/* masikip na card (tablet / maliit na desktop): isang column na lang */
-@container (max-width:540px) {
-    .bx-duo { grid-template-columns:1fr }
-    .bx-head .branch-name h3 { font-size:27px }
-}
-
-/* touch devices: "Tap" ang nakalagay, hindi "Hover" */
-@media (hover:none) {
-    .bx-hint .hov { display:none }
-    .bx-hint .tap { display:inline }
-}
-
-@media(max-width:560px) {
-    .bx-head { padding:22px 16px 18px }
-    .bx-body { margin:0 16px }
-}
+    #mainContent .pager button {
+        
+        border-radius:10px
+    
+    }
 
 
-/* ══════════════════════════════════════════════════════════════════════════
-   TOP 6 PRODUCTS — modern, malinis, premium
-   ══════════════════════════════════════════════════════════════════════════ */
 
-#mainContent .card:has(#products) { position:relative; overflow:hidden }
-#mainContent .card:has(#products)::before {
-    content:''; position:absolute; left:22px; right:22px; top:0; height:2px; pointer-events:none;
-    background:linear-gradient(90deg,transparent,var(--gold),transparent); opacity:.55
-}
+    /* Smooth na dropdown (para sa Performance Trend, kung naka-on ang TREND_DROPDOWN sa baba) */
+    .acc {
+        
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows .55s cubic-bezier(.22,1,.36,1)
+    
+    }
 
-#products { display:flex; flex-direction:column; gap:8px; --pe:cubic-bezier(.22,1,.36,1) }
+    .acc.open {
+        
+        grid-template-rows:1fr
+    
+    }
 
-#products .prod {
-    --pc:#7d7a66;
-    position:relative; overflow:hidden;
-    display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:14px; align-items:center;
-    padding:14px 16px;
-    border:1px solid rgba(255,255,255,.06); border-radius:16px;
-    background:rgba(255,255,255,.025);
-    transition:transform .45s var(--pe),background .3s,border-color .3s,box-shadow .45s;
-    animation:prodIn .7s var(--pe) backwards
-}
-#products .prod:nth-child(2) { animation-delay:.06s }
-#products .prod:nth-child(3) { animation-delay:.12s }
-#products .prod:nth-child(4) { animation-delay:.18s }
-#products .prod:nth-child(5) { animation-delay:.24s }
-#products .prod:nth-child(6) { animation-delay:.30s }
-@keyframes prodIn { from { opacity:0; transform:translateY(14px) } }
+    .acc-in {
+        
+        overflow:hidden;
+        min-height:0;
+        opacity:0;
+        transform:translateY(-8px);
+        visibility:hidden;
+        transition:opacity .4s ease,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s linear .55s
+    
+    }
 
-/* kulay ng ranking: gold, silver, bronze */
-#products .prod:nth-child(1) { --pc:#e0c377 }
-#products .prod:nth-child(2) { --pc:#c4c8d0 }
-#products .prod:nth-child(3) { --pc:#cf8f5e }
+    .acc.open > .acc-in {
+        
+        opacity:1;
+        transform:none;
+        visibility:visible;
+        transition:opacity .45s ease .08s,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s
+    
+    }
 
-#products .prod:nth-child(1) {
-    background:linear-gradient(100deg,rgba(201,168,76,.14),rgba(255,255,255,.02) 62%);
-    border-color:rgba(201,168,76,.28)
-}
+    .acc-btn {
+        
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        padding:9px 16px;
+        border-radius:22px;
+        border:1px solid rgba(201,168,76,.4);
+        background:rgba(201,168,76,.1);
+        color:#e0c377;
+        font:500 12.5px 'Jost',sans-serif;
+        cursor:pointer;
+        transition:background .2s
+    
+    }
 
-/* accent bar sa kaliwa */
-#products .prod::before {
-    content:''; position:absolute; left:0; top:16px; bottom:16px; width:3px; border-radius:3px;
-    background:var(--pc); opacity:.45; transform:scaleY(.35); transition:transform .5s var(--pe),opacity .3s
-}
+    .acc-btn:hover {
+        
+        background:rgba(201,168,76,.22)
+    
+    }
 
-#products .prod:hover {
-    transform:translateX(5px);
-    background:rgba(255,255,255,.055);
-    border-color:color-mix(in srgb,var(--pc) 45%,transparent);
-    box-shadow:0 14px 30px rgba(0,0,0,.28)
-}
-#products .prod:hover::before { opacity:1; transform:scaleY(1) }
+    .acc-btn:focus-visible {
+        
+        outline:2px solid var(--gold);
+        outline-offset:2px
+    
+    }
 
-#products .rank {
-    width:38px; height:38px; display:grid; place-items:center; border-radius:50%;
-    font:700 20px 'Cormorant Garamond',serif; color:var(--pc);
-    border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);
-    background:color-mix(in srgb,var(--pc) 10%,transparent);
-    transition:transform .5s var(--pe),background .3s
-}
-#products .prod:nth-child(-n+3) .rank { background:color-mix(in srgb,var(--pc) 16%,transparent) }
-#products .prod:nth-child(1) .rank { box-shadow:0 0 18px color-mix(in srgb,var(--pc) 35%,transparent) }
-#products .prod:hover .rank { transform:scale(1.1) rotate(-6deg) }
+    .acc-btn svg {
+        
+        transition:transform .4s cubic-bezier(.22,1,.36,1)
+    
+    }
 
-#products .prod-name { font-size:15px; font-weight:500; color:var(--cream); letter-spacing:.01em }
+    .acc-btn[aria-expanded=true] svg {
+        
+        transform:rotate(180deg)
+    
+    }
 
-#products .prod-meta { display:flex; flex-wrap:wrap; gap:6px; margin:7px 0 10px }
-#products .pm-chip {
-    padding:2px 9px; border-radius:20px; font-size:10.5px; letter-spacing:.07em; color:#a6a390;
-    border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.03)
-}
-#products .pm-chip.units { color:var(--pc); border-color:color-mix(in srgb,var(--pc) 40%,transparent); background:color-mix(in srgb,var(--pc) 9%,transparent) }
+    #mainContent .card-head.is-toggle {
+        
+        cursor:pointer;
+        margin-bottom:0
+    
+    }
 
-#products .bar { height:5px; background:rgba(255,255,255,.07) }
-#products .bar i {
-    background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 45%,transparent),var(--pc));
-    animation:prodBar 1s var(--pe) .15s backwards
-}
-@keyframes prodBar { from { width:0 } }
+    .acc-pad {
+        
+        padding-top:16px
+    
+    }
 
-#products .prod-money { gap:6px }
-#products .prod-money b { font-size:23px; color:var(--pc); letter-spacing:.01em }
-#products .prod:nth-child(n+4) .prod-money b { color:var(--cream) }
-
-#products .none { border:1px dashed rgba(255,255,255,.12); border-radius:14px }
-
-@media(max-width:560px) {
-    #products .prod { grid-template-columns:34px minmax(0,1fr); padding:13px 14px }
-    #products .rank { width:32px; height:32px; font-size:17px }
-    #products .prod-money { grid-column:1/-1; flex-direction:row; justify-content:space-between; align-items:center }
-}
+    .acc-tools {
+        
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:6px
+    
+    }
 
 
-/* Low Stock Alert: tinanggal na sa page. Itong rule ay panangga lang kung may natirang lumang markup. */
-.table-card:has(#lowBody) { display:none !important }
+    /* ══════════════════════════════════════════════════════════════════════════
+    BRANCH PERFORMANCE — compact muna, bubukas kapag hinover / na-focus / na-tap
+    ══════════════════════════════════════════════════════════════════════════ */
+
+    #mainContent .branches {
+        
+        align-items:start;
+        gap:14px
+    
+    }
+
+    #mainContent .branch {
+        
+        --bx-e:cubic-bezier(.22,1,.36,1);
+        position:relative;
+        isolation:isolate;
+        overflow:hidden;
+        padding:0;
+        border-radius:18px;
+        cursor:pointer;
+        outline:none;
+        container-type:inline-size;
+        background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.016) 55%);
+        border:1px solid rgba(255,255,255,.09);
+        box-shadow:0 20px 44px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.07);
+        transition:border-color .45s,box-shadow .6s var(--bx-e),transform .6s var(--bx-e),opacity .45s,filter .45s
+    
+    }
+
+    /* tahimik na glow sa kanang-taas (hindi sumusunod sa cursor) */
+    #mainContent .branch::before {
+        
+        content:'';
+        position:absolute;
+        inset:0;
+        z-index:-1;
+        pointer-events:none;
+        background:radial-gradient(380px circle at 90% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 62%);
+        opacity:.55;
+        transition:opacity .5s
+    
+    }
+
+    /* manipis na accent line sa taas */
+    #mainContent .branch::after {
+        
+        content:'';
+        position:absolute;
+        left:22px;
+        right:22px;
+        top:0;
+        height:2px;
+        border-radius:2px;
+        pointer-events:none;
+        background:linear-gradient(90deg,transparent,var(--accent),transparent);
+        opacity:.5;
+        transform:scaleX(.3);
+        transition:transform .8s var(--bx-e),opacity .5s
+    
+    }
+
+    #mainContent .branch.open {
+        
+        transform:translateY(-2px);
+        border-color:color-mix(in srgb,var(--accent) 48%,transparent);
+        box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.1)
+    
+    }
+
+    #mainContent .branch.open::before {
+        
+        opacity:1
+    
+    }
+
+    #mainContent .branch.open::after {
+        
+        opacity:1;
+        transform:scaleX(1)
+    
+    }
+
+    #mainContent .branch:focus-visible {
+        
+        outline:2px solid var(--gold);
+        outline-offset:3px
+    
+    }
+
+    /* kapag may bukas na card, medyo lumalabo ang isa para doon ang focus */
+    #mainContent .branches:has(.branch.open) .branch:not(.open) {
+        
+        opacity:.6;
+        filter:saturate(.7)
+    
+    }
+
+    /* ── laging nakikita: title. Ang description + hint ay nawawala kapag bukas na ── */
+    .bx-head {
+        
+        padding:18px 18px 16px;
+        display:flex;
+        flex-direction:column;
+        transition:padding .65s var(--bx-e)
+    
+    }
+
+    .branch.open .bx-head {
+        
+        padding-bottom:12px
+    
+    }
+
+    .bx-tagrow {
+        
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:6px
+    
+    }
+
+    .bx-tag {
+        
+        display:inline-flex;
+        align-items:center;
+        gap:10px;
+        font:500 10px 'Jost',sans-serif;
+        letter-spacing:.22em;
+        text-transform:uppercase;
+        color:var(--accent)
+    
+    }
+
+    .bx-tag::before {
+        
+        content:'';
+        width:18px;
+        height:1px;
+        background:currentColor;
+        transition:width .6s var(--bx-e)
+    
+    }
+
+    .branch.open .bx-tag::before {
+        
+        width:30px
+    
+    }
+
+    .bx-plus {
+        
+        flex:none;
+        width:26px;
+        height:26px;
+        border-radius:50%;
+        display:grid;
+        place-items:center;
+        color:var(--accent);
+        border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+        transition:transform .6s var(--bx-e),background .3s
+    
+    }
+
+    .branch:hover .bx-plus {
+        
+        background:color-mix(in srgb,var(--accent) 12%,transparent)
+    
+    }
+
+    .branch.open .bx-plus {
+        
+        transform:rotate(45deg);
+        background:color-mix(in srgb,var(--accent) 18%,transparent)
+    
+    }
+
+    .bx-head .branch-name {
+        
+        justify-content:flex-start;
+        gap:12px
+    
+    }
+
+    .bx-head .branch-name h3 {
+        
+        font-size:24px;
+        line-height:1.15;
+        letter-spacing:.01em
+    
+    }
+
+    /* description + hint: sumasara nang smooth para saktong-sakto ang laki ng card kapag bukas */
+    .bx-intro {
+        
+        display:grid;
+        grid-template-rows:1fr;
+        transition:grid-template-rows .65s var(--bx-e),opacity .35s ease
+    
+    }
+
+    .bx-intro-in {
+        
+        min-height:0;
+        overflow:hidden;
+        padding-top:6px
+    
+    }
+
+    .branch.open .bx-intro {
+        
+        grid-template-rows:0fr;
+        opacity:0
+    
+    }
+
+    .bx-desc {
+        
+        font-size:12.5px;
+        line-height:1.55;
+        color:#9a9a84;
+        max-width:44ch
+    
+    }
+
+    .bx-hint {
+        
+        display:flex;
+        align-items:center;
+        gap:8px;
+        margin-top:10px;
+        font-size:10px;
+        letter-spacing:.16em;
+        text-transform:uppercase;
+        color:#7f7f6b
+    
+    }
+
+    .bx-hint::before {
+        
+        content:'';
+        width:5px;
+        height:5px;
+        border-radius:50%;
+        background:var(--accent);
+        animation:bxDot 2.2s ease-in-out infinite
+    
+    }
+
+    @keyframes bxDot {
+        
+        50% {
+            
+            opacity:.25;
+            transform:scale(.7)
+        
+        }
+    
+    }
+
+    .bx-hint .tap {
+        
+        display:none
+    
+    }
+
+    /* ── lalabas kapag bukas: ang buong detalye ── */
+    .bx-panel {
+        
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows .65s var(--bx-e)
+    
+    }
+
+    .branch.open .bx-panel {
+        
+        grid-template-rows:1fr
+    
+    }
+
+    .bx-panel-in {
+        
+        min-height:0;
+        overflow:hidden;
+        opacity:0;
+        visibility:hidden;
+        transition:opacity .3s ease,visibility 0s linear .65s
+    
+    }
+
+    .branch.open .bx-panel-in {
+        
+        opacity:1;
+        visibility:visible;
+        transition:opacity .5s ease .1s,visibility 0s
+    
+    }
+
+    .bx-body {
+        
+        margin:0 18px;
+        padding:14px 0 18px;
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+        border-top:1px solid rgba(255,255,255,.08)
+    
+    }
+
+    .branch.open .bx-body > * {
+        
+        animation:bxRise .75s var(--bx-e) backwards
+    
+    }
+
+    .branch.open .bx-body > *:nth-child(2) {
+        
+        animation-delay:.07s
+    
+    }
+
+    .branch.open .bx-body > *:nth-child(3) {
+        
+        animation-delay:.14s
+    
+    }
+
+    .branch.open .bx-body > *:nth-child(4) {
+        
+        animation-delay:.21s
+    
+    }
+
+    @keyframes bxRise {
+        
+        from {
+            
+            opacity:0;
+            transform:translateY(14px)
+        
+        }
+    
+    }
+
+    /* kapag na-rebuild ang card habang naka-hover (live refresh), walang flicker */
+    .branch.peek, .branch.peek * {
+        
+        transition:none !important;
+        animation:none !important
+    
+    }
+
+    /* loob ng panel */
+    .bx-hero .branch-sales {
+        
+        margin-top:0
+    
+    }
+
+    .bx-hero .branch-sales strong {
+        
+        font-size:clamp(26px,2.6vw,32px)
+    
+    }
+
+    .bx-hero .branch-sales {
+        
+        gap:8px
+    
+    }
+
+    .bx-hero .card-sub {
+        
+        margin-top:3px;
+        font-size:11px
+    
+    }
+
+    .bx-hero .chart {
+        
+        margin-top:6px
+    
+    }
+
+    .bx-body .share-line {
+        
+        color:#a6a390;
+        font-size:11px;
+        margin-bottom:5px
+    
+    }
+
+    .bx-body .bar {
+        
+        height:6px
+    
+    }
+
+    .bx-body .bar i {
+        
+        background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,transparent),var(--accent))
+    
+    }
+
+    .bx-body .metric {
+        
+        padding:9px 10px;
+        gap:4px;
+        background:rgba(255,255,255,.035);
+        border:1px solid rgba(255,255,255,.07);
+        border-radius:12px;
+        -webkit-backdrop-filter:none;
+        backdrop-filter:none;
+        transition:border-color .3s,transform .3s var(--bx-e)
+    
+    }
+
+    .bx-body .metrics {
+        
+        gap:6px
+    
+    }
+
+    .bx-body .metric b {
+        
+        font-size:18px
+    
+    }
+
+    .bx-body .metric .label {
+        
+        font-size:9.5px
+    
+    }
+
+    .bx-body .metric:hover {
+        
+        border-color:color-mix(in srgb,var(--accent) 40%,transparent);
+        transform:translateY(-2px)
+    
+    }
+
+    .bx-duo {
+        
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:8px;
+        align-items:stretch
+    
+    }
+
+    .bx-body .bestseller {
+        
+        padding:9px 11px;
+        gap:9px;
+        border:1px solid rgba(255,255,255,.07);
+        background:rgba(255,255,255,.035);
+        border-radius:12px;
+        -webkit-backdrop-filter:none;
+        backdrop-filter:none
+    
+    }
+
+    .bx-body .bestseller b {
+        
+        font-size:13px
+    
+    }
+
+    .bx-body .bestseller small {
+        
+        font-size:10.5px
+    
+    }
+
+    .bx-body .pay {
+        
+        gap:5px
+    
+    }
+
+    .bx-body .pay-row {
+        
+        font-size:11px;
+        grid-template-columns:56px 1fr auto
+    
+    }
+
+    .bx-duo .label {
+        
+        margin-bottom:6px !important;
+        font-size:9.5px
+    
+    }
+
+    /* masikip na card (tablet / maliit na desktop): isang column na lang */
+    @container (max-width:540px) {
+        
+        .bx-duo {
+            
+            grid-template-columns:1fr
+        
+        }
+
+        .bx-head .branch-name h3 {
+            
+            font-size:22px
+        
+        }
+    
+    }
+
+    /* touch devices: "Tap" ang nakalagay, hindi "Hover" */
+    @media (hover:none) {
+        
+        .bx-hint .hov {
+            
+            display:none
+        
+        }
+
+        .bx-hint .tap {
+            
+            display:inline
+        
+        }
+    
+    }
+
+    @media(max-width:560px) {
+        
+        .bx-head {
+            
+            padding:16px 14px 14px
+        
+        }
+
+        .bx-body {
+            
+            margin:0 14px
+        
+        }
+    
+    }
+
+
+    /* ══════════════════════════════════════════════════════════════════════════
+    TOP 6 PRODUCTS — modern, malinis, premium
+    ══════════════════════════════════════════════════════════════════════════ */
+
+    #mainContent .card:has(#products) {
+        
+        position:relative;
+        overflow:hidden
+    
+    }
+
+    #mainContent .card:has(#products)::before {
+        
+        content:'';
+        position:absolute;
+        left:22px;
+        right:22px;
+        top:0;
+        height:2px;
+        pointer-events:none;
+        background:linear-gradient(90deg,transparent,var(--gold),transparent);
+        opacity:.55
+    
+    }
+
+    #products {
+        
+        display:flex;
+        flex-direction:column;
+        gap:6px;
+        --pe:cubic-bezier(.22,1,.36,1)
+    
+    }
+
+    #products .prod {
+        
+        --pc:#7d7a66;
+        position:relative;
+        overflow:hidden;
+        display:grid;
+        grid-template-columns:32px minmax(0,1fr) auto;
+        gap:11px;
+        align-items:center;
+        padding:9px 12px;
+        border:1px solid rgba(255,255,255,.06);
+        border-radius:12px;
+        background:rgba(255,255,255,.025);
+        transition:transform .45s var(--pe),background .3s,border-color .3s,box-shadow .45s;
+        animation:prodIn .7s var(--pe) backwards
+    
+    }
+
+    #products .prod:nth-child(2) {
+        
+        animation-delay:.06s
+    
+    }
+
+    #products .prod:nth-child(3) {
+        
+        animation-delay:.12s
+    
+    }
+
+    #products .prod:nth-child(4) {
+        
+        animation-delay:.18s
+    
+    }
+
+    #products .prod:nth-child(5) {
+        
+        animation-delay:.24s
+    
+    }
+
+    #products .prod:nth-child(6) {
+        
+        animation-delay:.30s
+    
+    }
+
+    @keyframes prodIn {
+        
+        from {
+            
+            opacity:0;
+            transform:translateY(14px)
+        
+        }
+    
+    }
+
+    /* kulay ng ranking: gold, silver, bronze */
+    #products .prod:nth-child(1) {
+        
+        --pc:#e0c377
+    
+    }
+
+    #products .prod:nth-child(2) {
+        
+        --pc:#c4c8d0
+    
+    }
+
+    #products .prod:nth-child(3) {
+        
+        --pc:#cf8f5e
+    
+    }
+
+    #products .prod:nth-child(1) {
+        
+        background:linear-gradient(100deg,rgba(201,168,76,.14),rgba(255,255,255,.02) 62%);
+        border-color:rgba(201,168,76,.28)
+    
+    }
+
+    /* accent bar sa kaliwa */
+    #products .prod::before {
+        
+        content:'';
+        position:absolute;
+        left:0;
+        top:11px;
+        bottom:11px;
+        width:3px;
+        border-radius:3px;
+        background:var(--pc);
+        opacity:.45;
+        transform:scaleY(.35);
+        transition:transform .5s var(--pe),opacity .3s
+    
+    }
+
+    #products .prod:hover {
+        
+        transform:translateX(5px);
+        background:rgba(255,255,255,.055);
+        border-color:color-mix(in srgb,var(--pc) 45%,transparent);
+        box-shadow:0 14px 30px rgba(0,0,0,.28)
+    
+    }
+
+    #products .prod:hover::before {
+        
+        opacity:1;
+        transform:scaleY(1)
+    
+    }
+
+    #products .rank {
+        
+        width:30px;
+        height:30px;
+        display:grid;
+        place-items:center;
+        border-radius:50%;
+        font:700 16px 'Cormorant Garamond',serif;
+        color:var(--pc);
+        border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);
+        background:color-mix(in srgb,var(--pc) 10%,transparent);
+        transition:transform .5s var(--pe),background .3s
+    
+    }
+
+    #products .prod:nth-child(-n+3) .rank {
+        
+        background:color-mix(in srgb,var(--pc) 16%,transparent)
+    
+    }
+
+    #products .prod:nth-child(1) .rank {
+        
+        box-shadow:0 0 18px color-mix(in srgb,var(--pc) 35%,transparent)
+    
+    }
+
+    #products .prod:hover .rank {
+        
+        transform:scale(1.1) rotate(-6deg)
+    
+    }
+
+    #products .prod-name {
+        
+        font-size:13.5px;
+        font-weight:500;
+        color:var(--cream);
+        letter-spacing:.01em
+    
+    }
+
+    #products .prod-meta {
+        
+        display:flex;
+        flex-wrap:wrap;
+        gap:5px;
+        margin:4px 0 7px
+    
+    }
+
+    #products .pm-chip {
+        
+        padding:1px 8px;
+        border-radius:20px;
+        font-size:10px;
+        letter-spacing:.06em;
+        color:#a6a390;
+        border:1px solid rgba(255,255,255,.09);
+        background:rgba(255,255,255,.03)
+    
+    }
+
+    #products .pm-chip.units {
+        
+        color:var(--pc);
+        border-color:color-mix(in srgb,var(--pc) 40%,transparent);
+        background:color-mix(in srgb,var(--pc) 9%,transparent)
+    
+    }
+
+    #products .bar {
+        
+        height:4px;
+        background:rgba(255,255,255,.07)
+    
+    }
+
+    #products .bar i {
+        
+        background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 45%,transparent),var(--pc));
+        animation:prodBar 1s var(--pe) .15s backwards
+    
+    }
+
+    @keyframes prodBar {
+        
+        from {
+            
+            width:0
+        
+        }
+    
+    }
+
+    #products .prod-money {
+        
+        gap:4px
+    
+    }
+
+    #products .prod-money b {
+        
+        font-size:18px;
+        color:var(--pc);
+        letter-spacing:.01em
+    
+    }
+
+    #products .prod:nth-child(n+4) .prod-money b {
+        
+        color:var(--cream)
+    
+    }
+
+    #products .none {
+        
+        border:1px dashed rgba(255,255,255,.12);
+        border-radius:14px
+    
+    }
+
+    @media(max-width:560px) {
+        
+        #products .prod {
+            
+            grid-template-columns:28px minmax(0,1fr);
+            padding:9px 11px
+        
+        }
+
+        #products .rank {
+            
+            width:28px;
+            height:28px;
+            font-size:15px
+        
+        }
+
+        #products .prod-money {
+            
+            grid-column:1/-1;
+            flex-direction:row;
+            justify-content:space-between;
+            align-items:center
+        
+        }
+    
+    }
+
+
+    /* Low Stock Alert: tinanggal na sa page. Itong rule ay panangga lang kung may natirang lumang markup. */
+    .table-card:has(#lowBody) {
+        
+        display:none !important
+    
+    }
 
 </style>
 
@@ -370,8 +1184,21 @@
 
     // Maikling description ng bawat branch (makikita kahit hindi naka-hover). Palitan ayon sa gusto mo.
     const BRANCH_INFO = {
-        laguna: { tag: 'Branch 01', desc: 'Sales, orders, customers and best sellers of the Laguna café, all in one place.' },
-        manila: { tag: 'Branch 02', desc: 'Sales, orders, customers and best sellers of the Manila café, all in one place.' }
+
+        laguna: { 
+            
+            tag: 'Branch 01', 
+            desc: 'Sales, orders, customers and best sellers of the Laguna café, all in one place.' 
+        
+        },
+
+        manila: { 
+            
+            tag: 'Branch 02', 
+            desc: 'Sales, orders, customers and best sellers of the Manila café, all in one place.' 
+        
+        }
+
     };
 
     // true = may "Show analytics" dropdown ang Performance Trend. false = laging bukas gaya ng dati.
@@ -380,14 +1207,29 @@
     const CHEVRON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
     const PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
-    const div = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; return d; };
+    const div = (cls, html) => { 
+        
+        const d = document.createElement('div'); 
+        
+        d.className = cls; 
+        
+        if (html) 
+            
+            d.innerHTML = html; 
+            
+            return d; 
+        
+    };
 
     /* ───────── Performance Trend (optional dropdown) ───────── */
 
     function setOpen(acc, btn, open, openText, closeText) {
+
         acc.classList.toggle('open', open);
+
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         btn.firstElementChild.textContent = open ? closeText : openText;
+
     }
 
     function initTrend() {
@@ -541,20 +1383,6 @@
 
         });
 
-        /* spotlight na sumusunod sa cursor */
-        holder.addEventListener('pointermove', e => {
-
-            const c = e.target.closest('article.branch');
-
-            if (!c) return;
-
-            const r = c.getBoundingClientRect();
-
-            c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-            c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-
-        });
-
         /* kapag na-rebuild ang card at wala na ang cursor, huwag mag-stuck na bukas */
         document.addEventListener('pointermove', e => {
 
@@ -649,8 +1477,13 @@
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    
     else boot();
 
-})();
+}
+
+)
+
+();
 
 </script>
