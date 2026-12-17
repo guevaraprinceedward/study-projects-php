@@ -2444,6 +2444,8 @@ $initial = analyticsData($conn, $range);
 
 </style>
 </head>
+
+<?php include __DIR__ . '/analytics-premium.php'; ?>
 <body>
 
 <!-- Sidebar navigation and main dashboard page structure. -->
