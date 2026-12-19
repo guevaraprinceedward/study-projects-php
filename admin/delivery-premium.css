@@ -1,0 +1,654 @@
+/* ══════════════════════════════════════════════════════════════════════════
+    PREMIUM GLASS — idikit sa pinakababa ng CSS mo, bago isara ang style tag
+    ══════════════════════════════════════════════════════════════════════════ */
+    :root {
+        
+        --glass:rgba(255,255,255,.045);
+        --glass-hi:rgba(255,255,255,.07);
+        --glass-line:rgba(255,255,255,.10);
+        --glass-shadow:0 14px 34px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.08);
+        --ease:cubic-bezier(.22,1,.36,1)
+    
+    }
+
+    #mainContent {
+        
+        background:
+            radial-gradient(560px 440px at 10% 8%,rgba(201,168,76,.08),transparent 70%),
+            radial-gradient(600px 480px at 95% 60%,rgba(106,170,82,.05),transparent 70%)
+    
+    }
+
+    #mainContent .topbar {
+        
+        background:rgba(11,11,9,.55);
+        -webkit-backdrop-filter:blur(20px);
+        backdrop-filter:blur(20px);
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
+
+    #mainContent .topbar-period,
+    #mainContent .burger {
+        
+        background:var(--glass);
+        border-color:var(--glass-line);
+        color:#a6a390
+    
+    }
+
+    #mainContent .burger {
+        
+        border-radius:12px;
+        color:var(--cream)
+    
+    }
+
+    /* Glass surfaces: iisang istilo para sa lahat ng card */
+    #mainContent .stat-card,
+    #mainContent .panel,
+    #mainContent .pipe,
+    #mainContent .ocard,
+    #mainContent .scene-wrap {
+        
+        background:var(--glass);
+        border:1px solid var(--glass-line);
+        border-radius:18px;
+        box-shadow:var(--glass-shadow);
+        -webkit-backdrop-filter:blur(18px) saturate(140%);
+        backdrop-filter:blur(18px) saturate(140%)
+    
+    }
+
+    /* Tanggal ang mga gradient line sa taas ng card */
+    #mainContent .stat-card::before,
+    #mainContent .panel::before,
+    #mainContent .pipe::before,
+    #mainContent .ocard::before {
+        
+        display:none
+    
+    }
+
+    #mainContent .flash {
+        
+        border-radius:14px;
+        border-color:rgba(201,168,76,.35);
+        background:rgba(201,168,76,.08);
+        color:#e0c377;
+        -webkit-backdrop-filter:blur(14px);
+        backdrop-filter:blur(14px)
+    
+    }
+
+    /* ── Stat cards: pare-parehong laki ── */
+    #mainContent .stat-card {
+        
+        transition:transform .3s var(--ease),border-color .3s,background .3s
+    
+    }
+
+    #mainContent .stat-card:hover {
+        
+        transform:translateY(-3px);
+        background:var(--glass-hi)
+    
+    }
+
+    #mainContent .stat-row .stat-card {
+        
+        height:136px;
+        padding:18px 20px;
+        justify-content:flex-end;
+        gap:4px
+    
+    }
+
+    #mainContent .stat-row.kpi .stat-card {
+        
+        height:112px;
+        padding:15px 18px
+    
+    }
+
+    #mainContent .stat-icon,
+    #mainContent .stat-icon.amber-bg,
+    #mainContent .stat-icon.blue-bg,
+    #mainContent .stat-icon.purple-bg {
+        
+        position:absolute;
+        top:16px;
+        right:16px;
+        width:36px;
+        height:36px;
+        margin:0;
+        border-radius:12px;
+        border:1px solid rgba(255,255,255,.08);
+        background:rgba(255,255,255,.04)
+    
+    }
+
+    #mainContent .stat-label {
+        
+        color:#a6a390;
+        letter-spacing:.12em
+    
+    }
+
+    #mainContent .stat-value {
+        
+        font-size:34px;
+        font-variant-numeric:lining-nums tabular-nums
+    
+    }
+
+    #mainContent .kpi .stat-value {
+        
+        font-size:27px
+    
+    }
+
+    #mainContent .stat-sub {
+        
+        color:#7f7f6b;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    #mainContent .stat-card.hot {
+        
+        border-color:rgba(212,130,10,.55);
+        box-shadow:var(--glass-shadow),0 0 0 1px rgba(212,130,10,.15)
+    
+    }
+
+    #mainContent .stat-card.hot .stat-value {
+        
+        animation:none;
+        color:var(--amber)
+    
+    }
+
+    /* ── Supply chain ── */
+    #mainContent .pbubble {
+        
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.12);
+        -webkit-backdrop-filter:blur(10px);
+        backdrop-filter:blur(10px)
+    
+    }
+
+    #mainContent .pnode.on .pbubble {
+        
+        background:color-mix(in srgb,currentColor 10%,transparent);
+        border-color:currentColor
+    
+    }
+
+    #mainContent .plink {
+        
+        background:rgba(255,255,255,.08)
+    
+    }
+
+    #mainContent .pbottle {
+        
+        border-radius:20px;
+        padding:2px 10px
+    
+    }
+
+    #mainContent .pipe-foot {
+        
+        color:#7f7f6b
+    
+    }
+
+    /* ── Panels ── */
+    #mainContent .panel h4 {
+        
+        color:#a6a390
+    
+    }
+
+    #mainContent .bar {
+        
+        border-radius:4px 4px 0 0
+    
+    }
+
+    #mainContent .rowline {
+        
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
+
+    #mainContent .meter {
+        
+        background:rgba(255,255,255,.08)
+    
+    }
+
+    #mainContent .section-link {
+        
+        padding:6px 14px;
+        border-radius:20px;
+        border:1px solid rgba(201,168,76,.35);
+        background:rgba(201,168,76,.08);
+        color:#e0c377;
+        transition:background .2s
+    
+    }
+
+    #mainContent .section-link:hover {
+        
+        background:rgba(201,168,76,.18);
+        text-decoration:none
+    
+    }
+
+    /* ── Order cards ── */
+    #mainContent .ocard {
+        
+        padding:22px 24px
+    
+    }
+
+    #mainContent .ocard.st-pending {
+        
+        border-color:rgba(212,130,10,.5);
+        box-shadow:var(--glass-shadow),inset 3px 0 0 var(--amber)
+    
+    }
+
+    #mainContent .ocard-code {
+        
+        font-size:22px
+    
+    }
+
+    #mainContent .ocard-meta {
+        
+        border-bottom:none;
+        padding-bottom:0
+    
+    }
+
+    #mainContent .ocard-meta > div {
+        
+        background:rgba(255,255,255,.03);
+        border:1px solid rgba(255,255,255,.06);
+        border-radius:12px;
+        padding:10px 13px
+    
+    }
+
+    #mainContent .ocard-items {
+        
+        background:rgba(255,255,255,.025);
+        border:1px solid rgba(255,255,255,.06);
+        border-radius:12px;
+        padding:12px 14px
+    
+    }
+
+    #mainContent .pill {
+        
+        border-radius:20px;
+        padding:4px 12px
+    
+    }
+
+    #mainContent .pill::before {
+        
+        content:'';
+        width:5px;
+        height:5px;
+        border-radius:50%;
+        background:currentColor;
+        margin-right:7px
+    
+    }
+
+    #mainContent .tm {
+        
+        border-radius:20px;
+        padding:4px 12px;
+        background:var(--glass);
+        border-color:var(--glass-line)
+    
+    }
+
+    #mainContent .tm.warn {
+        
+        border-color:var(--amber)
+    
+    }
+
+    #mainContent .tm.late {
+        
+        border-color:var(--red)
+    
+    }
+
+    /* ── Inputs at buttons ── */
+    #mainContent .ocard-act input[type=text],
+    #mainContent .ocard-act input[type=number] {
+        
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:10px;
+        color-scheme:dark
+    
+    }
+
+    #mainContent .ocard-act input:focus {
+        
+        border-color:rgba(201,168,76,.55);
+        background:rgba(201,168,76,.05)
+    
+    }
+
+    #mainContent .btn {
+        
+        border-radius:10px;
+        border-color:rgba(255,255,255,.12)
+    
+    }
+
+    #mainContent .btn.go {
+        
+        background:rgba(74,122,58,.25);
+        border-color:rgba(106,170,82,.5);
+        color:var(--green-lt)
+    
+    }
+
+    #mainContent .btn.go:hover {
+        
+        background:var(--green);
+        color:#fff
+    
+    }
+
+    #mainContent .empty-icon {
+        
+        background:var(--glass);
+        border-color:var(--glass-line)
+    
+    }
+
+    .toast {
+        
+        background:rgba(26,26,22,.92);
+        -webkit-backdrop-filter:blur(14px);
+        backdrop-filter:blur(14px);
+        border-radius:12px;
+        border-color:rgba(201,168,76,.35)
+    
+    }
+
+    .toast.new {
+        
+        background:rgba(36,29,12,.92);
+        border-color:rgba(212,130,10,.6)
+    
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════════
+    DELIVERY RIDER — scene at listahan ng mga rider
+    ══════════════════════════════════════════════════════════════════════════ */
+    #mainContent .scene-wrap {
+        
+        overflow:hidden
+    
+    }
+
+    /* flat na langit at kalsada, walang gradient */
+    #scene > rect:first-of-type {
+        
+        fill:#0c0d14
+    
+    }
+
+    #scene > rect:nth-of-type(2) {
+        
+        fill:#1a1a15
+    
+    }
+
+    #mainContent .hud-chip {
+        
+        background:rgba(255,255,255,.06);
+        border:1px solid rgba(255,255,255,.12);
+        -webkit-backdrop-filter:blur(12px);
+        backdrop-filter:blur(12px)
+    
+    }
+
+    #mainContent .rider-list {
+        
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+        gap:10px;
+        padding:14px;
+        background:rgba(255,255,255,.02);
+        border-top:1px solid rgba(255,255,255,.08)
+    
+    }
+
+    .rcard {
+        
+        display:grid;
+        grid-template-columns:auto 1fr auto;
+        align-items:center;
+        gap:14px;
+        padding:12px 14px;
+        background:var(--glass);
+        border:1px solid var(--glass-line);
+        border-radius:14px;
+        transition:background .25s,border-color .25s,transform .3s var(--ease)
+    
+    }
+
+    .rcard:hover {
+        
+        background:var(--glass-hi);
+        border-color:rgba(155,123,224,.45);
+        transform:translateY(-2px)
+    
+    }
+
+    .rav {
+        
+        position:relative;
+        width:42px;
+        height:42px;
+        display:grid;
+        place-items:center;
+        border-radius:50%;
+        font:700 18px 'Cormorant Garamond',serif;
+        color:var(--purple);
+        border:1px solid rgba(155,123,224,.45);
+        background:rgba(155,123,224,.1)
+    
+    }
+
+    .rav::after {
+        
+        content:'';
+        position:absolute;
+        right:-1px;
+        bottom:-1px;
+        width:10px;
+        height:10px;
+        border-radius:50%;
+        background:var(--green-lt);
+        border:2px solid #14140f;
+        animation:pulse 1.6s ease-in-out infinite
+    
+    }
+
+    .rinfo {
+        
+        min-width:0
+    
+    }
+
+    .rtop {
+        
+        display:flex;
+        align-items:center;
+        gap:8px;
+        min-width:0
+    
+    }
+
+    .rtop b {
+        
+        color:var(--cream);
+        font-weight:500;
+        font-size:13.5px;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    .rcode {
+        
+        flex:none;
+        font-size:10px;
+        letter-spacing:.08em;
+        padding:1px 8px;
+        border-radius:20px;
+        border:1px solid rgba(201,168,76,.35);
+        color:#e0c377;
+        background:rgba(201,168,76,.08)
+    
+    }
+
+    .raddr {
+        
+        font-size:11.5px;
+        color:var(--muted);
+        margin:3px 0 8px;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    .rprog {
+        
+        height:4px;
+        border-radius:3px;
+        background:rgba(255,255,255,.08);
+        overflow:hidden
+    
+    }
+
+    .rprog i {
+        
+        display:block;
+        height:100%;
+        border-radius:3px;
+        background:var(--purple);
+        transition:width 1s linear
+    
+    }
+
+    .reta {
+        
+        text-align:right
+    
+    }
+
+    .reta b {
+        
+        display:block;
+        font:700 24px 'Cormorant Garamond',serif;
+        color:var(--cream);
+        line-height:1
+    
+    }
+
+    .reta small {
+        
+        display:block;
+        margin-top:3px;
+        font-size:10px;
+        letter-spacing:.1em;
+        text-transform:uppercase;
+        color:var(--muted)
+    
+    }
+
+    .rcard.idle {
+        
+        grid-template-columns:auto 1fr;
+        opacity:.85
+    
+    }
+
+    .rcard.idle .rav {
+        
+        color:var(--muted);
+        border-color:rgba(255,255,255,.12);
+        background:rgba(255,255,255,.04)
+    
+    }
+
+    .rcard.idle .rav::after {
+        
+        display:none
+    
+    }
+
+    .rcard.idle .rtop b {
+        
+        color:#a6a390
+    
+    }
+
+    @media(max-width:700px) {
+        
+        #mainContent .stat-row .stat-card {
+            
+            height:124px;
+            padding:14px
+        
+        }
+
+        #mainContent .stat-row .stat-icon {
+            
+            top:12px;
+            right:12px;
+            width:30px;
+            height:30px
+        
+        }
+
+        #mainContent .stat-row.kpi .stat-card {
+            
+            height:100px
+        
+        }
+
+        #mainContent .ocard {
+            
+            padding:16px 14px
+        
+        }
+
+        #mainContent .rider-list {
+            
+            grid-template-columns:1fr;
+            padding:10px
+        
+        }
+    
+    }

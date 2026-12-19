@@ -501,15 +501,15 @@
 <style>
 
     *,*::before,*::after {
-
+        
         box-sizing:border-box;
         margin:0;
         padding:0
-
+    
     }
 
     :root {
-
+        
         --bg:#0b0b09;
         --surface:#131310;
         --card:#1a1a16;
@@ -531,41 +531,29 @@
         --purple:#9b7be0;
         --purple-pale:rgba(155,123,224,0.1);
         --sidebar-w:240px
-
+    
     }
 
     html {
-
+        
         scroll-behavior:smooth
-
+    
     }
 
     body {
-
+        
         font-family:'Jost',sans-serif;
         background:var(--bg);
         color:var(--text);
         min-height:100vh;
         display:flex;
         overflow-x:hidden
-
-    }
-
-    body::before {
-
-        content:'';
-        position:fixed;
-        inset:0;
-        background:radial-gradient(ellipse 60% 40% at 15% 0%,rgba(192,57,43,0.04) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 85% 100%,rgba(201,168,76,0.05) 0%,transparent 60%);
-        pointer-events:none;
-        z-index:0
-
+    
     }
 
     /* ══ SIDEBAR (same shell as admin-dashboard.php) ══ */
-
     #sidebar {
-
+        
         position:fixed;
         top:0;
         left:0;
@@ -579,22 +567,22 @@
         z-index:100;
         overflow:hidden;
         transition:transform .3s ease,visibility 0s
-
+    
     }
 
     .sb-brand {
-
+        
         display:flex;
         align-items:center;
         gap:12px;
         padding:20px 16px 18px;
         border-bottom:1px solid var(--border);
         min-height:72px
-
+    
     }
 
     .sb-icon {
-
+        
         width:36px;
         height:36px;
         border:1px solid rgba(192,57,43,0.4);
@@ -603,57 +591,57 @@
         align-items:center;
         justify-content:center;
         flex-shrink:0
-
+    
     }
 
     .sb-title {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:16px;
         font-weight:600;
         color:var(--cream)
-
+    
     }
 
     .sb-title span {
-
+        
         color:#e05a5a
-
+    
     }
 
     .sb-sub {
-
+        
         font-size:10px;
         letter-spacing:0.14em;
         text-transform:uppercase;
         color:var(--muted);
         margin-top:2px
-
+    
     }
 
     .sb-nav {
-
+        
         flex:1;
         padding:14px 10px;
         display:flex;
         flex-direction:column;
         gap:2px;
         overflow-y:auto
-
+    
     }
 
     .sb-nav-label {
-
+        
         font-size:9px;
         letter-spacing:0.2em;
         text-transform:uppercase;
         color:var(--muted);
         padding:10px 10px 4px
-
+    
     }
 
     .nav-item {
-
+        
         display:flex;
         align-items:center;
         gap:12px;
@@ -665,117 +653,117 @@
         font-weight:400;
         transition:background 0.18s,color 0.18s;
         white-space:nowrap
-
+    
     }
 
     .nav-item:hover {
-
+        
         background:rgba(255,255,255,0.04);
         color:var(--text)
-
+    
     }
 
     .nav-item.active {
-
+        
         background:rgba(192,57,43,0.1);
         color:#e05a5a
-
+    
     }
 
     .nav-icon {
-
+        
         width:20px;
         height:20px;
         display:flex;
         align-items:center;
         justify-content:center;
         flex-shrink:0
-
+    
     }
 
     .sb-footer {
-
+        
         padding:10px;
         border-top:1px solid var(--border)
-
+    
     }
 
     .nav-item.logout {
-
+        
         color:#e05a5a
-
+    
     }
 
     .nav-item.logout:hover {
-
+        
         background:rgba(224,90,90,0.08)
-
+    
     }
 
     .nav-badge {
-
+        
         margin-left:auto;
         background:var(--red);
         color:#fff;
         border-radius:10px;
         padding:1px 7px;
         font-size:10px
-
+    
     }
 
     .nav-toggle {
-
+        
         width:100%;
         background:none;
         border:none;
         font-family:'Jost',sans-serif;
         cursor:pointer;
         text-align:left
-
+    
     }
 
     .nav-chevron {
-
+        
         margin-left:auto;
         display:flex;
         transition:transform 0.3s ease
-
+    
     }
 
     .nav-group.open > .nav-toggle .nav-chevron {
-
+        
         transform:rotate(180deg)
-
+    
     }
 
     .nav-group.open > .nav-toggle {
-
+        
         color:var(--text)
-
+    
     }
 
     .nav-group.has-active > .nav-toggle {
-
+        
         color:#e05a5a
-
+    
     }
 
     .nav-sub {
-
+        
         display:grid;
         grid-template-rows:0fr;
         transition:grid-template-rows 0.35s ease
-
+    
     }
 
     .nav-group.open > .nav-sub {
-
+        
         grid-template-rows:1fr
-
+    
     }
 
     .nav-sub-inner {
-
+        
         overflow:hidden;
         min-height:0;
         display:flex;
@@ -786,47 +774,46 @@
         visibility:hidden;
         opacity:0;
         transition:opacity 0.3s ease, visibility 0.35s
-
+    
     }
 
     .nav-group.open > .nav-sub > .nav-sub-inner {
-
+        
         visibility:visible;
         opacity:1
-
+    
     }
 
     .nav-sub .nav-item {
-
+        
         padding:9px 12px 9px 18px;
         font-size:13px
-
+    
     }
 
     .nav-sub .nav-icon {
-
+        
         width:18px;
         height:18px
-
+    
     }
 
     .nav-sub .nav-icon svg {
-
+        
         width:15px;
         height:15px
-
+    
     }
 
     .nav-group.open > .nav-toggle .nav-badge {
-
+        
         display:none
-
+    
     }
 
     /* ══ MAIN SHELL ══ */
-
     #mainContent {
-
+        
         margin-left:var(--sidebar-w);
         flex:1;
         min-width:0;
@@ -834,11 +821,11 @@
         z-index:1;
         display:flex;
         flex-direction:column
-
+    
     }
 
     .topbar {
-
+        
         position:sticky;
         top:0;
         z-index:100;
@@ -851,61 +838,56 @@
         align-items:center;
         justify-content:space-between;
         flex-shrink:0
-
+    
     }
 
     .topbar-sub {
-
+        
         font-size:10px;
         letter-spacing:0.2em;
         text-transform:uppercase;
         color:#e05a5a
-
+    
     }
 
     .topbar-title {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:22px;
         font-weight:600;
-        color:var(--cream)
-
+        color:var(--cream);
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
     }
 
     .topbar-right {
-
+        
         display:flex;
         align-items:center;
         gap:10px;
         flex-shrink:0
-
+    
     }
 
     .topbar-left {
-
+        
         display:flex;
         align-items:center;
         gap:12px;
         min-width:0
-
+    
     }
 
     .topbar-left > div {
-
+        
         min-width:0
-
-    }
-
-    .topbar-title {
-
-        white-space:nowrap;
-        overflow:hidden;
-        text-overflow:ellipsis
-
+    
     }
 
     .burger {
-
+        
         display:none;
         width:44px;
         height:44px;
@@ -918,30 +900,30 @@
         color:var(--cream);
         cursor:pointer;
         margin-left:-6px
-
+    
     }
 
     .burger:active {
-
+        
         background:rgba(255,255,255,.06)
-
+    
     }
 
     .nav-scrim {
-
+        
         display:none
-
+    
     }
 
     button,.btn,a {
-
+        
         touch-action:manipulation;
         -webkit-tap-highlight-color:transparent
-
+    
     }
 
     .topbar-period {
-
+        
         display:inline-flex;
         align-items:center;
         gap:7px;
@@ -952,11 +934,11 @@
         padding:5px 12px;
         border:1px solid var(--border);
         border-radius:20px
-
+    
     }
 
     .live-dot {
-
+        
         width:7px;
         height:7px;
         border-radius:50%;
@@ -964,40 +946,40 @@
         flex-shrink:0;
         animation:pulse 1.6s ease-in-out infinite;
         box-shadow:0 0 0 0 rgba(106,170,82,.6)
-
+    
     }
 
     .live-dot.off {
-
+        
         background:var(--red);
         animation:none
-
+    
     }
 
     @keyframes pulse {
-
+        
         0% {
-
+            
             box-shadow:0 0 0 0 rgba(106,170,82,.55)
-
+        
         }
 
         70% {
-
+            
             box-shadow:0 0 0 7px rgba(106,170,82,0)
-
+        
         }
 
         100% {
-
+            
             box-shadow:0 0 0 0 rgba(106,170,82,0)
-
+        
         }
-
+    
     }
 
     .dash-body {
-
+        
         padding:28px 32px 60px;
         display:flex;
         flex-direction:column;
@@ -1006,31 +988,30 @@
         width:100%;
         margin:0 auto;
         min-width:0
-
+    
     }
 
     /* ══ HERO: LIVE DELIVERY SCENE ══ */
-
     .scene-wrap {
-
+        
         position:relative;
         border:1px solid var(--border);
         border-radius:8px;
         overflow:hidden;
         background:#0d0f1a
-
+    
     }
 
     .scene-wrap svg {
-
+        
         display:block;
         width:100%;
         height:auto
-
+    
     }
 
     .scene-hud {
-
+        
         position:absolute;
         top:14px;
         left:16px;
@@ -1038,11 +1019,11 @@
         gap:8px;
         flex-wrap:wrap;
         z-index:2
-
+    
     }
 
     .hud-chip {
-
+        
         display:inline-flex;
         align-items:center;
         gap:7px;
@@ -1055,18 +1036,18 @@
         letter-spacing:.08em;
         text-transform:uppercase;
         color:var(--cream)
-
+    
     }
 
     .hud-chip b {
-
+        
         font-weight:600;
         color:var(--gold)
-
+    
     }
 
     .scene-caption {
-
+        
         position:absolute;
         right:16px;
         bottom:10px;
@@ -1076,385 +1057,337 @@
         text-transform:uppercase;
         color:var(--muted);
         text-align:right
-
+    
     }
 
     .rider-list {
-
+        
         display:none;
         flex-direction:column;
         gap:6px;
         padding:10px 12px 12px;
         background:var(--surface);
         border-top:1px solid var(--border)
-
-    }
-
-    .rchip {
-
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        gap:10px;
-        font-size:12.5px;
-        background:var(--card);
-        border:1px solid var(--border);
-        border-left:3px solid var(--purple);
-        border-radius:4px;
-        padding:8px 12px
-
-    }
-
-    .rchip b {
-
-        color:var(--cream);
-        font-weight:500;
-        min-width:0;
-        overflow:hidden;
-        text-overflow:ellipsis;
-        white-space:nowrap
-
-    }
-
-    .rchip span {
-
-        color:var(--gold);
-        font-size:11.5px;
-        white-space:nowrap
-
-    }
-
-    .rchip.idle {
-
-        border-left-color:var(--border)
-
-    }
-
-    .rchip.idle span {
-
-        color:var(--muted)
-
+    
     }
 
     /* animated bits inside the SVG */
-
     @keyframes spin {
-
+        
         to {
-
+            
             transform:rotate(360deg)
-
+        
         }
-
+    
     }
 
     @keyframes bob {
-
+        
         0%,100% {
-
+            
             transform:translateY(0)
-
+        
         }
 
         50% {
-
+            
             transform:translateY(-2px)
-
+        
         }
-
+    
     }
 
     @keyframes scrollL {
-
+        
         to {
-
+            
             transform:translateX(-1000px)
-
+        
         }
-
+    
     }
 
     @keyframes dashmove {
-
+        
         to {
-
+            
             stroke-dashoffset:-54
-
+        
         }
-
+    
     }
 
     @keyframes twinkle {
-
+        
         0%,100% {
-
+            
             opacity:.9
-
+        
         }
 
         50% {
-
+            
             opacity:.2
-
+        
         }
-
+    
     }
 
     @keyframes speedl {
-
+        
         0% {
-
+            
             opacity:0;
             transform:translateX(8px)
-
+        
         }
 
         40% {
-
+            
             opacity:.8
-
+        
         }
 
         100% {
-
+            
             opacity:0;
             transform:translateX(-14px)
-
+        
         }
-
+    
     }
 
     @keyframes pinbounce {
-
+        
         0%,100% {
-
+            
             transform:translateY(0)
-
+        
         }
 
         50% {
-
+            
             transform:translateY(-6px)
-
+        
         }
-
+    
     }
 
     @keyframes steam {
-
+        
         0% {
-
+            
             opacity:0;
             transform:translateY(4px)
-
+        
         }
 
         40% {
-
+            
             opacity:.7
-
+        
         }
 
         100% {
-
+            
             opacity:0;
             transform:translateY(-12px)
-
+        
         }
-
+    
     }
 
     @keyframes arrive {
-
+        
         0% {
-
+            
             opacity:0;
             transform:scale(.6)
-
+        
         }
 
         100% {
-
+            
             opacity:1;
             transform:scale(1)
-
+        
         }
-
+    
     }
 
     @keyframes glowpulse {
-
+        
         0%,100% {
-
+            
             opacity:.55
-
+        
         }
 
         50% {
-
+            
             opacity:.9
-
+        
         }
-
+    
     }
 
     .far {
-
+        
         animation:scrollL 70s linear infinite
-
+    
     }
 
     .near {
-
+        
         animation:scrollL 45s linear infinite
-
+    
     }
 
     .mid {
-
+        
         animation:scrollL 30s linear infinite
-
+    
     }
 
     .road-dash {
-
+        
         stroke-dasharray:30 24;
         animation:dashmove .9s linear infinite
-
+    
     }
 
     .star {
-
+        
         animation:twinkle 3s ease-in-out infinite
-
+    
     }
 
     .wheel {
-
+        
         animation:spin .45s linear infinite
-
+    
     }
 
     .bob {
-
+        
         animation:bob .35s ease-in-out infinite
-
+    
     }
 
     .speed line {
-
+        
         stroke:#e8e4d8;
         stroke-width:2;
         stroke-linecap:round;
         animation:speedl .7s linear infinite
-
+    
     }
 
     .speed line:nth-child(2) {
-
+        
         animation-delay:.2s
-
+    
     }
 
     .speed line:nth-child(3) {
-
+        
         animation-delay:.4s
-
+    
     }
 
     .pin {
-
+        
         animation:pinbounce 1.1s ease-in-out infinite
-
+    
     }
 
     .steam path {
-
+        
         animation:steam 2.2s ease-in-out infinite
-
+    
     }
 
     .steam path:nth-child(2) {
-
+        
         animation-delay:.7s
-
+    
     }
 
     .steam path:nth-child(3) {
-
+        
         animation-delay:1.4s
-
+    
     }
 
     .cafe-glow {
-
+        
         animation:glowpulse 4s ease-in-out infinite
-
+    
     }
 
     .fairy {
-
+        
         animation:twinkle 2.4s ease-in-out infinite
-
+    
     }
 
     .rider {
-
+        
         transition:transform 5s linear
-
+    
     }
 
     .rider.parked .wheel,.rider.parked .bob,.rider.parked .speed line {
-
+        
         animation:none
-
+    
     }
 
     .rider.parked .speed {
-
+        
         display:none
-
+    
     }
 
     .rider.parked {
-
+        
         opacity:.55
-
+    
     }
 
     .tagtxt {
-
+        
         font:600 10px 'Jost',sans-serif;
         fill:#f0ead8;
         letter-spacing:.06em
-
+    
     }
 
     .tagsub {
-
+        
         font:400 9px 'Jost',sans-serif;
         fill:#c9a84c
-
+    
     }
 
     /* ══ STAT CARDS ══ */
-
     .stat-row {
-
+        
         display:grid;
         grid-template-columns:repeat(4,1fr);
         gap:16px
-
+    
     }
 
     .stat-row.kpi {
-
+        
         grid-template-columns:repeat(5,1fr)
-
+    
     }
 
     .stat-card {
-
+        
         background:var(--card);
         border:1px solid var(--border);
         border-radius:6px;
@@ -1464,41 +1397,11 @@
         gap:6px;
         position:relative;
         overflow:hidden
-
-    }
-
-    .stat-card::before {
-
-        content:'';
-        position:absolute;
-        top:0;
-        left:0;
-        right:0;
-        height:2px;
-        background:linear-gradient(90deg,var(--gold-dim),transparent)
-
-    }
-
-    .stat-card.hot {
-
-        border-color:var(--amber)
-
-    }
-
-    .stat-card.hot::before {
-
-        background:linear-gradient(90deg,var(--amber),transparent)
-
-    }
-
-    .stat-card.hot .stat-value {
-
-        animation:twinkle 1.2s ease-in-out infinite
-
+    
     }
 
     .stat-icon {
-
+        
         width:38px;
         height:38px;
         border-radius:8px;
@@ -1508,163 +1411,150 @@
         background:var(--gold-pale);
         margin-bottom:4px;
         flex-shrink:0
-
+    
     }
 
     .stat-icon.amber-bg {
-
+        
         background:var(--amber-pale)
-
+    
     }
 
     .stat-icon.blue-bg {
-
+        
         background:var(--blue-pale)
-
+    
     }
 
     .stat-icon.purple-bg {
-
+        
         background:var(--purple-pale)
-
+    
     }
 
     .stat-label {
-
+        
         font-size:11px;
         letter-spacing:0.12em;
         text-transform:uppercase;
         color:var(--muted)
-
+    
     }
 
     .stat-value {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:32px;
         font-weight:700;
         color:var(--cream);
         line-height:1
-
+    
     }
 
     .stat-value.gold {
-
+        
         color:var(--gold)
-
+    
     }
 
     .stat-value small {
-
+        
         font-size:15px;
         color:var(--muted);
         font-weight:500;
         margin-left:3px
-
+    
     }
 
     .stat-sub {
-
+        
         font-size:11px;
         color:var(--muted);
         margin-top:2px
-
+    
     }
 
     .kpi .stat-card {
-
+        
         padding:16px 18px
-
+    
     }
 
     .kpi .stat-value {
-
+        
         font-size:27px
-
+    
     }
 
     .section-hd {
-
+        
         display:flex;
         align-items:center;
         gap:10px;
         margin-bottom:16px
-
+    
     }
 
     .section-hd-line {
-
+        
         flex:1;
         height:1px;
-        background:linear-gradient(90deg,var(--border),transparent)
-
+        background:var(--border)
+    
     }
 
     .section-title {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:18px;
         font-weight:600;
         color:var(--cream)
-
+    
     }
 
     .section-link {
-
+        
         font-size:12px;
         color:var(--gold);
         text-decoration:none;
         letter-spacing:0.06em;
         white-space:nowrap;
         cursor:pointer
-
+    
     }
 
     .section-link:hover {
-
+        
         text-decoration:underline
-
+    
     }
 
     .section-tag {
-
+        
         font-size:10px;
         letter-spacing:.14em;
         text-transform:uppercase;
         color:var(--muted)
-
+    
     }
 
     /* ══ SUPPLY CHAIN PIPELINE ══ */
-
     .pipe {
-
+        
         background:var(--card);
         border:1px solid var(--border);
         border-radius:6px;
-        padding:26px 22px 20px;
+        padding:26px 22px 40px;
         display:flex;
         align-items:stretch;
         gap:0;
         position:relative;
         overflow:hidden
-
-    }
-
-    .pipe::before {
-
-        content:'';
-        position:absolute;
-        top:0;
-        left:0;
-        right:0;
-        height:2px;
-        background:linear-gradient(90deg,var(--gold-dim),transparent)
-
+    
     }
 
     .pnode {
-
+        
         flex:0 1 150px;
         min-width:0;
         display:flex;
@@ -1673,11 +1563,11 @@
         text-align:center;
         gap:6px;
         position:relative
-
+    
     }
 
     .pbubble {
-
+        
         width:62px;
         height:62px;
         border-radius:50%;
@@ -1688,17 +1578,17 @@
         background:var(--surface);
         position:relative;
         transition:all .3s
-
+    
     }
 
     .pbubble svg {
-
+        
         opacity:.85
-
+    
     }
 
     .pcount {
-
+        
         position:absolute;
         top:-6px;
         right:-6px;
@@ -1713,110 +1603,110 @@
         display:flex;
         align-items:center;
         justify-content:center
-
+    
     }
 
     .pnode.on .pbubble {
-
+        
         box-shadow:0 0 0 0 currentColor;
         animation:ring 2s ease-out infinite
-
+    
     }
 
     @keyframes ring {
-
+        
         0% {
-
+            
             box-shadow:0 0 0 0 rgba(201,168,76,.35)
-
+        
         }
 
         100% {
-
+            
             box-shadow:0 0 0 14px rgba(201,168,76,0)
-
+        
         }
-
+    
     }
 
     .pnode.c-pending {
-
+        
         color:var(--amber)
-
+    
     }
 
     .pnode.c-preparing {
-
+        
         color:var(--gold)
-
+    
     }
 
     .pnode.c-ready {
-
+        
         color:var(--blue)
-
+    
     }
 
     .pnode.c-out {
-
+        
         color:var(--purple)
-
+    
     }
 
     .pnode.c-done {
-
+        
         color:var(--green-lt)
-
+    
     }
 
     .pnode.on .pbubble {
-
+        
         border-color:currentColor;
         background:rgba(255,255,255,.02)
-
+    
     }
 
     .plabel {
-
+        
         font-size:12px;
         letter-spacing:.1em;
         text-transform:uppercase;
         color:var(--cream);
         font-weight:500;
         margin-top:4px
-
+    
     }
 
     .pavg {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:22px;
         font-weight:700;
         color:var(--cream);
         line-height:1
-
+    
     }
 
     .pavg small {
-
+        
         font-size:12px;
         color:var(--muted);
         font-family:'Jost',sans-serif;
         font-weight:400;
         margin-left:2px
-
+    
     }
 
     .psub {
-
+        
         font-size:10.5px;
         color:var(--muted);
         letter-spacing:.04em
-
+    
     }
 
     .pbottle {
-
+        
         position:absolute;
         top:-14px;
         left:50%;
@@ -1830,23 +1720,23 @@
         border-radius:3px;
         white-space:nowrap;
         display:none
-
+    
     }
 
     .pnode.bn .pbottle {
-
+        
         display:block
-
+    
     }
 
     .pnode.bn .pavg {
-
+        
         color:#e05a5a
-
+    
     }
 
     .plink {
-
+        
         flex:1 1 16px;
         min-width:10px;
         position:relative;
@@ -1855,53 +1745,53 @@
         background:var(--border);
         border-radius:2px;
         overflow:hidden
-
+    
     }
 
     .plink.flow::after {
-
+        
         content:'';
         position:absolute;
         inset:0 0 0 -22px;
         background:repeating-linear-gradient(90deg,var(--gold) 0 8px,transparent 8px 22px);
         animation:flowx 1s linear infinite
-
+    
     }
 
     @keyframes flowx {
-
+        
         from {
-
+            
             transform:translateX(0)
-
+        
         }
 
         to {
-
+            
             transform:translateX(22px)
-
+        
         }
-
+    
     }
 
     @keyframes flowy {
-
+        
         from {
-
+            
             transform:translateY(0)
-
+        
         }
 
         to {
-
+            
             transform:translateY(14px)
-
+        
         }
-
+    
     }
 
     .pipe-foot {
-
+        
         position:absolute;
         left:22px;
         right:22px;
@@ -1911,27 +1801,20 @@
         letter-spacing:.04em;
         display:flex;
         justify-content:space-between
-
-    }
-
-    .pipe {
-
-        padding-bottom:40px
-
+    
     }
 
     /* ══ ANALYTICS GRID ══ */
-
     .grid3 {
-
+        
         display:grid;
         grid-template-columns:1.4fr 1fr 1fr;
         gap:16px
-
+    
     }
 
     .panel {
-
+        
         background:var(--card);
         border:1px solid var(--border);
         border-radius:6px;
@@ -1939,172 +1822,159 @@
         position:relative;
         overflow:hidden;
         min-width:0
-
-    }
-
-    .panel::before {
-
-        content:'';
-        position:absolute;
-        top:0;
-        left:0;
-        right:0;
-        height:2px;
-        background:linear-gradient(90deg,var(--gold-dim),transparent)
-
+    
     }
 
     .panel h4 {
-
+        
         font-size:11px;
         letter-spacing:.14em;
         text-transform:uppercase;
         color:var(--muted);
         font-weight:500;
         margin-bottom:14px
-
+    
     }
 
     .bars {
-
+        
         display:flex;
         align-items:flex-end;
         gap:3px;
         height:110px
-
+    
     }
 
     .bar {
-
+        
         flex:1;
         background:var(--gold-dim);
         border-radius:2px 2px 0 0;
         min-height:2px;
         position:relative;
         transition:height .5s ease
-
+    
     }
 
     .bar.now {
-
+        
         background:var(--gold)
-
+    
     }
 
     .bar.zero {
-
+        
         background:var(--border)
-
+    
     }
 
     .bar span {
-
+        
         position:absolute;
         top:-15px;
         left:50%;
         transform:translateX(-50%);
         font-size:9.5px;
         color:var(--cream)
-
+    
     }
 
     .bar-axis {
-
+        
         display:flex;
         justify-content:space-between;
         font-size:9.5px;
         color:var(--muted);
         margin-top:6px
-
+    
     }
 
     .rowline {
-
+        
         display:flex;
         align-items:center;
         gap:10px;
         font-size:12.5px;
         padding:7px 0;
         border-bottom:1px dashed var(--border)
-
+    
     }
 
     .rowline:last-child {
-
+        
         border:none
-
+    
     }
 
     .rowline .nm {
-
+        
         flex:1;
         min-width:0;
         white-space:nowrap;
         overflow:hidden;
         text-overflow:ellipsis;
         color:var(--text)
-
+    
     }
 
     .rowline .val {
-
+        
         color:var(--cream);
         font-weight:500
-
+    
     }
 
     .rowline .tiny {
-
+        
         font-size:10.5px;
         color:var(--muted)
-
+    
     }
 
     .meter {
-
+        
         width:60px;
         height:5px;
         background:var(--border);
         border-radius:3px;
         overflow:hidden;
         flex-shrink:0
-
+    
     }
 
     .meter i {
-
+        
         display:block;
         height:100%;
         background:var(--green-lt);
         border-radius:3px
-
+    
     }
 
     .meter i.low {
-
+        
         background:var(--amber)
-
+    
     }
 
     .meter i.crit {
-
+        
         background:var(--red)
-
+    
     }
 
     .empty-mini {
-
+        
         font-size:12px;
         color:var(--muted);
         padding:14px 0;
         text-align:center
-
+    
     }
 
     /* ══ FLASH / TOAST ══ */
-
     .flash {
-
+        
         display:flex;
         align-items:center;
         gap:10px;
@@ -2114,11 +1984,11 @@
         padding:12px 16px;
         border-radius:5px;
         font-size:13px
-
+    
     }
 
     #toast {
-
+        
         position:fixed;
         right:24px;
         bottom:24px;
@@ -2127,11 +1997,11 @@
         flex-direction:column;
         gap:10px;
         pointer-events:none
-
+    
     }
 
     .toast {
-
+        
         background:var(--card);
         border:1px solid var(--gold-dim);
         color:var(--cream);
@@ -2141,34 +2011,33 @@
         box-shadow:0 10px 30px rgba(0,0,0,.5);
         animation:arrive .3s ease;
         max-width:320px
-
+    
     }
 
     .toast.new {
-
+        
         border-color:var(--amber);
         background:#241d0c
-
+    
     }
 
     .toast b {
-
+        
         color:var(--gold)
-
+    
     }
 
     /* ══ ORDER CARDS ══ */
-
     .orders-list {
-
+        
         display:flex;
         flex-direction:column;
         gap:14px
-
+    
     }
 
     .ocard {
-
+        
         background:var(--card);
         border:1px solid var(--border);
         border-radius:6px;
@@ -2176,71 +2045,53 @@
         position:relative;
         overflow:hidden;
         animation:arrive .35s ease
-
-    }
-
-    .ocard::before {
-
-        content:'';
-        position:absolute;
-        top:0;
-        left:0;
-        right:0;
-        height:2px;
-        background:linear-gradient(90deg,var(--gold-dim),transparent)
-
+    
     }
 
     .ocard.st-pending {
-
+        
         border-color:rgba(212,130,10,.5)
-
-    }
-
-    .ocard.st-pending::before {
-
-        background:linear-gradient(90deg,var(--amber),transparent)
-
+    
     }
 
     .ocard-top {
-
+        
         display:flex;
         justify-content:space-between;
         gap:10px;
         flex-wrap:wrap;
         margin-bottom:14px
-
+    
     }
 
     .ocard-code {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:20px;
         font-weight:700;
         color:var(--cream)
-
+    
     }
 
     .ocard-placed {
-
+        
         font-size:11.5px;
         color:var(--muted);
         margin-top:2px
-
+    
     }
 
     .ocard-right {
-
+        
         display:flex;
         align-items:center;
         gap:10px;
         flex-wrap:wrap
-
+    
     }
 
     .pill {
-
+        
         display:inline-flex;
         align-items:center;
         padding:4px 11px;
@@ -2251,53 +2102,53 @@
         text-transform:uppercase;
         height:fit-content;
         border:1px solid currentColor
-
+    
     }
 
     .pill.s-pending {
-
+        
         color:var(--amber);
         background:var(--amber-pale)
-
+    
     }
 
     .pill.s-preparing {
-
+        
         color:var(--gold);
         background:var(--gold-pale)
-
+    
     }
 
     .pill.s-ready {
-
+        
         color:var(--blue);
         background:var(--blue-pale)
-
+    
     }
 
     .pill.s-out_for_delivery {
-
+        
         color:var(--purple);
         background:var(--purple-pale)
-
+    
     }
 
     .pill.s-completed {
-
+        
         color:var(--green-lt);
         background:rgba(74,122,58,0.12)
-
+    
     }
 
     .pill.s-cancelled {
-
+        
         color:#e05a5a;
         background:var(--red-pale)
-
+    
     }
 
     .tm {
-
+        
         font-size:12px;
         font-weight:500;
         padding:4px 10px;
@@ -2306,36 +2157,35 @@
         border:1px solid var(--border);
         color:var(--cream);
         font-variant-numeric:tabular-nums
-
+    
     }
 
     .tm.warn {
-
+        
         color:var(--amber);
         border-color:var(--amber)
-
+    
     }
 
     .tm.late {
-
+        
         color:#e05a5a;
         border-color:var(--red);
         animation:twinkle 1s ease-in-out infinite
-
+    
     }
 
     /* tiny progress tracker in each card */
-
     .trk {
-
+        
         display:grid;
         grid-template-columns:repeat(5,1fr);
         margin:0 0 18px
-
+    
     }
 
     .trk .st {
-
+        
         position:relative;
         display:flex;
         flex-direction:column;
@@ -2347,11 +2197,11 @@
         color:var(--muted);
         text-align:center;
         min-width:0
-
+    
     }
 
     .trk .st::before {
-
+        
         content:'';
         position:absolute;
         top:4px;
@@ -2359,53 +2209,53 @@
         width:100%;
         height:2px;
         background:var(--border)
-
+    
     }
 
     .trk .st:first-child::before {
-
+        
         display:none
-
+    
     }
 
     .trk .st.done::before,.trk .st.cur::before {
-
+        
         background:var(--green-lt)
-
+    
     }
 
     .trk .dot {
-
+        
         width:10px;
         height:10px;
         border-radius:50%;
         background:var(--border);
         position:relative;
         z-index:1
-
+    
     }
 
     .trk .st.done .dot {
-
+        
         background:var(--green-lt)
-
+    
     }
 
     .trk .st.cur {
-
+        
         color:var(--cream)
-
+    
     }
 
     .trk .st.cur .dot {
-
+        
         background:var(--gold);
         box-shadow:0 0 0 4px rgba(201,168,76,.22)
-
+    
     }
 
     .ocard-meta {
-
+        
         display:grid;
         grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
         gap:10px 18px;
@@ -2414,11 +2264,11 @@
         margin-bottom:14px;
         padding-bottom:14px;
         border-bottom:1px dashed var(--border)
-
+    
     }
 
     .ocard-meta b {
-
+        
         display:block;
         font-size:9.5px;
         letter-spacing:.14em;
@@ -2426,74 +2276,74 @@
         color:var(--muted);
         font-weight:500;
         margin-bottom:2px
-
+    
     }
 
     .ocard-meta span {
-
+        
         color:var(--cream);
         overflow-wrap:anywhere
-
+    
     }
 
     .ocard-meta > div {
-
+        
         min-width:0
-
+    
     }
 
     .ocard-items {
-
+        
         font-size:13px;
         margin-bottom:14px;
         display:flex;
         flex-direction:column;
         gap:3px
-
+    
     }
 
     .ocard-items .line {
-
+        
         color:var(--text)
-
+    
     }
 
     .ocard-items .sp {
-
+        
         font-size:11.5px;
         color:var(--gold-dim);
         padding-left:12px
-
+    
     }
 
     .ocard-note {
-
+        
         font-size:11.5px;
         color:var(--muted);
         margin-top:4px
-
+    
     }
 
     .ocard-act {
-
+        
         display:flex;
         gap:10px;
         flex-wrap:wrap;
         align-items:center
-
+    
     }
 
     .ocard-act form {
-
+        
         display:flex;
         gap:10px;
         flex-wrap:wrap;
         align-items:center
-
+    
     }
 
     .ocard-act input[type=text],.ocard-act input[type=number] {
-
+        
         background:var(--surface);
         border:1px solid var(--border);
         border-radius:3px;
@@ -2503,30 +2353,30 @@
         font-size:13px;
         outline:none;
         transition:border-color .2s
-
+    
     }
 
     .ocard-act input:focus {
-
+        
         border-color:var(--gold-dim)
-
+    
     }
 
     .ocard-act input[type=number] {
-
+        
         width:90px
-
+    
     }
 
     .ocard-act .hint {
-
+        
         font-size:11.5px;
         color:var(--muted)
-
+    
     }
 
     .btn {
-
+        
         padding:10px 18px;
         border-radius:3px;
         border:1px solid var(--border);
@@ -2539,56 +2389,55 @@
         text-transform:uppercase;
         cursor:pointer;
         transition:all .2s
-
+    
     }
 
     .btn.go {
-
+        
         background:var(--green);
         border-color:var(--green);
         color:#fff
-
+    
     }
 
     .btn.go:hover {
-
+        
         background:var(--green-lt)
-
+    
     }
 
     .btn.no {
-
+        
         color:var(--muted)
-
+    
     }
 
     .btn.no:hover {
-
+        
         background:var(--red);
         border-color:var(--red);
         color:#fff
-
+    
     }
 
     .btn:disabled {
-
+        
         opacity:.5;
         cursor:wait
-
+    
     }
 
     /* ══ EMPTY STATE ══ */
-
     .empty-state {
-
+        
         text-align:center;
         padding:70px 20px;
         color:var(--muted)
-
+    
     }
 
     .empty-icon {
-
+        
         width:68px;
         height:68px;
         margin:0 auto 20px;
@@ -2598,147 +2447,145 @@
         align-items:center;
         justify-content:center;
         opacity:.5
-
+    
     }
 
     .empty-state h3 {
-
+        
         font-family:'Cormorant Garamond',serif;
         font-size:24px;
         color:var(--text);
         margin-bottom:6px;
         font-weight:600
-
+    
     }
 
     .empty-state p {
-
+        
         font-size:13px;
         color:var(--muted)
-
+    
     }
 
     /* ══════════════ RESPONSIVE ══════════════
     ≥1600  big desktop / TV      · wider content column
     1025+  laptop / PC           · fixed sidebar
     ≤1024  tablet                · sidebar becomes a slide-in drawer
-    ≤700   phone                 · single column, vertical supply-chain, rider list, big touch targets   */
-
+    ≤700   phone                 · single column, vertical supply-chain, rider list, big touch targets */
     @media(min-width:1600px) {
-
+        
         .dash-body {
-
+            
             max-width:1500px
-
+        
         }
-
+    
     }
 
     @media(min-width:2100px) {
-
+        
         .dash-body {
-
+            
             max-width:1800px
-
+        
         }
-
+    
     }
 
     @media(max-width:1180px) {
-
+        
         .stat-row.kpi {
-
+            
             grid-template-columns:repeat(6,1fr)
-
+        
         }
 
         .kpi .stat-card {
-
+            
             grid-column:span 2
-
+        
         }
 
         .kpi .stat-card:nth-child(n+4) {
-
+            
             grid-column:span 3
-
+        
         }
 
         .grid3 {
-
+            
             grid-template-columns:1fr 1fr
-
+        
         }
 
         .grid3 .panel:first-child {
-
+            
             grid-column:1/-1
-
+        
         }
-
+    
     }
 
     @media(max-width:900px) {
-
+        
         .pbubble {
-
+            
             width:52px;
             height:52px
-
+        
         }
 
         .plabel {
-
+            
             font-size:10.5px;
             letter-spacing:.06em
-
+        
         }
 
         .pavg {
-
+            
             font-size:19px
-
+        
         }
 
         .psub {
-
+            
             font-size:10px
-
+        
         }
 
         .pipe {
-
+            
             padding-left:14px;
             padding-right:14px
-
+        
         }
-
+    
     }
 
     /* tablet: drawer navigation */
-
     @media(max-width:1024px) {
-
+        
         #sidebar {
-
+            
             transform:translateX(-102%);
             visibility:hidden;
             width:min(290px,86vw);
             z-index:200
-
+        
         }
 
         body.nav-open #sidebar {
-
+            
             transform:none;
             visibility:visible;
             box-shadow:0 0 60px rgba(0,0,0,.75);
             transition:transform .3s ease,visibility 0s
-
+        
         }
 
         .nav-scrim {
-
+            
             display:block;
             position:fixed;
             inset:0;
@@ -2747,200 +2594,187 @@
             opacity:0;
             pointer-events:none;
             transition:opacity .3s
-
+        
         }
 
         body.nav-open .nav-scrim {
-
+            
             opacity:1;
             pointer-events:auto
-
+        
         }
 
         body.nav-open {
-
+            
             overflow:hidden
-
+        
         }
 
         #mainContent {
-
+            
             margin-left:0
-
+        
         }
 
         .burger {
-
+            
             display:inline-flex
-
+        
         }
 
         .topbar {
-
+            
             padding:0 20px
-
+        
         }
 
         .dash-body {
-
+            
             padding:22px 20px 56px
-
+        
         }
 
         .nav-item {
-
+            
             padding:13px 12px
-
+        
         }
-
+    
     }
 
     /* phone */
-
     @media(max-width:700px) {
-
+        
         .topbar {
-
+            
             height:58px;
             padding:0 12px 0 14px
-
+        
         }
 
         .topbar-title {
-
+            
             font-size:19px
-
+        
         }
 
         .topbar-sub {
-
+            
             font-size:9px;
             letter-spacing:.16em
-
+        
         }
 
         .topbar-period {
-
+            
             padding:5px 10px;
             font-size:10px
-
+        
         }
 
         .hide-sm {
-
+            
             display:none
-
+        
         }
 
         .dash-body {
-
+            
             padding:14px 12px 44px;
             gap:20px
-
+        
         }
 
-        /* scene */
-
         .scene-hud {
-
+            
             position:static;
             padding:10px 12px;
             background:var(--surface);
             border-bottom:1px solid var(--border)
-
+        
         }
 
         .scene-caption {
-
+            
             display:none
-
+        
         }
 
         .hud-chip {
-
+            
             font-size:10px;
             padding:4px 10px
-
+        
         }
 
         #riders .tag {
-
+            
             display:none
-
+        
         }
-
-        .rider-list {
-
-            display:flex
-
-        }
-
-        /* stat cards */
 
         .stat-row,.stat-row.kpi {
-
+            
             grid-template-columns:repeat(2,1fr);
             gap:10px
-
+        
         }
 
         .stat-card,.kpi .stat-card {
-
+            
             padding:14px 14px 12px
-
+        
         }
 
         .stat-icon {
-
+            
             width:32px;
             height:32px
-
+        
         }
 
         .stat-value,.kpi .stat-value {
-
+            
             font-size:28px
-
+        
         }
 
         .stat-label {
-
+            
             font-size:10px;
             letter-spacing:.09em
-
+        
         }
 
         .stat-sub {
-
+            
             font-size:10.5px
-
+        
         }
 
         .kpi .stat-card,.kpi .stat-card:nth-child(n+4) {
-
+            
             grid-column:auto
-
+        
         }
 
         .kpi .stat-card:nth-child(5) {
-
+            
             grid-column:1/-1
-
+        
         }
 
-        /* supply chain → vertical timeline */
-
         .pipe {
-
+            
             flex-direction:column;
             align-items:stretch;
             gap:0;
             padding:20px 16px 18px
-
+        
         }
 
         .pnode {
-
+            
             flex:none;
             display:grid;
             grid-template-columns:56px 1fr;
@@ -2948,314 +2782,962 @@
             row-gap:1px;
             align-items:center;
             text-align:left
-
+        
         }
 
         .pnode > * {
-
+            
             grid-column:2
-
+        
         }
 
         .pnode .pbubble {
-
+            
             grid-column:1;
             grid-row:1 / span 4;
             width:52px;
             height:52px
-
+        
         }
 
         .plabel {
-
+            
             margin-top:0;
             font-size:12px
-
+        
         }
 
         .pavg {
-
+            
             font-size:22px
-
+        
         }
 
         .pbottle {
-
+            
             position:static;
             transform:none;
             justify-self:start;
             margin-bottom:3px
-
+        
         }
 
         .plink {
-
+            
             flex:0 0 22px;
             width:2px;
             height:22px;
             min-width:0;
             margin:3px 0 3px 25px
-
+        
         }
 
         .plink.flow::after {
-
+            
             inset:-14px 0 0 0;
             background:repeating-linear-gradient(180deg,var(--gold) 0 6px,transparent 6px 14px);
             animation:flowy 1s linear infinite
-
+        
         }
 
         .pipe-foot {
-
+            
             position:static;
             margin-top:16px;
             flex-direction:column;
             gap:3px
-
+        
         }
 
-        /* panels */
-
         .grid3 {
-
+            
             grid-template-columns:1fr
-
+        
         }
 
         .panel {
-
+            
             padding:16px 14px
-
+        
         }
 
         .bar span {
-
+            
             display:none
-
+        
         }
 
         .bars {
-
+            
             height:90px
-
+        
         }
 
-        /* order cards */
-
         .ocard {
-
+            
             padding:16px 14px
-
+        
         }
 
         .ocard-code {
-
+            
             font-size:19px
-
+        
         }
 
         .ocard-meta {
-
+            
             grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
             gap:10px 14px
-
+        
         }
 
         .trk .st {
-
+            
             font-size:8.5px;
             letter-spacing:.03em
-
+        
         }
 
         .ocard-act {
-
+            
             flex-direction:column;
             align-items:stretch;
             gap:12px
-
+        
         }
 
         .ocard-act form {
-
+            
             width:100%;
             gap:8px
-
+        
         }
 
         .ocard-act form > input[type=text] {
-
+            
             flex:1 1 100%;
             min-width:0
-
+        
         }
 
         .ocard-act form > .btn {
-
+            
             flex:1 1 100%
-
+        
         }
 
         .ocard-act .hint {
-
+            
             flex:1
-
+        
         }
 
         .section-title {
-
+            
             font-size:17px;
             white-space:nowrap
-
+        
         }
 
         .section-tag {
-
+            
             display:none
-
+        
         }
 
         #toast {
-
+            
             left:12px;
             right:12px;
             bottom:calc(12px + env(safe-area-inset-bottom))
-
+        
         }
 
         .toast {
-
+            
             max-width:none
-
+        
         }
-
+    
     }
 
     @media(max-width:380px) {
-
+        
         .stat-value,.kpi .stat-value {
-
+            
             font-size:25px
-
+        
         }
 
         .stat-label {
-
+            
             letter-spacing:.06em
-
+        
         }
 
         .topbar-sub {
-
+            
             display:none
-
+        
         }
-
+    
     }
 
     /* touch devices: finger-sized controls; 16px inputs stop iOS from zooming on focus */
-
     @media(pointer:coarse) {
-
+        
         .btn {
-
+            
             min-height:44px;
             padding:11px 18px
-
+        
         }
 
         .ocard-act input[type=text],.ocard-act input[type=number] {
-
+            
             min-height:44px;
             font-size:16px
-
+        
         }
 
         .section-link {
-
+            
             padding:8px 0
-
+        
         }
-
+    
     }
 
     /* short landscape phones */
-
     @media(max-height:480px) and (orientation:landscape) {
-
+        
         .topbar {
-
+            
             height:50px
-
+        
         }
 
         #sidebar .sb-brand {
-
+            
             min-height:56px;
             padding:12px 16px
-
+        
         }
-
+    
     }
 
     @media(prefers-reduced-motion:reduce) {
-
+        
         *,*::before,*::after {
-
+            
             animation-duration:.01ms!important;
             animation-iteration-count:1!important;
             transition-duration:.01ms!important
-
+        
         }
-
+    
     }
 
     /* Manipis at halos hindi nakikitang scrollbar sa sidebar */
-
     .sb-nav {
-
+        
         scrollbar-width:thin;
         scrollbar-color:transparent transparent;
         transition:scrollbar-color .3s
-
+    
     }
 
     .sb-nav:hover {
-
+        
         scrollbar-color:rgba(255,255,255,0.12) transparent
-
+    
     }
 
     .sb-nav::-webkit-scrollbar {
-
+        
         width:4px
-
+    
     }
 
     .sb-nav::-webkit-scrollbar-track {
-
+        
         background:transparent
-
+    
     }
 
     .sb-nav::-webkit-scrollbar-thumb {
-
+        
         background:transparent;
         border-radius:4px
-
+    
     }
 
     .sb-nav:hover::-webkit-scrollbar-thumb {
-
+        
         background:rgba(255,255,255,0.12)
-
+    
     }
 
     .sb-nav::-webkit-scrollbar-thumb:hover {
-
+        
         background:rgba(224,90,90,0.5)
+    
+    }
 
+    /* ══════════════════════════════════════════════════════════════════════════
+    PREMIUM GLASS — idikit sa pinakababa ng CSS mo, bago isara ang style tag
+    ══════════════════════════════════════════════════════════════════════════ */
+    :root {
+        
+        --glass:rgba(255,255,255,.045);
+        --glass-hi:rgba(255,255,255,.07);
+        --glass-line:rgba(255,255,255,.10);
+        --glass-shadow:0 14px 34px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.08);
+        --ease:cubic-bezier(.22,1,.36,1)
+    
+    }
+
+    #mainContent {
+        
+        background:
+            radial-gradient(560px 440px at 10% 8%,rgba(201,168,76,.08),transparent 70%),
+            radial-gradient(600px 480px at 95% 60%,rgba(106,170,82,.05),transparent 70%)
+    
+    }
+
+    #mainContent .topbar {
+        
+        background:rgba(11,11,9,.55);
+        -webkit-backdrop-filter:blur(20px);
+        backdrop-filter:blur(20px);
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
+
+    #mainContent .topbar-period,
+    #mainContent .burger {
+        
+        background:var(--glass);
+        border-color:var(--glass-line);
+        color:#a6a390
+    
+    }
+
+    #mainContent .burger {
+        
+        border-radius:12px;
+        color:var(--cream)
+    
+    }
+
+    /* Glass surfaces: iisang istilo para sa lahat ng card */
+    #mainContent .stat-card,
+    #mainContent .panel,
+    #mainContent .pipe,
+    #mainContent .ocard,
+    #mainContent .scene-wrap {
+        
+        background:var(--glass);
+        border:1px solid var(--glass-line);
+        border-radius:18px;
+        box-shadow:var(--glass-shadow);
+        -webkit-backdrop-filter:blur(18px) saturate(140%);
+        backdrop-filter:blur(18px) saturate(140%)
+    
+    }
+
+    /* Tanggal ang mga gradient line sa taas ng card */
+    #mainContent .stat-card::before,
+    #mainContent .panel::before,
+    #mainContent .pipe::before,
+    #mainContent .ocard::before {
+        
+        display:none
+    
+    }
+
+    #mainContent .flash {
+        
+        border-radius:14px;
+        border-color:rgba(201,168,76,.35);
+        background:rgba(201,168,76,.08);
+        color:#e0c377;
+        -webkit-backdrop-filter:blur(14px);
+        backdrop-filter:blur(14px)
+    
+    }
+
+    /* ── Stat cards: pare-parehong laki ── */
+    #mainContent .stat-card {
+        
+        transition:transform .3s var(--ease),border-color .3s,background .3s
+    
+    }
+
+    #mainContent .stat-card:hover {
+        
+        transform:translateY(-3px);
+        background:var(--glass-hi)
+    
+    }
+
+    #mainContent .stat-row .stat-card {
+        
+        height:136px;
+        padding:18px 20px;
+        justify-content:flex-end;
+        gap:4px
+    
+    }
+
+    #mainContent .stat-row.kpi .stat-card {
+        
+        height:112px;
+        padding:15px 18px
+    
+    }
+
+    #mainContent .stat-icon,
+    #mainContent .stat-icon.amber-bg,
+    #mainContent .stat-icon.blue-bg,
+    #mainContent .stat-icon.purple-bg {
+        
+        position:absolute;
+        top:16px;
+        right:16px;
+        width:36px;
+        height:36px;
+        margin:0;
+        border-radius:12px;
+        border:1px solid rgba(255,255,255,.08);
+        background:rgba(255,255,255,.04)
+    
+    }
+
+    #mainContent .stat-label {
+        
+        color:#a6a390;
+        letter-spacing:.12em
+    
+    }
+
+    #mainContent .stat-value {
+        
+        font-size:34px;
+        font-variant-numeric:lining-nums tabular-nums
+    
+    }
+
+    #mainContent .kpi .stat-value {
+        
+        font-size:27px
+    
+    }
+
+    #mainContent .stat-sub {
+        
+        color:#7f7f6b;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    #mainContent .stat-card.hot {
+        
+        border-color:rgba(212,130,10,.55);
+        box-shadow:var(--glass-shadow),0 0 0 1px rgba(212,130,10,.15)
+    
+    }
+
+    #mainContent .stat-card.hot .stat-value {
+        
+        animation:none;
+        color:var(--amber)
+    
+    }
+
+    /* ── Supply chain ── */
+    #mainContent .pbubble {
+        
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.12);
+        -webkit-backdrop-filter:blur(10px);
+        backdrop-filter:blur(10px)
+    
+    }
+
+    #mainContent .pnode.on .pbubble {
+        
+        background:color-mix(in srgb,currentColor 10%,transparent);
+        border-color:currentColor
+    
+    }
+
+    #mainContent .plink {
+        
+        background:rgba(255,255,255,.08)
+    
+    }
+
+    #mainContent .pbottle {
+        
+        border-radius:20px;
+        padding:2px 10px
+    
+    }
+
+    #mainContent .pipe-foot {
+        
+        color:#7f7f6b
+    
+    }
+
+    /* ── Panels ── */
+    #mainContent .panel h4 {
+        
+        color:#a6a390
+    
+    }
+
+    #mainContent .bar {
+        
+        border-radius:4px 4px 0 0
+    
+    }
+
+    #mainContent .rowline {
+        
+        border-bottom-color:rgba(255,255,255,.07)
+    
+    }
+
+    #mainContent .meter {
+        
+        background:rgba(255,255,255,.08)
+    
+    }
+
+    #mainContent .section-link {
+        
+        padding:6px 14px;
+        border-radius:20px;
+        border:1px solid rgba(201,168,76,.35);
+        background:rgba(201,168,76,.08);
+        color:#e0c377;
+        transition:background .2s
+    
+    }
+
+    #mainContent .section-link:hover {
+        
+        background:rgba(201,168,76,.18);
+        text-decoration:none
+    
+    }
+
+    /* ── Order cards ── */
+    #mainContent .ocard {
+        
+        padding:22px 24px
+    
+    }
+
+    #mainContent .ocard.st-pending {
+        
+        border-color:rgba(212,130,10,.5);
+        box-shadow:var(--glass-shadow),inset 3px 0 0 var(--amber)
+    
+    }
+
+    #mainContent .ocard-code {
+        
+        font-size:22px
+    
+    }
+
+    #mainContent .ocard-meta {
+        
+        border-bottom:none;
+        padding-bottom:0
+    
+    }
+
+    #mainContent .ocard-meta > div {
+        
+        background:rgba(255,255,255,.03);
+        border:1px solid rgba(255,255,255,.06);
+        border-radius:12px;
+        padding:10px 13px
+    
+    }
+
+    #mainContent .ocard-items {
+        
+        background:rgba(255,255,255,.025);
+        border:1px solid rgba(255,255,255,.06);
+        border-radius:12px;
+        padding:12px 14px
+    
+    }
+
+    #mainContent .pill {
+        
+        border-radius:20px;
+        padding:4px 12px
+    
+    }
+
+    #mainContent .pill::before {
+        
+        content:'';
+        width:5px;
+        height:5px;
+        border-radius:50%;
+        background:currentColor;
+        margin-right:7px
+    
+    }
+
+    #mainContent .tm {
+        
+        border-radius:20px;
+        padding:4px 12px;
+        background:var(--glass);
+        border-color:var(--glass-line)
+    
+    }
+
+    #mainContent .tm.warn {
+        
+        border-color:var(--amber)
+    
+    }
+
+    #mainContent .tm.late {
+        
+        border-color:var(--red)
+    
+    }
+
+    /* ── Inputs at buttons ── */
+    #mainContent .ocard-act input[type=text],
+    #mainContent .ocard-act input[type=number] {
+        
+        background:rgba(255,255,255,.04);
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:10px;
+        color-scheme:dark
+    
+    }
+
+    #mainContent .ocard-act input:focus {
+        
+        border-color:rgba(201,168,76,.55);
+        background:rgba(201,168,76,.05)
+    
+    }
+
+    #mainContent .btn {
+        
+        border-radius:10px;
+        border-color:rgba(255,255,255,.12)
+    
+    }
+
+    #mainContent .btn.go {
+        
+        background:rgba(74,122,58,.25);
+        border-color:rgba(106,170,82,.5);
+        color:var(--green-lt)
+    
+    }
+
+    #mainContent .btn.go:hover {
+        
+        background:var(--green);
+        color:#fff
+    
+    }
+
+    #mainContent .empty-icon {
+        
+        background:var(--glass);
+        border-color:var(--glass-line)
+    
+    }
+
+    .toast {
+        
+        background:rgba(26,26,22,.92);
+        -webkit-backdrop-filter:blur(14px);
+        backdrop-filter:blur(14px);
+        border-radius:12px;
+        border-color:rgba(201,168,76,.35)
+    
+    }
+
+    .toast.new {
+        
+        background:rgba(36,29,12,.92);
+        border-color:rgba(212,130,10,.6)
+    
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════════
+    DELIVERY RIDER — scene at listahan ng mga rider
+    ══════════════════════════════════════════════════════════════════════════ */
+    #mainContent .scene-wrap {
+        
+        overflow:hidden
+    
+    }
+
+    /* flat na langit at kalsada, walang gradient */
+    #scene > rect:first-of-type {
+        
+        fill:#0c0d14
+    
+    }
+
+    #scene > rect:nth-of-type(2) {
+        
+        fill:#1a1a15
+    
+    }
+
+    #mainContent .hud-chip {
+        
+        background:rgba(255,255,255,.06);
+        border:1px solid rgba(255,255,255,.12);
+        -webkit-backdrop-filter:blur(12px);
+        backdrop-filter:blur(12px)
+    
+    }
+
+    #mainContent .rider-list {
+        
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+        gap:10px;
+        padding:14px;
+        background:rgba(255,255,255,.02);
+        border-top:1px solid rgba(255,255,255,.08)
+    
+    }
+
+    .rcard {
+        
+        display:grid;
+        grid-template-columns:auto 1fr auto;
+        align-items:center;
+        gap:14px;
+        padding:12px 14px;
+        background:var(--glass);
+        border:1px solid var(--glass-line);
+        border-radius:14px;
+        transition:background .25s,border-color .25s,transform .3s var(--ease)
+    
+    }
+
+    .rcard:hover {
+        
+        background:var(--glass-hi);
+        border-color:rgba(155,123,224,.45);
+        transform:translateY(-2px)
+    
+    }
+
+    .rav {
+        
+        position:relative;
+        width:42px;
+        height:42px;
+        display:grid;
+        place-items:center;
+        border-radius:50%;
+        font:700 18px 'Cormorant Garamond',serif;
+        color:var(--purple);
+        border:1px solid rgba(155,123,224,.45);
+        background:rgba(155,123,224,.1)
+    
+    }
+
+    .rav::after {
+        
+        content:'';
+        position:absolute;
+        right:-1px;
+        bottom:-1px;
+        width:10px;
+        height:10px;
+        border-radius:50%;
+        background:var(--green-lt);
+        border:2px solid #14140f;
+        animation:pulse 1.6s ease-in-out infinite
+    
+    }
+
+    .rinfo {
+        
+        min-width:0
+    
+    }
+
+    .rtop {
+        
+        display:flex;
+        align-items:center;
+        gap:8px;
+        min-width:0
+    
+    }
+
+    .rtop b {
+        
+        color:var(--cream);
+        font-weight:500;
+        font-size:13.5px;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    .rcode {
+        
+        flex:none;
+        font-size:10px;
+        letter-spacing:.08em;
+        padding:1px 8px;
+        border-radius:20px;
+        border:1px solid rgba(201,168,76,.35);
+        color:#e0c377;
+        background:rgba(201,168,76,.08)
+    
+    }
+
+    .raddr {
+        
+        font-size:11.5px;
+        color:var(--muted);
+        margin:3px 0 8px;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis
+    
+    }
+
+    .rprog {
+        
+        height:4px;
+        border-radius:3px;
+        background:rgba(255,255,255,.08);
+        overflow:hidden
+    
+    }
+
+    .rprog i {
+        
+        display:block;
+        height:100%;
+        border-radius:3px;
+        background:var(--purple);
+        transition:width 1s linear
+    
+    }
+
+    .reta {
+        
+        text-align:right
+    
+    }
+
+    .reta b {
+        
+        display:block;
+        font:700 24px 'Cormorant Garamond',serif;
+        color:var(--cream);
+        line-height:1
+    
+    }
+
+    .reta small {
+        
+        display:block;
+        margin-top:3px;
+        font-size:10px;
+        letter-spacing:.1em;
+        text-transform:uppercase;
+        color:var(--muted)
+    
+    }
+
+    .rcard.idle {
+        
+        grid-template-columns:auto 1fr;
+        opacity:.85
+    
+    }
+
+    .rcard.idle .rav {
+        
+        color:var(--muted);
+        border-color:rgba(255,255,255,.12);
+        background:rgba(255,255,255,.04)
+    
+    }
+
+    .rcard.idle .rav::after {
+        
+        display:none
+    
+    }
+
+    .rcard.idle .rtop b {
+        
+        color:#a6a390
+    
+    }
+
+    @media(max-width:700px) {
+        
+        #mainContent .stat-row .stat-card {
+            
+            height:124px;
+            padding:14px
+        
+        }
+
+        #mainContent .stat-row .stat-icon {
+            
+            top:12px;
+            right:12px;
+            width:30px;
+            height:30px
+        
+        }
+
+        #mainContent .stat-row.kpi .stat-card {
+            
+            height:100px
+        
+        }
+
+        #mainContent .ocard {
+            
+            padding:16px 14px
+        
+        }
+
+        #mainContent .rider-list {
+            
+            grid-template-columns:1fr;
+            padding:10px
+        
+        }
+    
     }
 
 </style>
@@ -3498,8 +3980,6 @@
                         <rect x="41" y="124" width="2" height="3" fill="#17100b"/><rect x="47" y="124" width="2" height="3" fill="#17100b"/>
                         <!-- cups on the counter -->
                         <g fill="#f0ead8"><rect x="16" y="123.5" width="4.2" height="3.5" rx=".8"/><rect x="23" y="123.5" width="4.2" height="3.5" rx=".8"/><rect x="29.6" y="124.4" width="3.6" height="2.6" rx=".8"/></g>
-                        <!-- barista silhouette -->
-                        <circle cx="33" cy="118.6" r="0" fill="none"/>
                     </g>
                     <!-- window frame + mullions -->
                     <rect x="11" y="104" width="48" height="36" rx="2" fill="none" stroke="url(#cafeGold)" stroke-width="2"/>
@@ -3517,7 +3997,6 @@
                     <path d="M69 108 h15 v22 h-15 z" fill="url(#cafeGlass)" opacity=".85"/>
                     <g stroke="#c9a84c" stroke-width=".8" stroke-opacity=".8"><line x1="76.5" y1="108" x2="76.5" y2="130"/><line x1="69" y1="119" x2="84" y2="119"/></g>
                     <rect x="69" y="134" width="15" height="20" rx="1" fill="none" stroke="#c9a84c" stroke-opacity=".35" stroke-width=".8"/>
-                    <circle cx="70.5" cy="137" r="0" fill="none"/>
                     <rect x="69.4" y="141" width="1.8" height="7" rx=".9" fill="url(#cafeGold)"/>
                     <!-- OPEN sign -->
                     <rect x="74.5" y="111.5" width="12" height="5.6" rx="1" fill="#a8322a" stroke="#e6c872" stroke-width=".5"/>
@@ -3618,126 +4097,114 @@
 
             const group = btn.closest('.nav-group');
             const isOpen = group.classList.toggle('open');
+
             btn.setAttribute('aria-expanded', isOpen);
 
-        }
-        
-        );
+        });
 
-    }
-    
-    );
+    });
 
     /* ───────── helpers ───────── */
     const $  = s => document.querySelector(s);
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ( {
-    
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    
-    }[c])
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
-    );
+    const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    const peso = n => '₱' + Number(n).toLocaleString('en-PH', {
-        
-        minimumFractionDigits: 2, 
-        maximumFractionDigits: 2
-    
-    }
-
-    );
-    
     const mins = v => v == null ? '—' : v;
     const TRIP_MIN = 25;                       // assumed trip length used only to animate the rider
-    
+
     let VIEW = <?= $history ? "'done'" : "'active'" ?>;
     let state = <?= json_encode($state, $jsonFlags) ?>;
     let skew = state.now * 1000 - Date.now();  // server clock vs this browser
 
     const nowSec = () => (Date.now() + skew) / 1000;
 
-    const fmt = sec => { 
-        
-        sec = Math.max(0, Math.floor(sec)); 
-        
-        const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
-        
-        return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); 
-    
+    const fmt = sec => {
+
+        sec = Math.max(0, Math.floor(sec));
+
+        const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+
+        return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+
     };
 
     /* ───────── toast + beep ───────── */
     function toast(html, cls = '') {
 
-        const t = document.createElement('div'); 
-        
-        t.className = 'toast ' + cls; 
+        const t = document.createElement('div');
+
+        t.className = 'toast ' + cls;
         t.innerHTML = html;
-        
-        $('#toast').appendChild(t); 
-        
+
+        $('#toast').appendChild(t);
+
         setTimeout(() => t.remove(), 5000);
 
     }
 
     function beep() {
-        
-        try { 
-            
+
+        try {
+
             const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
 
-            o.type = 'sine'; 
+            o.type = 'sine';
             o.frequency.value = 880;
 
-            g.gain.setValueAtTime(.12, a.currentTime); 
+            g.gain.setValueAtTime(.12, a.currentTime);
             g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5);
 
-            o.connect(g); 
-            g.connect(a.destination); 
-            o.start(); 
-            o.stop(a.currentTime + .5); 
-        
+            o.connect(g);
+            g.connect(a.destination);
+            o.start();
+            o.stop(a.currentTime + .5);
+
         } catch (e) {}
 
     }
 
-    /* ───────── THE SCOOTER DRAWING ───────── */
+    /* ───────── THE SCOOTER DRAWING (premium: charcoal body, gold trim, SIPPERÉ delivery box) ───────── */
     function scooterSVG() {
 
-        const wheel = x => `<g transform="translate(${x} 44)"><g class="wheel"><circle r="8" fill="#111" stroke="#cfcfc0" stroke-width="2"/><line x1="-8" y1="0" x2="8" y2="0" stroke="#cfcfc0" stroke-width="1.5"/><line x1="0" y1="-8" x2="0" y2="8" stroke="#cfcfc0" stroke-width="1.5"/></g></g>`;
-        
+        const wheel = x => `<g transform="translate(${x} 44)"><g class="wheel"><circle r="8.5" fill="#0d0d0a" stroke="#3a3a30" stroke-width="2.6"/><circle r="4.6" fill="none" stroke="#c9a84c" stroke-width="1.4"/><line x1="-4.6" y1="0" x2="4.6" y2="0" stroke="#c9a84c" stroke-width="1.2"/><line x1="0" y1="-4.6" x2="0" y2="4.6" stroke="#c9a84c" stroke-width="1.2"/></g><circle r="1.6" fill="#c9a84c"/></g>`;
+
         return `
 
-        <ellipse cx="38" cy="53" rx="34" ry="3" fill="#000" opacity=".35"/>
+        <ellipse cx="38" cy="53.5" rx="36" ry="3" fill="#000" opacity=".35"/>
 
         <g class="speed">
-        
+
             <line x1="-34" y1="18" x2="-14" y2="18"/>
             <line x1="-44" y1="30" x2="-18" y2="30"/>
             <line x1="-30" y1="42" x2="-12" y2="42"/>
-            
+
         </g>
 
         <g class="bob">
 
-            <rect x="-6" y="6" width="24" height="22" rx="3" fill="#c0392b"/>
-            <rect x="-6" y="13" width="24" height="4" fill="#e8b4a8"/>
+            <rect x="-9" y="4" width="28" height="24" rx="4" fill="#15150f" stroke="#c9a84c" stroke-width="1.2"/>
+            <rect x="-9" y="10" width="28" height="2.4" fill="#c9a84c" opacity=".55"/>
+            <text x="5" y="23" text-anchor="middle" font-size="5.6" font-weight="700" fill="#e0c377" font-family="Jost,sans-serif" letter-spacing=".6">SIPPERÉ</text>
+            <circle cx="-11" cy="27" r="1.7" fill="#e05a5a"/>
 
-            <text x="6" y="25" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="Jost,sans-serif">SIPPERÉ</text>
-            
-            <path d="M14 38 Q15 27 28 27 L46 27 L46 38 Z" fill="#c9a84c"/>
-            <rect x="26" y="37" width="36" height="5" rx="2" fill="#8a6f2e"/>
+            <path d="M12 41 C12 32 20 28 30 28 L47 28 C51 28 53 31 55 35 L58 41 Z" fill="#26261f" stroke="#c9a84c" stroke-opacity=".7" stroke-width="1"/>
+            <rect x="15" y="23.5" width="23" height="5.5" rx="2.7" fill="#3a3a30"/>
+            <path d="M51 16 Q57 14 59 21 L63 40 L54 40 Z" fill="#26261f" stroke="#c9a84c" stroke-opacity=".7" stroke-width="1"/>
+            <rect x="26" y="38" width="30" height="4.5" rx="2.2" fill="#8a6f2e"/>
 
-            <path d="M61 40 L56 14" stroke="#cfcfc0" stroke-width="3" stroke-linecap="round"/>
-            <path d="M51 12 L62 12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M52 13 L62 11" stroke="#cfcfc0" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="63" cy="19" r="3.2" fill="#ffe58a"/>
+            <polygon points="65,16 90,8 90,32 65,22" fill="#ffe58a" opacity=".1"/>
 
-            <circle cx="62" cy="20" r="3.2" fill="#ffe58a"/><polygon points="64,17 82,10 82,32 64,23" fill="#ffe58a" opacity=".12"/>
-            <path d="M30 27 L28 12" stroke="#4a7a3a" stroke-width="8" stroke-linecap="round"/>
-            <circle cx="29" cy="3" r="6.5" fill="#f0c9a0"/><path d="M22.5 3a6.5 6.5 0 0 1 13 0z" fill="#c0392b"/>
-            
-            <path d="M30 15 L53 13" stroke="#4a7a3a" stroke-width="4" stroke-linecap="round"/>
-            <path d="M28 27 L40 33 L43 41" stroke="#2c2c24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        
+            <path d="M30 27 L28 12" stroke="#3c6e36" stroke-width="8.5" stroke-linecap="round"/>
+            <path d="M30 15 L53 12.5" stroke="#3c6e36" stroke-width="4" stroke-linecap="round"/>
+            <path d="M28 27 L40 33 L44 41" stroke="#1f1f1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <rect x="42" y="40" width="7" height="3.4" rx="1.7" fill="#0d0d0a"/>
+            <circle cx="29" cy="3.5" r="6.2" fill="#f0c9a0"/>
+            <path d="M22.4 4 a6.6 6.6 0 0 1 13.2 0 v1 h-13.2 z" fill="#15150f" stroke="#c9a84c" stroke-width=".9"/>
+            <path d="M32 3 h4 v3 a1 1 0 0 1 -1 1 h-3 z" fill="#8fb4e0" opacity=".85"/>
+
         </g>
 
         ${wheel(14)}${wheel(62)}`;
@@ -3752,9 +4219,9 @@
 
         SCENE_W = mqPhone.matches ? 480 : 1000;
         $('#scene').setAttribute('viewBox', '0 0 ' + SCENE_W + ' 230');
-        
+
         document.querySelectorAll('#scene .endg').forEach(g => g.setAttribute('transform', 'translate(' + (SCENE_W - 1000) + ' 0)'));
-        
+
         renderRoad();
 
     }
@@ -3765,22 +4232,24 @@
     function makeRider(key) {
 
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        
+
         g.setAttribute('class', 'rider');
         g.innerHTML = `
-        
-            <g class="tag"><rect rx="4" height="26" y="-34" fill="#0b0b09" fill-opacity=".85" stroke="#c9a84c" stroke-opacity=".5"/>
 
-            <text class="tagtxt" x="8" y="-21"></text>
-            <text class="tagsub" x="8" y="-9"></text>
-            
+            <g class="tag">
+
+                <rect rx="9" height="30" y="-44" fill="#0b0b09" fill-opacity=".78" stroke="#ffffff" stroke-opacity=".16"/>
+                <circle cx="11" cy="-29" r="3" fill="#6aaa52"/>
+                <text class="tagtxt" x="20" y="-31"></text>
+                <text class="tagsub" x="20" y="-18"></text>
+
             </g>` + scooterSVG();
 
-        $('#riders').appendChild(g); 
-        
-            riderNodes.set(key, g); 
-            
-            return g;
+        $('#riders').appendChild(g);
+
+        riderNodes.set(key, g);
+
+        return g;
 
     }
 
@@ -3789,40 +4258,41 @@
         const road = state.road || [], seen = new Set();
 
         $('#hudRiders').textContent = road.length;
-        
+
         road.forEach((r, i) => {
 
-            const key = 'o' + r.id; 
-            
-                seen.add(key);
+            const key = 'o' + r.id;
+
+            seen.add(key);
 
             const g = riderNodes.get(key) || makeRider(key);
-            
-                g.classList.remove('parked');
-            
+
+            g.classList.remove('parked');
+
             const elapsed = Math.max(0, nowSec() - r.disp_ts), prog = Math.min(.97, Math.max(.03, elapsed / (TRIP_MIN * 60)));
             const x = 116 + prog * (SCENE_W - 280), y = LANES[i % LANES.length];
 
-                g.style.transform = `translate(${x}px, ${y}px)`;
-                
+            g.style.transform = `translate(${x}px, ${y}px)`;
+
             const left = Math.max(0, Math.ceil(TRIP_MIN - elapsed / 60));
             const t1 = (r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code, t2 = left > 0 ? 'about ' + left + ' min left' : 'almost there';
-            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); a.textContent = t1; b.textContent = t2;
+            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub');
 
-            g.querySelector('.tag rect').setAttribute('width', Math.max(t1.length * 6.2, t2.length * 5.2) + 16);
+            a.textContent = t1;
+            b.textContent = t2;
 
-        }
-    
-        );
+            g.querySelector('.tag rect').setAttribute('width', Math.max(t1.length * 6.2, t2.length * 5.2) + 30);
+
+        });
 
         // riders no longer on the road → remove (they arrived / order changed)
-        for (const [key, g] of riderNodes) 
-            
-            if (!seen.has(key) && key !== 'idle') { 
-                
-                g.remove(); 
-                riderNodes.delete(key); 
-            
+        for (const [key, g] of riderNodes)
+
+            if (!seen.has(key) && key !== 'idle') {
+
+                g.remove();
+                riderNodes.delete(key);
+
             }
 
         // idle scooter parked at the café when nobody is out
@@ -3830,57 +4300,86 @@
 
             const g = riderNodes.get('idle') || makeRider('idle');
 
-            g.classList.add('parked'); g.style.transform = `translate(120px, ${LANES[1]}px)`;
+            g.classList.add('parked');
+            g.style.transform = `translate(120px, ${LANES[1]}px)`;
 
-            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub'); 
-                           a.textContent = 'No rider on the road'; 
-                           b.textContent = 'waiting for the next order';
+            const [a, b] = g.querySelectorAll('.tagtxt, .tagsub');
 
-                g.querySelector('.tag rect').setAttribute('width', 140);
+            a.textContent = 'No rider on the road';
+            b.textContent = 'waiting for the next order';
 
-        } else if (riderNodes.has('idle')) { 
-            
-            riderNodes.get('idle').remove(); 
-            riderNodes.delete('idle'); 
-        
+            g.querySelector('.tag rect').setAttribute('width', 160);
+
+        } else if (riderNodes.has('idle')) {
+
+            riderNodes.get('idle').remove();
+            riderNodes.delete('idle');
+
         }
 
         // parcels waiting beside the café
-        const n = state.counts.ready; 
-        
-            $('#hudParcels').textContent = n;
+        const n = state.counts.ready;
 
-        let p = ''; 
-        
-        for (let i = 0; i < Math.min(n, 5); i++) p += `
-        
-            <rect x="${96 + i * 13}" y="146" width="11" height="11" fill="#c0392b" stroke="#7a2118"/>
-            <rect x="${96 + i * 13}" y="150" width="11" height="2" fill="#e8b4a8"/>`;
+        $('#hudParcels').textContent = n;
+
+        let p = '';
+
+        for (let i = 0; i < Math.min(n, 5); i++) {
+
+            const px = 96 + i * 13;
+
+            p += `<g><rect x="${px}" y="146" width="11" height="11" rx="1.5" fill="#2a2a23" stroke="#c9a84c" stroke-width=".8"/><rect x="${px + 4.5}" y="146" width="2" height="11" fill="#c9a84c" opacity=".8"/></g>`;
+
+        }
 
         $('#parcels').innerHTML = p;
 
-        // readable rider list (shown instead of the tiny SVG tags on phones)
+        // rider cards (name, order, address, live progress, minutes left)
         $('#riderList').innerHTML = road.length ? road.map(r => {
 
-            const left = Math.max(0, Math.ceil(TRIP_MIN - Math.max(0, nowSec() - r.disp_ts) / 60));
+            const el = Math.max(0, nowSec() - r.disp_ts);
+            const pct = Math.round(Math.min(97, Math.max(3, el / (TRIP_MIN * 60) * 100)));
+            const left = Math.max(0, Math.ceil(TRIP_MIN - el / 60));
+            const name = r.rider || 'Rider';
 
             return `
-            
-                <div class="rchip">
-                <b>${esc((r.rider ? r.rider.split(' ')[0] + ' · ' : '') + r.code)}</b>
-                
-                <span>${left > 0 ? '~' + left + ' min left' : 'almost there'}</span>
+
+                <div class="rcard">
+
+                    <div class="rav">${esc(name.trim().charAt(0).toUpperCase())}</div>
+
+                    <div class="rinfo">
+
+                        <div class="rtop"><b>${esc(name)}</b><span class="rcode">${esc(r.code)}</span></div>
+                        <div class="raddr">${esc(r.addr || 'Delivery address')}</div>
+                        <div class="rprog"><i style="width:${pct}%"></i></div>
+
+                    </div>
+
+                    <div class="reta"><b>${left > 0 ? left : '0'}</b><small>${left > 0 ? 'min left' : 'arriving'}</small></div>
+
                 </div>`;
 
-        }
-    
-        ).join('') : '<div class="rchip idle"><b>No rider on the road</b><span>waiting for the next order</span></div>';
+        }).join('') : `
+
+            <div class="rcard idle">
+
+                <div class="rav">–</div>
+
+                <div class="rinfo">
+
+                    <div class="rtop"><b>No rider on the road</b></div>
+                    <div class="raddr" style="margin:3px 0 0">Waiting for the next order to be dispatched</div>
+
+                </div>
+
+            </div>`;
 
     }
 
     /* ───────── SUPPLY CHAIN PIPELINE ───────── */
     const IC = {
-        
+
         pending:  '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
         preparing:'<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
         ready:    '<path d="M20.5 7.3 12 2.4 3.5 7.3v9.4l8.5 4.9 8.5-4.9z"/><polyline points="3.5 7.5 12 12.5 20.5 7.5"/><line x1="12" y1="22" x2="12" y2="12.5"/>',
@@ -3903,20 +4402,21 @@
 
         ];
 
-        let worst = -1, wv = 0; nodes.slice(0, 4).forEach((n, i) => { 
-            
+        let worst = -1, wv = 0;
+
+        nodes.slice(0, 4).forEach((n, i) => {
+
             if (n.avg != null && n.avg > wv) {
-                
-                wv = n.avg; worst = i; 
-            
-            } 
-        
-        }
-    
-        );
+
+                wv = n.avg;
+                worst = i;
+
+            }
+
+        });
 
         let html = '';
-        
+
         nodes.forEach((n, i) => {
 
             const on = i < 4 ? n.n > 0 : t.done > 0;
@@ -3930,36 +4430,34 @@
 
             if (i < nodes.length - 1) html += `<div class="plink ${nodes[i].n > 0 && i < 4 ? 'flow' : ''}"></div>`;
 
-        }
-    
-        );
+        });
 
         html += `<div class="pipe-foot"><span>${s.n ? 'Based on ' + s.n + ' completed deliveries in the last 7 days' : 'Not enough completed deliveries yet to show average times'}</span><span>Updated <span id="stamp">just now</span></span></div>`;
-        
+
         $('#pipe').innerHTML = html;
 
     }
 
     /* ───────── KPI / CHARTS ───────── */
-    function kpi(label, val, sub) { 
-        
+    function kpi(label, val, sub) {
+
         return `
-        
+
             <div class="stat-card">
 
             <div class="stat-label">${label}</div>
             <div class="stat-value">${val}</div>
             <div class="stat-sub">${sub}</div>
 
-            </div>`; 
-        
+            </div>`;
+
     }
 
     function renderKpis() {
 
         const t = state.today, s = state.stages;
         const cancelRate = t.total ? Math.round(t.cancelled / t.total * 100) : 0;
-        
+
         $('#kpis').innerHTML =
             kpi('Orders today', t.total, t.done + ' delivered') +
             kpi('Revenue today', '<span style="color:var(--gold)">' + peso(t.revenue).replace(/\.00$/, '') + '</span>', 'from delivered orders') +
@@ -3971,20 +4469,25 @@
 
     function renderCharts() {
 
-        const h = state.hourly, 
-              max = Math.max(1, ...h), 
+        const h = state.hourly,
+              max = Math.max(1, ...h),
               hr = new Date(Date.now() + skew).getHours();
 
         $('#hourly').innerHTML = h.map((v, i) => `<div class="bar ${v ? '' : 'zero'} ${i === hr ? 'now' : ''}" style="height:${v ? Math.max(6, v / max * 100) : 2}%" title="${i}:00 — ${v} order(s)">${v ? '<span>' + v + '</span>' : ''}</div>`).join('');
-        
+
         $('#top').innerHTML = state.top.length
             ? state.top.map(r => `<div class="rowline"><span class="nm">${esc(r.name)}</span><span class="val">×${r.q}</span></div>`).join('')
             : '<div class="empty-mini">No delivery sales yet today.</div>';
 
         $('#stock').innerHTML = state.stock.length
-            ? state.stock.map(r => { const cls = r.stock <= 3 ? 'crit' : r.stock <= 10 ? 'low' : '';
+            ? state.stock.map(r => {
+
+                const cls = r.stock <= 3 ? 'crit' : r.stock <= 10 ? 'low' : '';
+
                 return `<div class="rowline"><span class="nm">${esc(r.name)}${r.committed ? ' <span class="tiny">· ' + r.committed + ' in open orders</span>' : ''}</span>
-                    <span class="meter"><i class="${cls}" style="width:${Math.min(100, r.stock * 10)}%"></i></span><span class="val">${r.stock}</span></div>`; }).join('')
+                    <span class="meter"><i class="${cls}" style="width:${Math.min(100, r.stock * 10)}%"></i></span><span class="val">${r.stock}</span></div>`;
+
+            }).join('')
             : '<div class="empty-mini">Stock levels look healthy.</div>';
 
     }
@@ -3993,23 +4496,19 @@
 
         const c = state.counts;
 
-        $('#nPending').textContent = c.pending; 
-        $('#nPrep').textContent = c.preparing; 
-        $('#nReady').textContent = c.ready; 
+        $('#nPending').textContent = c.pending;
+        $('#nPrep').textContent = c.preparing;
+        $('#nReady').textContent = c.ready;
         $('#nOut').textContent = c.out;
         $('#cardPending').classList.toggle('hot', c.pending > 0);
 
-        document.querySelectorAll('.js-pend').forEach(b => { 
-            
-            b.textContent = c.pending; 
-            b.style.display = c.pending > 0 ? '' : 'none'; 
-        
-        }
-    
-        );
+        document.querySelectorAll('.js-pend').forEach(b => {
 
-        const active = c.pending + c.preparing + c.ready + c.out;
-        
+            b.textContent = c.pending;
+            b.style.display = c.pending > 0 ? '' : 'none';
+
+        });
+
         document.title = (c.pending ? '(' + c.pending + ') ' : '') + 'Delivery Orders — SIPPERÉ Café';
 
     }
@@ -4032,14 +4531,12 @@
 
                 return `<div class="st ${c}"><span class="dot"></span>${STEP_LBL[i]}</div>`;
 
-            }
-        
-            ).join('') + '</div>';
-        
+            }).join('') + '</div>';
+
         }
 
         let timer = '';
-        
+
         if (o.status === 'pending') timer = `<span class="tm" data-k="wait" data-ts="${o.created_ts}"></span>`;
 
         else if (o.status === 'preparing' && o.eta_ts) timer = `<span class="tm" data-k="eta" data-ts="${o.eta_ts}"></span>`;
@@ -4048,10 +4545,10 @@
 
         const meta = [
 
-            ['Deliver to', o.address], 
-            ['Contact', o.phone], 
-            ['Scheduled for', o.sched || '—'], 
-            ['Payment', o.payment], 
+            ['Deliver to', o.address],
+            ['Contact', o.phone],
+            ['Scheduled for', o.sched || '—'],
+            ['Payment', o.payment],
             ['Total', peso(o.total)],
 
             ...(o.status === 'preparing' && o.eta_fmt ? [['Ready by', o.eta_fmt + ' (' + o.eta_min + ' min)']] : []),
@@ -4067,22 +4564,22 @@
 
         let act = '';
 
-        if (o.status === 'pending') 
-            
+        if (o.status === 'pending')
+
             act = `<form class="act">${hid('approve')}<input type="number" name="minutes" min="1" max="240" value="20" required> <span class="hint">minutes to prepare</span><button class="btn go">Approve</button></form>
             <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
-        
-        else if (o.status === 'preparing') 
-            
+
+        else if (o.status === 'preparing')
+
             act = `<form class="act">${hid('ready')}<button class="btn go">Mark ready</button></form>
             <form class="act" data-confirm="Reject this order?">${hid('reject')}<input type="text" name="reason" placeholder="Reason (optional)"><button class="btn no">Reject</button></form>`;
-        
-        else if (o.status === 'ready') 
-            
+
+        else if (o.status === 'ready')
+
             act = `<form class="act">${hid('dispatch')}<input type="text" name="rider_name" placeholder="Rider name" required><input type="text" name="rider_phone" placeholder="Rider phone"><button class="btn go">Out for delivery</button></form>`;
-        
-        else if (o.status === 'out_for_delivery') 
-            
+
+        else if (o.status === 'out_for_delivery')
+
             act = `<form class="act">${hid('deliver')}<button class="btn go">Mark delivered</button></form>`;
 
         return `<div class="ocard-top"><div><div class="ocard-code">${esc(o.code)}</div><div class="ocard-placed">Placed ${esc(o.placed)}</div></div>
@@ -4094,59 +4591,57 @@
     const sig = o => [o.status, o.rider, o.rider_phone, o.eta_ts, o.reason, o.address, o.total].join('|');
 
     function renderOrders() {
-        
+
         const list = $('#list'), orders = state.orders, have = new Map([...list.children].map(el => [+el.dataset.id, el]));
         const keep = new Set(orders.map(o => o.id));
 
-        for (const [id, el] of have) 
-            
-            if (!keep.has(id)) 
-                
+        for (const [id, el] of have)
+
+            if (!keep.has(id))
+
                 el.remove();
 
         orders.forEach(o => {
-            
+
             let el = have.get(o.id);
-            
-            if (!el) { 
-                
-                el = document.createElement('div'); 
-                el.dataset.id = o.id; 
-                el.dataset.sig = ''; 
-                
-                list.appendChild(el); 
-            
+
+            if (!el) {
+
+                el = document.createElement('div');
+                el.dataset.id = o.id;
+                el.dataset.sig = '';
+
+                list.appendChild(el);
+
             }
 
             if (el.dataset.sig !== sig(o)) {
-                
+
                 // don't wipe a form the staff is typing in — wait for the next poll unless the status itself changed
                 const typing = el.contains(document.activeElement) && el.dataset.status === o.status;
-                
-                if (!typing) { 
-                    
-                    el.className = 'ocard st-' + o.status; 
-                    el.innerHTML = cardHTML(o); 
-                    el.dataset.sig = sig(o); 
-                    el.dataset.status = o.status; 
-                
+
+                if (!typing) {
+
+                    el.className = 'ocard st-' + o.status;
+                    el.innerHTML = cardHTML(o);
+                    el.dataset.sig = sig(o);
+                    el.dataset.status = o.status;
+
                 }
 
             }
 
-        }
-    
-        );
+        });
 
         // keep DOM order = queue order (only touch the DOM if it differs)
         const want = orders.map(o => o.id).join(), cur = [...list.children].map(e => e.dataset.id).join();
 
-        if (want !== cur) 
-            
-                orders.forEach(o => list.appendChild(list.querySelector(`[data-id="${o.id}"]`)));
-        
+        if (want !== cur)
+
+            orders.forEach(o => list.appendChild(list.querySelector(`[data-id="${o.id}"]`)));
+
         const hist = VIEW === 'done';
-        
+
         $('#empty').style.display = orders.length ? 'none' : '';
         $('#emptyH').textContent = 'No ' + (hist ? 'delivery history' : 'delivery orders') + ' yet';
         $('#emptyP').textContent = hist ? 'Completed and cancelled deliveries will show up here.' : 'New delivery orders will appear here as customers place them.';
@@ -4154,7 +4649,7 @@
         $('#viewToggle').textContent = hist ? '← Back to active' : 'View history →';
 
         tick();
-    
+
     }
 
     /* ───────── per-second clocks ───────── */
@@ -4164,232 +4659,203 @@
 
         document.querySelectorAll('.tm').forEach(el => {
 
-            const ts = +el.dataset.ts, k = el.dataset.k; 
-            
-                let txt = '', cls = 'tm';
+            const ts = +el.dataset.ts, k = el.dataset.k;
 
-            if (k === 'wait') { 
-                
-                const d = now - ts; txt = (el.dataset.pre || 'Waiting ') + fmt(d); 
-                
-                    if (el.dataset.pre === undefined) { 
-                        
-                        if (d > 600) cls += ' late'; 
-                        
-                        else if (d > 300) cls += ' warn'; 
-                    
-                    } 
-                
+            let txt = '', cls = 'tm';
+
+            if (k === 'wait') {
+
+                const d = now - ts;
+
+                txt = (el.dataset.pre || 'Waiting ') + fmt(d);
+
+                if (el.dataset.pre === undefined) {
+
+                    if (d > 600) cls += ' late';
+
+                    else if (d > 300) cls += ' warn';
+
+                }
+
             }
 
-            else if (k === 'eta') { 
-                
-                const d = ts - now; 
-                
-                    if (d >= 0) { 
-                        
-                        txt = 'Ready in ' + fmt(d); if (d < 120) cls += ' warn'; 
-                    
-                    } else { 
-                        
-                        txt = 'Late ' + fmt(-d); 
-                        cls += ' late'; 
-                    
-                    } 
-                
+            else if (k === 'eta') {
+
+                const d = ts - now;
+
+                if (d >= 0) {
+
+                    txt = 'Ready in ' + fmt(d);
+
+                    if (d < 120) cls += ' warn';
+
+                } else {
+
+                    txt = 'Late ' + fmt(-d);
+                    cls += ' late';
+
+                }
+
             }
 
-            else if (k === 'trip') { 
-                
-                const d = now - ts; 
-                
-                    txt = 'On the road ' + fmt(d); 
-                    
-                        if (d > TRIP_MIN * 60 * 1.5) cls += ' late'; 
-                        
-                        else if (d > TRIP_MIN * 60) cls += ' warn'; 
-                    
+            else if (k === 'trip') {
+
+                const d = now - ts;
+
+                txt = 'On the road ' + fmt(d);
+
+                if (d > TRIP_MIN * 60 * 1.5) cls += ' late';
+
+                else if (d > TRIP_MIN * 60) cls += ' warn';
+
             }
 
-            el.textContent = txt; 
+            el.textContent = txt;
             el.className = cls;
 
-        }
-
-        );
+        });
 
     }
 
     setInterval(tick, 1000);
-    setInterval(() => { 
-        
-        if (state.road && state.road.length) 
-            
-            renderRoad(); 
-        
-        }, 10000);   // keep riders creeping between polls
+    setInterval(() => {
+
+        if (state.road && state.road.length)
+
+            renderRoad();
+
+    }, 10000);   // keep riders creeping between polls
 
     /* ───────── live polling ───────── */
-    let firstPaint = true, 
-        prevPending = state.counts.pending, 
-        busy = false, 
+    let firstPaint = true,
+        prevPending = state.counts.pending,
+        busy = false,
         fails = 0;
 
     function paint(isPoll) {
-        
+
         skew = state.now * 1000 - Date.now();
-        
-        renderStats(); 
-        renderPipe(); 
-        renderKpis(); 
-        renderCharts(); 
-        renderRoad(); 
+
+        renderStats();
+        renderPipe();
+        renderKpis();
+        renderCharts();
+        renderRoad();
         renderOrders();
 
-        $('#stamp') && ($('#stamp').textContent = new Date().toLocaleTimeString([], {
-            
-            hour: '2-digit', 
-            minute: '2-digit', 
-            second: '2-digit'
-        
-        }
-    
-        )
-    
-        );
+        $('#stamp') && ($('#stamp').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
 
         if (isPoll && state.counts.pending > prevPending) {
-            
+
             const n = state.counts.pending - prevPending;
-            
-            toast(`<b>New delivery order${n > 1 ? 's' : ''}!</b><br>${n} order${n > 1 ? 's are' : ' is'} waiting for approval.`, 'new'); beep();
-        
+
+            toast(`<b>New delivery order${n > 1 ? 's' : ''}!</b><br>${n} order${n > 1 ? 's are' : ' is'} waiting for approval.`, 'new');
+            beep();
+
         }
 
-            prevPending = state.counts.pending;
-    
+        prevPending = state.counts.pending;
+
     }
 
     async function poll() {
 
-        if (busy) 
-            
-            return; busy = true;
+        if (busy)
+
+            return;
+
+        busy = true;
 
         try {
 
-            const r = await fetch('admin-delivery.php?ajax=1&view=' + VIEW, {
-                
-                cache: 'no-store', 
-                credentials: 'same-origin'
-            
-            }
-        
-            );
+            const r = await fetch('admin-delivery.php?ajax=1&view=' + VIEW, { cache: 'no-store', credentials: 'same-origin' });
 
-            if (r.status === 401 || r.redirected) { 
-                
-                location.reload(); 
-                
-                return; 
+            if (r.status === 401 || r.redirected) {
+
+                location.reload();
+
+                return;
+
             }
 
-            state = await r.json(); 
-            fails = 0; paint(true);
+            state = await r.json();
+            fails = 0;
+            paint(true);
 
-            $('#liveDot').classList.remove('off'); 
+            $('#liveDot').classList.remove('off');
             $('#liveTxt').textContent = 'Live';
-            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], {
-                
-                hour: '2-digit', 
-                minute: '2-digit', 
-                second: '2-digit'
-            
-            }
-        
-            );
+            $('#liveTime').textContent = ' · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
         } catch (e) {
-            
-            if (++fails >= 2) { 
-                
-                $('#liveDot').classList.add('off'); 
-                $('#liveTxt').textContent = 'Reconnecting…'; 
-                $('#liveTime').textContent = ''; 
-            
+
+            if (++fails >= 2) {
+
+                $('#liveDot').classList.add('off');
+                $('#liveTxt').textContent = 'Reconnecting…';
+                $('#liveTime').textContent = '';
+
             }
 
-        } finally { 
-            
-            busy = false; 
-        
+        } finally {
+
+            busy = false;
+
         }
 
     }
 
     setInterval(poll, 5000);
-    document.addEventListener('visibilitychange', () => { 
-        
-        if (!document.hidden) 
-            
-            poll(); 
-        
-    }
 
-    );
+    document.addEventListener('visibilitychange', () => {
+
+        if (!document.hidden)
+
+            poll();
+
+    });
 
     /* ───────── actions without reloading ───────── */
     document.addEventListener('submit', async ev => {
 
-        const f = ev.target.closest('form.act'); 
-        
-            if (!f) return;
-            
-            ev.preventDefault();
-        
-        if (f.dataset.confirm && !confirm(f.dataset.confirm)) 
-            
+        const f = ev.target.closest('form.act');
+
+        if (!f) return;
+
+        ev.preventDefault();
+
+        if (f.dataset.confirm && !confirm(f.dataset.confirm))
+
             return;
 
-        const btn = f.querySelector('button'); 
-        
-            btn.disabled = true;
+        const btn = f.querySelector('button');
+
+        btn.disabled = true;
 
         try {
 
-            const fd = new FormData(f); 
-            
-                fd.append('ajax', '1');
+            const fd = new FormData(f);
 
-            const r = await fetch('admin-delivery.php?view=' + VIEW, {
-                
-                method: 'POST', 
-                body: fd, 
-                credentials: 'same-origin'
-            
-            }
-        
-            );
+            fd.append('ajax', '1');
+
+            const r = await fetch('admin-delivery.php?view=' + VIEW, { method: 'POST', body: fd, credentials: 'same-origin' });
 
             const j = await r.json();
-            
-            state = j.state; 
-            prevPending = Math.min(prevPending, state.counts.pending); 
-            
+
+            state = j.state;
+            prevPending = Math.min(prevPending, state.counts.pending);
+
             paint(false);
             toast(esc(j.flash));
-        
-        } catch (e) { 
-            
-            toast('Could not reach the server. Please try again.'); 
-            
-            btn.disabled = false; 
-        
+
+        } catch (e) {
+
+            toast('Could not reach the server. Please try again.');
+
+            btn.disabled = false;
+
         }
 
-    }
-
-    );
+    });
 
     /* ───────── active / history toggle ───────── */
     $('#viewToggle').addEventListener('click', () => {
@@ -4398,48 +4864,42 @@
 
         history.replaceState(null, '', VIEW === 'done' ? '?view=done' : 'admin-delivery.php');
 
-        $('#list').innerHTML = ''; 
-        
+        $('#list').innerHTML = '';
+
         poll();
 
-    }
-
-    );
+    });
 
     /* ───────── drawer menu (tablet / phone) ───────── */
     const burger = $('#burger');
 
-    function setNav(open) { 
-        
-        document.body.classList.toggle('nav-open', open); 
-        
-        burger.setAttribute('aria-expanded', open); 
-    
+    function setNav(open) {
+
+        document.body.classList.toggle('nav-open', open);
+
+        burger.setAttribute('aria-expanded', open);
+
     }
 
     burger.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
 
     $('#navScrim').addEventListener('click', () => setNav(false));
 
-    document.addEventListener('keydown', e => { 
-        
-        if (e.key === 'Escape') 
-            
-            setNav(false); 
-        
-    }
+    document.addEventListener('keydown', e => {
 
-    );
+        if (e.key === 'Escape')
 
-    window.matchMedia('(min-width:1025px)').addEventListener('change', e => { 
-        
-        if (e.matches) 
-            
-            setNav(false); 
-    
-    }
+            setNav(false);
 
-    );
+    });
+
+    window.matchMedia('(min-width:1025px)').addEventListener('change', e => {
+
+        if (e.matches)
+
+            setNav(false);
+
+    });
 
     mqPhone.addEventListener('change', sizeScene);
 
