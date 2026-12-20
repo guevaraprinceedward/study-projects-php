@@ -355,57 +355,83 @@
                     // Prepare the inventory query with row-level locking.
                     $lock = $conn->prepare("SELECT name, stock FROM products WHERE id = ? FOR UPDATE");
                     
+                    // Product stock availability verification, Check the available stock for every requested product.
                     foreach ($need as $pid => $qty) {
                        
+                        // Bind the product ID and execute the stock verification query.
                         $lock->bind_param('i', $pid); 
                         $lock->execute();
+
+                        // Retrieve the corresponding product information.
                         $p = $lock->get_result()->fetch_assoc();
                         
+                        // Stop checkout if the product is unavailable or has insufficient stock.
                         if (!$p || (int)$p['stock'] < $qty) 
                             
                             throw new Exception('Sorry, "' . ($p['name'] ?? 'an item') . '" no longer has enough stock. Please update your cart.');
 
                     }
 
+                    // Release the inventory locking statement.
                     $lock->close();
 
+                    // Customer and delivery information configuration, Assign customer information based on login or guest checkout status.
                     $userParam = $isLoggedIn ? $uid : null;
                     $nameParam = $isLoggedIn ? null : $gName;
                     $phoneParam = $isLoggedIn ? null : $gPhone;
+
+                    // Retrieve the selected order service type
                     $svcType = $osvc['type'];
+
+                    // Configure delivery information when delivery service is selected.
                     $dAddr   = $isDelivery ? $osvc['address'] : null;
                     $dPhone  = $isDelivery ? $osvc['phone'] : null;
                     $dFee    = $isDelivery ? $fee : 0.0;
                     $sched   = $isDelivery ? $osvc['scheduled_for'] : null;
+
+                    // Generate a unique order tracking token.
                     $token   = dlvNewToken();
+
+                    // Retrieve the customer's submitted order notes.
                     $notes   = $custNotes;
 
+                    // Customer order record creation, Prepare the SQL statement for inserting the main order information.
                     $st = $conn->prepare("INSERT INTO orders
                         (user_id, total, notes, status, branch, payment_method, payment_ref, guest_name, guest_phone,
                         service_type, delivery_address, delivery_phone, delivery_fee, scheduled_for, track_token, cash_tendered, created_at)
                         VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
+                    // Bind customer, payment, service, delivery, and transaction parameters.
                     $st->bind_param('idsssssssssdssd', $userParam, $total, $notes, $branch, $payKey, $payRef, $nameParam, $phoneParam,
                                     $svcType, $dAddr, $dPhone, $dFee, $sched, $token, $cashTendered);
 
+                    // Execute the main order insertion.
                     if (!$st->execute()) 
                         
                         throw new Exception('Could not create the order. Please try again.');
 
+                    // Retrieve the automatically generated order ID.
                     $orderId = (int)$conn->insert_id;
                     $st->close();
 
+                    // Validate successful order ID generation.
                     if (!$orderId) 
                         
                         throw new Exception('Could not create the order. Please try again.');
 
-                    $code = 'AYS-' . date('Ymd') . '-' . str_pad((string)$orderId, 5, '0', STR_PAD_LEFT);
+                    // Unique receipt code generation, Generate a formatted receipt code using the current date and order ID.
+                    $code = 'SPC-' . date('Ymd') . '-' . str_pad((string)$orderId, 5, '0', STR_PAD_LEFT);
+
+                    // Prepare the receipt code update statement.
                     $st = $conn->prepare("UPDATE orders SET receipt_code = ? WHERE id = ?");
 
-                    $st->bind_param('si', $code, $orderId); $st->execute(); 
+                    // Bind the generated receipt code to its corresponding order.
+                    $st->bind_param('si', $code, $orderId); 
+                    $st->execute(); 
                     
                     $st->close();
 
+                    // Order item record insertion, Prepare the SQL statement for saving individual cart products.
                     $ins = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, addons, addons_total, spec, item_note)
                                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 
@@ -438,6 +464,7 @@
 
                     $ins->close();
 
+                    // Inventory stock deduction, Prepare a conditional stock update to prevent negative inventory.
                     $dec = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
 
                     // Process inventory product deduction, Loops through each product and its required quantity.
@@ -455,6 +482,8 @@
                     }
 
                     $dec->close();
+
+                    // Database transaction commit, Finalize all order, order item, and inventory database changes
                     $conn->commit();
 
                     // Clear customer session data, Remove cart and service information after successful checkout.
