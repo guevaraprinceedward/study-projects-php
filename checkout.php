@@ -301,9 +301,11 @@
 
                 } else {
 
+                    // Cash payment information validation, Retrieve and sanitize the submitted card information.
                     $num = preg_replace('/\D/', '', (string)($_POST['card_number'] ?? ''));
                     $pin = (string)($_POST['card_pin'] ?? '');
 
+                    // Validate card number length (13 to 19 digits).
                     if (strlen($num) < 13 || strlen($num) > 19) { 
                         
                         $error = 'Enter a valid card number (13 to 19 digits).'; 
@@ -312,6 +314,7 @@
                         
                     }
 
+                    // Validate the required 4-digit or 6-digit card PIN format.
                     if (!preg_match('/^(\d{4}|\d{6})$/', $pin)) { 
                         
                         $error = 'Enter your 4 or 6 digit card PIN.'; 
@@ -320,27 +323,36 @@
                         
                     }
 
-                    $payRef = 'CARD ****' . substr($num, -4);   // the full number and PIN are thrown away
+                    // Store only the last four digits as a masked payment reference.
+                    $payRef = 'CARD ****' . substr($num, -4);   // the full number and PIN are thrown away.
+
+                    // Clear sensitive card information from memory variables.
                     $num = $pin = null;
 
+                    // Remove card information from the submitted POST data.
                     unset($_POST['card_number'], $_POST['card_pin']);
 
                 }
 
+                // Database transaction initialization, Begin a database transaction for order and inventory processing.
                 $conn->begin_transaction();
 
                 try {
                     
-                    // lock + re-check stock (one customer can't take what another just bought)
+                    // Inventory requirement consolidation, Lock and recheck product stock to prevent concurrent overselling.
                     $need = [];
 
+                    // Consolidate the required quantities for each product.
                     foreach ($cartRows as $r) { 
                         
                         $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; 
                         
                     }
 
+                    // Sort product IDs to maintain a consistent locking order.
                     ksort($need);
+
+                    // Prepare the inventory query with row-level locking.
                     $lock = $conn->prepare("SELECT name, stock FROM products WHERE id = ? FOR UPDATE");
                     
                     foreach ($need as $pid => $qty) {
