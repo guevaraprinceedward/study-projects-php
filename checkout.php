@@ -202,28 +202,70 @@
                         break; 
                         
                     }
-                    
+
                 } elseif ($payKey === 'gcash' || $payKey === 'maya') {
+
                     $ref = strtoupper(preg_replace('/\s+/', '', trim((string)($_POST['pay_ref'] ?? ''))));
-                    if (!preg_match('/^[A-Z0-9]{8,20}$/', $ref)) { $error = 'Enter a valid ' . $methods[$payKey] . ' reference number (8 to 20 letters or numbers).'; break; }
+                    
+                    if (!preg_match('/^[A-Z0-9]{8,20}$/', $ref)) { 
+                        
+                        $error = 'Enter a valid ' . $methods[$payKey] . ' reference number (8 to 20 letters or numbers).'; 
+                        
+                        break; 
+                        
+                    }
+
                     $dup = $conn->prepare("SELECT id FROM orders WHERE payment_ref = ? AND payment_method = ? LIMIT 1");
                     $dup->bind_param('ss', $ref, $payKey);
-                    $dup->execute(); $dup->store_result();
-                    $isDup = $dup->num_rows > 0; $dup->close();
-                    if ($isDup) { $error = 'That reference number was already used for another payment.'; break; }
+
+                    $dup->execute(); 
+                    $dup->store_result();
+
+                    $isDup = $dup->num_rows > 0;
+                    $dup->close();
+
+                    if ($isDup) { 
+                        
+                        $error = 'That reference number was already used for another payment.'; 
+                        
+                        break; 
+                        
+                    }
+
                     $payRef = $ref;
+
                 } else {
+
                     $num = preg_replace('/\D/', '', (string)($_POST['card_number'] ?? ''));
                     $pin = (string)($_POST['card_pin'] ?? '');
-                    if (strlen($num) < 13 || strlen($num) > 19) { $error = 'Enter a valid card number (13 to 19 digits).'; break; }
-                    if (!preg_match('/^(\d{4}|\d{6})$/', $pin)) { $error = 'Enter your 4 or 6 digit card PIN.'; break; }
+
+                    if (strlen($num) < 13 || strlen($num) > 19) { 
+                        
+                        $error = 'Enter a valid card number (13 to 19 digits).'; 
+                        
+                        break; 
+                        
+                    }
+
+                    if (!preg_match('/^(\d{4}|\d{6})$/', $pin)) { 
+                        
+                        $error = 'Enter your 4 or 6 digit card PIN.'; 
+                        
+                        break; 
+                        
+                    }
+
                     $payRef = 'CARD ****' . substr($num, -4);   // the full number and PIN are thrown away
                     $num = $pin = null;
+
                     unset($_POST['card_number'], $_POST['card_pin']);
+
                 }
 
                 $conn->begin_transaction();
+
                 try {
+                    
                     // lock + re-check stock (one customer can't take what another just bought)
                     $need = [];
                     foreach ($cartRows as $r) { $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; }
