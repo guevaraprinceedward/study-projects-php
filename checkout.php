@@ -23,13 +23,18 @@
     $h          = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 
     // ══ RECEIPT VIEW (after a successful order) ═══════════════════════════════
-    $success = false; $receipt = null;
 
+    // Set the default receipt status and initialize receipt data.
+    $success = false; 
+    $receipt = null;
+
+    // Check if a receipt token is provided through the URL.
     if (isset($_GET['receipt'])) {
         
         $tok = preg_replace('/[^a-f0-9]/', '', strtolower((string)$_GET['receipt']));
         $o   = ordLoadByToken($conn, $tok);
         
+        // Validate whether the requested order exists.
         if (!$o) {
             
             header('Location: menu.php'); 
@@ -38,25 +43,37 @@
             
         }
 
+        // Verify whether the order belongs to the currently logged-in user.
         $mine    = $isLoggedIn && (int)$o['user_id'] === $uid;
+
+        // Retrieve receipt details and display the customer name when authorized.
         $receipt = ordReceiptData($conn, $o, $mine ? $sessName : '');
+
+        // Mark the receipt as successfully retrieved.
         $success = true;
     
     }
 
+    // Checkout error and cart initialization, initialize error handling and cart item storage.
     $error = ''; 
-    $cartRows = []; 
+    $cartRows = [];
+
+    // Set the default subtotal amount.
     $subtotal = 0.0; 
 
+    // Order service configuration, Initialize service type and delivery status.
     $osvc = null; 
     $isDelivery = false;
 
+    // Order payment and total initialization, Set default delivery fee and order total.
     $fee = 0.0; 
     $total = 0.0;
 
+    // Branch and Payment configuration, Set the default branch and preferred payment method.
     $branch = 'laguna';
     $payKey = 'cash';
 
+    // Payment input initialization, Initialize cash payment and transaction reference values.
     $cashValue = ''; 
     $refValue = '';
 
