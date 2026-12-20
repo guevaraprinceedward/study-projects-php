@@ -268,14 +268,28 @@
                     
                     // lock + re-check stock (one customer can't take what another just bought)
                     $need = [];
-                    foreach ($cartRows as $r) { $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; }
+
+                    foreach ($cartRows as $r) { 
+                        
+                        $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; 
+                        
+                    }
+
                     ksort($need);
                     $lock = $conn->prepare("SELECT name, stock FROM products WHERE id = ? FOR UPDATE");
+                    
                     foreach ($need as $pid => $qty) {
-                        $lock->bind_param('i', $pid); $lock->execute();
+                       
+                        $lock->bind_param('i', $pid); 
+                        $lock->execute();
                         $p = $lock->get_result()->fetch_assoc();
-                        if (!$p || (int)$p['stock'] < $qty) throw new Exception('Sorry, "' . ($p['name'] ?? 'an item') . '" no longer has enough stock. Please update your cart.');
+                        
+                        if (!$p || (int)$p['stock'] < $qty) 
+                            
+                            throw new Exception('Sorry, "' . ($p['name'] ?? 'an item') . '" no longer has enough stock. Please update your cart.');
+
                     }
+
                     $lock->close();
 
                     $userParam = $isLoggedIn ? $uid : null;
@@ -293,26 +307,58 @@
                         (user_id, total, notes, status, branch, payment_method, payment_ref, guest_name, guest_phone,
                         service_type, delivery_address, delivery_phone, delivery_fee, scheduled_for, track_token, cash_tendered, created_at)
                         VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+
                     $st->bind_param('idsssssssssdssd', $userParam, $total, $notes, $branch, $payKey, $payRef, $nameParam, $phoneParam,
                                     $svcType, $dAddr, $dPhone, $dFee, $sched, $token, $cashTendered);
-                    if (!$st->execute()) throw new Exception('Could not create the order. Please try again.');
+
+                    if (!$st->execute()) 
+                        
+                        throw new Exception('Could not create the order. Please try again.');
+
                     $orderId = (int)$conn->insert_id;
                     $st->close();
-                    if (!$orderId) throw new Exception('Could not create the order. Please try again.');
+
+                    if (!$orderId) 
+                        
+                        throw new Exception('Could not create the order. Please try again.');
 
                     $code = 'AYS-' . date('Ymd') . '-' . str_pad((string)$orderId, 5, '0', STR_PAD_LEFT);
                     $st = $conn->prepare("UPDATE orders SET receipt_code = ? WHERE id = ?");
-                    $st->bind_param('si', $code, $orderId); $st->execute(); $st->close();
+
+                    $st->bind_param('si', $code, $orderId); $st->execute(); 
+                    
+                    $st->close();
 
                     $ins = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, addons, addons_total, spec, item_note)
                                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+
+
+                    // Loop through each item stored in the customer's cart.
                     foreach ($cartRows as $r) {
-                        $pid = (int)$r['id']; $qty = (int)$r['qty']; $price = (float)$r['price'];
+                    
+                        // Product pricing and QTY
+                        $pid = (int)$r['id']; 
+                        $qty = (int)$r['qty']; 
+                        $price = (float)$r['price'];
+
+                        // Additioanl Product Customizations.
                         $ad  = json_encode(array_column($r['addon_names'], 'name'), JSON_UNESCAPED_UNICODE);
-                        $adT = (float)$r['addon_unit_total']; $spec = (string)$r['spec']; $inote = (string)$r['note'];
+
+                        // Retrieve additional pricing and customizing details.
+                        $adT = (float)$r['addon_unit_total']; 
+                        $spec = (string)$r['spec']; 
+                        $inote = (string)$r['note'];
+
+                        // Binding order item parameters. (Order ID, Product ID, Quantity, Pricing, Add-ons, Specifications, and notes.)
                         $ins->bind_param('iiidsdss', $orderId, $pid, $qty, $price, $ad, $adT, $spec, $inote);
-                        if (!$ins->execute()) throw new Exception('Could not save the order items. Please try again.');
+
+                        // Execute order item insertion, Save each product and its additional details.
+                        if (!$ins->execute()) 
+                            
+                            throw new Exception('Could not save the order items. Please try again.');
+
                     }
+
                     $ins->close();
 
                     $dec = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
