@@ -60,43 +60,107 @@
         
     }
 
-// ── UPDATE QTY / PROCEED ──────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
-    custApplyQtyUpdate($conn, $_SESSION['cart'], is_array($_POST['qty'] ?? null) ? $_POST['qty'] : []);
-    $picked = (string)($_POST['service_type'] ?? '');
-    if (isset($types[$picked])) $_SESSION['svc_type'] = $picked;
+    // ── UPDATE QTY / PROCEED ──────────────────────────────────────────────────
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
 
-    // i-save ang na-type na delivery details para hindi mabura pag nag-reload
-    $draft = [];
-    foreach (['delivery_address', 'delivery_phone', 'delivery_date', 'delivery_time'] as $f) {
-        if (isset($_POST[$f])) $draft[$f] = trim((string)$_POST[$f]);
-    }
-    $_SESSION['svc_draft'] = $draft;
-    // alisin ang lumang order details; ise-set ulit kapag pumasa sa validation
-    unset($_SESSION['order_svc']);
+        custApplyQtyUpdate($conn, $_SESSION['cart'], is_array($_POST['qty'] ?? null) ? $_POST['qty'] : []);
 
-    if (empty($_POST['go'])) { header("Location: cart.php"); exit(); }
+        $picked = (string)($_POST['service_type'] ?? '');
 
-    // proceed to checkout: validate the service type (+ delivery details)
-    do {
-        [$chkRows] = custBuildCart($conn, $_SESSION['cart']);
-        if (!$chkRows) { $error = 'Your cart is empty.'; break; }
-        if (count(array_unique(array_map(fn($r) => (string)$r['branch'], $chkRows))) > 1) { $error = 'Your cart has items from both branches. Please keep one branch per order.'; break; }
-        $svc = svcResolve($_POST);
-        if (!$svc['ok']) { $error = $svc['error']; break; }
-        $sched = null;
-        if ($svc['type'] === 'delivery') {
-            $r = dlvResolveSchedule((string)($_POST['delivery_date'] ?? ''), (string)($_POST['delivery_time'] ?? ''));
-            if (!$r['ok']) { $error = $r['error']; break; }
-            $sched = $r['scheduled_for'];
+        if (isset($types[$picked])) 
+            
+            $_SESSION['svc_type'] = $picked;
+
+        // i-save ang na-type na delivery details para hindi mabura pag nag-reload
+        $draft = [];
+
+        foreach (['delivery_address', 'delivery_phone', 'delivery_date', 'delivery_time'] as $f) {
+
+            if (isset($_POST[$f])) 
+                
+                $draft[$f] = trim((string)$_POST[$f]);
+
         }
-        $_SESSION['order_svc'] = [
-            'type' => $svc['type'], 'label' => $svc['label'], 'address' => $svc['address'],
-            'phone' => $svc['phone'], 'fee' => $svc['fee'], 'scheduled_for' => $sched,
-        ];
-        header('Location: checkout.php' . (!empty($_POST['guest']) ? '?guest=1' : '')); exit();
-    } while (false);
-}
+
+        $_SESSION['svc_draft'] = $draft;
+        // alisin ang lumang order details; ise-set ulit kapag pumasa sa validation
+        unset($_SESSION['order_svc']);
+
+        if (empty($_POST['go'])) { 
+            
+            header("Location: cart.php"); 
+            
+            exit(); 
+            
+        }
+
+        // proceed to checkout: validate the service type (+ delivery details)
+        do {
+
+            [$chkRows] = custBuildCart($conn, $_SESSION['cart']);
+
+            if (!$chkRows) { 
+                
+                $error = 'Your cart is empty.'; 
+                
+                break; 
+                
+            }
+
+            if (count(array_unique(array_map(fn($r) => (string)$r['branch'], $chkRows))) > 1) { 
+                
+                $error = 'Your cart has items from both branches. Please keep one branch per order.'; 
+                
+                break; 
+                
+            }
+
+            $svc = svcResolve($_POST);
+
+            if (!$svc['ok']) { 
+                
+                $error = $svc['error']; 
+            
+                break; 
+                
+            }
+
+            $sched = null;
+            
+            if ($svc['type'] === 'delivery') {
+                
+                $r = dlvResolveSchedule((string)($_POST['delivery_date'] ?? ''), (string)($_POST['delivery_time'] ?? ''));
+                
+                if (!$r['ok']) { 
+                    
+                    $error = $r['error']; 
+                    
+                    break; 
+                    
+                }
+
+                $sched = $r['scheduled_for'];
+
+            }
+
+            $_SESSION['order_svc'] = [
+
+                'type' => $svc['type'], 
+                'label' => $svc['label'], 
+                'address' => $svc['address'],
+                'phone' => $svc['phone'], 
+                'fee' => $svc['fee'], 
+                'scheduled_for' => $sched,
+
+            ];
+
+            header('Location: checkout.php' . (!empty($_POST['guest']) ? '?guest=1' : '')); 
+            
+            exit();
+
+        } while (false);
+        
+    }
 
 // ── BUILD CART ────────────────────────────────────────────────────────────
 [$cartRows, $total] = custBuildCart($conn, $_SESSION['cart']);
