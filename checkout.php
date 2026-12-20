@@ -1413,44 +1413,205 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 </form>
 
 <script>
-var TOTAL = <?= json_encode($total) ?>, GUEST = <?= $isLoggedIn ? 'false' : 'true' ?>, submitting = false;
-function $(i){return document.getElementById(i)}
-function peso(v){return '₱'+Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function method(){var r=document.querySelector('input[name="payment"]:checked');return r?r.value:'cash'}
-function showPanel(){
-    var m=method();
-    $('panelCash').hidden=(m!=='cash'); $('panelRef').hidden=!(m==='gcash'||m==='maya'); $('panelCard').hidden=(m!=='card');
-    $('refLabel').textContent=(m==='maya'?'Maya':'GCash')+' Ref. No.'; $('payError').classList.remove('show');
-    if(m==='cash') updateChange();
-}
-function updateChange(){
-    var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')), el=$('changeAmt');
-    if(isNaN(v)){el.textContent=peso(0);el.classList.remove('short');return}
-    var d=v-TOTAL;
-    if(d>=-0.001){el.textContent=peso(Math.max(0,d));el.classList.remove('short')} else {el.textContent='Short by '+peso(-d);el.classList.add('short')}
-}
-$('cardNumber').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,19).replace(/(.{4})/g,'$1 ').trim()});
-$('cardPin').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,6)});
-$('payRef').addEventListener('input',function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')});
-function validate(){
-    if(GUEST){
-        if(!$('gName').value.trim()) return 'Please enter your name.';
-        if(!/^[0-9+\-\s()]{7,20}$/.test($('gPhone').value.trim())) return 'Please enter a valid phone number.';
+
+    var TOTAL = <?= json_encode($total) ?>, GUEST = <?= $isLoggedIn ? 'false' : 'true' ?>, submitting = false;
+    
+    function $(i) {
+        
+        return document.getElementById(i)
+    
     }
-    var m=method();
-    if(m==='cash'){var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')); if(isNaN(v)) return 'Enter the cash amount you will pay.'; if(v+0.001<TOTAL) return 'The cash amount is less than the total ('+peso(TOTAL)+').'}
-    else if(m==='gcash'||m==='maya'){if(!/^[A-Za-z0-9]{8,20}$/.test($('payRef').value.replace(/\s+/g,''))) return 'Enter a valid reference number (8 to 20 letters or numbers).'}
-    else {var n=$('cardNumber').value.replace(/\D/g,''); if(n.length<13||n.length>19) return 'Enter a valid card number (13 to 19 digits).'; if(!/^(\d{4}|\d{6})$/.test($('cardPin').value)) return 'Enter your 4 or 6 digit card PIN.'}
-    return '';
-}
-$('checkoutForm').addEventListener('submit',function(e){
-    if(submitting){e.preventDefault();return}
-    var msg=validate(), box=$('payError');
-    if(msg){e.preventDefault();box.textContent=msg;box.classList.add('show');box.scrollIntoView({behavior:'smooth',block:'center'});return}
-    submitting=true; $('placeBtn').disabled=true; $('placeBtn').textContent='Placing your order…';
-});
-showPanel();
+
+    function peso(v) {
+        
+        return '₱'+Number(v).toLocaleString('en-PH',{
+            
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
+        
+        }
+    
+        )
+    
+    
+    }
+
+    function method() {
+        
+        var r=document.querySelector('input[name="payment"]:checked');
+        
+        return r?r.value:'cash'
+    
+    }
+
+    function showPanel(){
+        
+        var m=method();
+        
+        $('panelCash').hidden=(m!=='cash'); 
+        $('panelRef').hidden=!(m==='gcash'||m==='maya'); 
+        $('panelCard').hidden=(m!=='card');
+
+        $('refLabel').textContent=(m==='maya'?'Maya':'GCash')+' Ref. No.'; 
+        $('payError').classList.remove('show');
+
+        if(m==='cash') 
+            
+            updateChange();
+
+    }
+
+    function updateChange() {
+
+        var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')), el=$('changeAmt');
+
+        if(isNaN(v)) {
+            
+            el.textContent=peso(0);
+            el.classList.remove('short');
+            
+            return
+        
+        }
+
+        var d=v-TOTAL;
+        
+        if(d>=-0.001) {
+            
+            el.textContent=peso(Math.max(0,d));
+            el.classList.remove('short')
+        
+        } else {
+            
+            el.textContent='Short by '+peso(-d);
+            el.classList.add('short')
+        
+        }
+
+    }
+
+    $('cardNumber').addEventListener('input',function() {
+        
+        this.value=this.value.replace(/\D/g,'').slice(0,19).replace(/(.{4})/g,'$1 ').trim()
+    
+    }
+
+    );
+
+    $('cardPin').addEventListener('input',function() {
+        
+        this.value=this.value.replace(/\D/g,'').slice(0,6)
+    
+    }
+
+    );
+
+    $('payRef').addEventListener('input',function() {
+        
+        this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')
+    
+    }
+
+    );
+
+    function validate(){
+
+        if(GUEST){
+            
+            if(!$('gName').value.trim()) 
+                
+                return 'Please enter your name.';
+
+            if(!/^[0-9+\-\s()]{7,20}$/.test($('gPhone').value.trim())) 
+                
+                return 'Please enter a valid phone number.';
+
+        }
+
+        var m=method();
+
+        if(m==='cash') {
+            
+            var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')); if(isNaN(v)) 
+            
+                return 'Enter the cash amount you will pay.'; 
+                
+                if(v+0.001<TOTAL) 
+                    
+                    return 'The cash amount is less than the total ('+peso(TOTAL)+').'
+                
+        }
+
+        else if(m==='gcash'||m==='maya') {
+            
+            if(!/^[A-Za-z0-9]{8,20}$/.test($('payRef').value.replace(/\s+/g,''))) 
+                
+                return 'Enter a valid reference number (8 to 20 letters or numbers).'
+            
+        }
+
+        else {
+            
+            var n=$('cardNumber').value.replace(/\D/g,''); 
+            
+            if(n.length<13||n.length>19) 
+                
+                return 'Enter a valid card number (13 to 19 digits).'; 
+                
+                if(!/^(\d{4}|\d{6})$/.test($('cardPin').value)) 
+                    
+                    return 'Enter your 4 or 6 digit card PIN.'
+                
+        }
+
+        return '';
+    
+    }
+
+    $('checkoutForm').addEventListener('submit',function(e){
+        
+        if(submitting) {
+            
+            e.preventDefault();
+            
+            return
+        
+        }
+
+        var msg=validate(), box=$('payError');
+        
+        if(msg) {
+            
+            e.preventDefault();
+            
+            box.textContent=msg;
+            box.classList.add('show');
+            box.scrollIntoView( {
+                
+                behavior:'smooth',
+                block:'center'
+            
+            }
+        
+            );
+            
+            return
+        
+        }
+
+        submitting=true; 
+        
+        $('placeBtn').disabled=true; 
+        $('placeBtn').textContent='Placing your order…';
+
+    }
+
+    );
+
+    showPanel();
+
 </script>
+
 <?php endif; ?>
 
 <footer><p>© 2026 <span>SIPPERÉ Café</span> — All rights reserved.</p></footer>
