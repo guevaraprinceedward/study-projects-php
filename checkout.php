@@ -84,10 +84,12 @@
             
             $_SESSION['guest_checkout'] = 1;
         
+        // Remove guest checkout session for authenticated users.
         if ($isLoggedIn) 
             
             unset($_SESSION['guest_checkout']);
 
+        // Redirect unauthorized guest users back to the cart.
         if (!$isLoggedIn && empty($_SESSION['guest_checkout'])) { 
             
             header('Location: cart.php'); 
@@ -96,16 +98,21 @@
             
         }
 
+        // Customer cart session initialization, Ensure the cart session exists and contains a valid array.
         if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) 
             
             $_SESSION['cart'] = [];
 
+        // Migrate existing cart data to the updated cart structure.
         custMigrateCart($_SESSION['cart']);
         
+        // Retrieve cart items and calculate the subtotal.
         [$cartRows, $subtotal] = custBuildCart($conn, $_SESSION['cart']);
         
+        // Order service and cart validation, Retrieve the selected order service configuration.
         $osvc = $_SESSION['order_svc'] ?? null;
         
+        // Validate cart availability and selected service type.
         if (!$cartRows || !is_array($osvc) || !isset($types[$osvc['type'] ?? ''])) { 
             
             header('Location: cart.php'); 
@@ -114,22 +121,41 @@
             
         }
 
+        // Delivery and order total calculation, Determine whether the customer selected delivery service.
         $isDelivery = $osvc['type'] === 'delivery';
+
+        // Calculate the applicable delivery fee.
         $fee        = $isDelivery ? (float)$osvc['fee'] : 0.0;
+
+        // Calculate the final order total, including delivery fees.
         $total      = $subtotal + $fee;
+
+        // Branch identification and order scheduling, Identify all unique branches represented in the cart.
         $branches   = array_values(array_unique(array_map(fn($r) => (string)$r['branch'], $cartRows)));
+
+        // Check whether the cart contains products from multiple branches.
         $mixed      = count($branches) > 1;
+
+        // Set the primary branch associated with the order.
         $branch     = $branches[0] ?? 'laguna';
+
+        // Format the scheduled delivery date and time for display.
         $whenLabel  = ($isDelivery && !empty($osvc['scheduled_for'])) ? date('D, M j · g:i A', strtotime($osvc['scheduled_for'])) : '';
 
+        // Payment method and customer input initialization, Retrieve and validate the submitted payment method.
         $postPay   = is_string($_POST['payment'] ?? null) ? $_POST['payment'] : '';
         $payKey    = isset($methods[$postPay]) ? $postPay : 'cash';
+
+        // Initialize cash payment and transaction reference values.
         $cashValue = $_POST['cash_amount'] ?? number_format($total, 2, '.', '');
         $refValue  = $_POST['pay_ref'] ?? '';
+
+        // Retrieve and sanitize guest customer information.
         $gName     = trim((string)($_POST['guest_name'] ?? ''));
         $gPhone    = trim((string)($_POST['guest_phone'] ?? ($isDelivery ? $osvc['phone'] : '')));
 
         // ── PLACE ORDER ──
+        // Execute order processing when the customer submits the checkout form.
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
 
             $custNotes = mb_substr(trim((string)($_POST['notes'] ?? '')), 0, 400);
@@ -138,8 +164,10 @@
             $cardLast4 = null; 
             $cashTendered = null;
 
+             // Use a do-while structure to handle checkout validation.
             do {
 
+                // Prevent checkout when products belong to multiple branches.
                 if ($mixed) { 
                     
                     $error = 'Your cart has items from both branches. Please keep one branch per order.'; 
@@ -148,8 +176,10 @@
                     
                 }
 
+                // Validate required customer details for guest checkout.
                 if (!$isLoggedIn) {
                     
+                    // Ensure the guest name is provided and within the allowed length.
                     if ($gName === '' || mb_strlen($gName) > 100) { 
                         
                         $error = 'Please enter your name.'; 
@@ -158,6 +188,7 @@
                         
                     }
 
+                    // Validate the guest contact number format and length.
                     if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $gPhone)) { 
                         
                         $error = 'Please enter a valid phone number.'; 
@@ -168,10 +199,12 @@
 
                 }
 
+                // Delivery schedule validation, Revalidate the scheduled delivery time before order placement.
                 if ($isDelivery) {  // time may have passed while the customer was paying
 
                     $chk = dlvResolveSchedule(substr((string)$osvc['scheduled_for'], 0, 10), substr((string)$osvc['scheduled_for'], 11, 5));
 
+                    // Stop checkout if the selected delivery schedule is no longer valid.
                     if (!$chk['ok']) { 
                         
                         $error = $chk['error'] . ' Please go back to the cart and choose a new delivery time.'; 
@@ -218,7 +251,7 @@
                         
                         break; 
                         
-                    }
+                    } ///
 
                 } elseif ($payKey === 'gcash' || $payKey === 'maya') {
 
