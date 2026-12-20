@@ -215,6 +215,7 @@
 
                 }
 
+                // Payment method validation, Ensure the submitted payment method is supported.
                 if (!isset($methods[$postPay])) { 
                     
                     $error = 'Please choose a payment method.'; 
@@ -223,10 +224,13 @@
                     
                 }
 
+                // Cash payment validation, Process cash payment validation when cash is selected.
                 if ($payKey === 'cash') {
 
+                    // Remove currency symbols, commas, and spaces from the cash input.
                     $raw = str_replace([',', ' ', '₱'], '', (string)($_POST['cash_amount'] ?? ''));
 
+                    // Ensure the submitted cash amount is numeric and not empty.
                     if ($raw === '' || !is_numeric($raw)) { 
                         
                         $error = 'Enter the cash amount you will pay.'; 
@@ -235,8 +239,10 @@
                         
                     }
 
+                    // Convert the submitted cash amount into a monetary value.
                     $cashTendered = round((float)$raw, 2);
                     
+                    // Verify that the customer's cash is sufficient to cover the order total.
                     if ($cashTendered + 0.001 < $total) { 
                         
                         $error = 'The cash amount is less than the total of ₱' . number_format($total, 2) . '.'; 
@@ -245,18 +251,22 @@
                         
                     }
 
+                    // Prevent excessively large or invalid cash payment amounts.
                     if ($cashTendered > 9999999) { 
                         
                         $error = 'Please enter a valid cash amount.'; 
                         
                         break; 
                         
-                    } ///
+                    } 
 
+                // G-Cash and Maya payment reference validaiton, Process digital wallet payment validation for GCash and Maya.
                 } elseif ($payKey === 'gcash' || $payKey === 'maya') {
 
+                    // Retrieve, sanitize, and normalize the submitted payment reference.
                     $ref = strtoupper(preg_replace('/\s+/', '', trim((string)($_POST['pay_ref'] ?? ''))));
                     
+                    // Validate the payment reference format and required character length.
                     if (!preg_match('/^[A-Z0-9]{8,20}$/', $ref)) { 
                         
                         $error = 'Enter a valid ' . $methods[$payKey] . ' reference number (8 to 20 letters or numbers).'; 
@@ -265,15 +275,19 @@
                         
                     }
 
+                    // Duplicate payment reference detection, Check whether the submitted reference number already exists.
                     $dup = $conn->prepare("SELECT id FROM orders WHERE payment_ref = ? AND payment_method = ? LIMIT 1");
                     $dup->bind_param('ss', $ref, $payKey);
 
+                    // Execute duplicate reference verification.
                     $dup->execute(); 
                     $dup->store_result();
 
+                    // Determine whether the payment reference has already been used.
                     $isDup = $dup->num_rows > 0;
                     $dup->close();
 
+                    // Prevent reuse of an existing payment reference number.
                     if ($isDup) { 
                         
                         $error = 'That reference number was already used for another payment.'; 
@@ -282,6 +296,7 @@
                         
                     }
 
+                    // Store the validated payment reference.   
                     $payRef = $ref;
 
                 } else {
