@@ -1,40 +1,64 @@
 <?php
-/**
- * cart.php (v3) — line-based serve cart.
- * Each line = product + size + options (hot/iced, sugar...) + add-ons + note.
- * The order is marked Dine-in / Take-out / Pick-up / Delivery here.
- * Delivery needs address, phone, date and time. "Proceed to checkout" validates
- * everything and stores it in $_SESSION['order_svc'] for checkout.php.
- */
-if (session_status() === PHP_SESSION_NONE) session_start();
-include 'config.php';
-include_once 'customize-lib.php';
-include_once 'delivery-checkout.inc.php';
-include_once 'service-type.inc.php';
 
-// ── SESSION CHECK (guest allowed) ─────────────────────────────────────────
-$isLoggedIn = false;
-if (isset($_SESSION["user"])) {
-    $uid = (int)($_SESSION["user"]["id"] ?? 0);
-    $st  = $conn->prepare("SELECT id FROM users WHERE id = ? AND username = ? LIMIT 1");
-    $un  = (string)($_SESSION["user"]["username"] ?? '');
-    $st->bind_param('is', $uid, $un);
-    $st->execute(); $st->store_result();
-    if ($st->num_rows > 0) $isLoggedIn = true; else { session_unset(); session_destroy(); session_start(); }
-    $st->close();
-}
+    /**
+     * cart.php (v3) — line-based serve cart.
+     * Each line = product + size + options (hot/iced, sugar...) + add-ons + note.
+     * The order is marked Dine-in / Take-out / Pick-up / Delivery here.
+     * Delivery needs address, phone, date and time. "Proceed to checkout" validates
+     * everything and stores it in $_SESSION['order_svc'] for checkout.php.
+     */
+    if (session_status() === PHP_SESSION_NONE) session_start();
 
-if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) $_SESSION['cart'] = [];
-custMigrateCart($_SESSION['cart']);
-$types = custOrderTypes();
-$error = '';
+    include 'config.php';
+    include_once 'customize-lib.php';
+    include_once 'delivery-checkout.inc.php';
+    include_once 'service-type.inc.php';
 
-// ── REMOVE ────────────────────────────────────────────────────────────────
-if (isset($_GET['remove'])) {
-    $k = preg_replace('/[^A-Za-z0-9]/', '', (string)$_GET['remove']);
-    unset($_SESSION['cart'][$k]);
-    header("Location: cart.php"); exit();
-}
+    // ── SESSION CHECK (guest allowed) ─────────────────────────────────────────
+    $isLoggedIn = false;
+
+    if (isset($_SESSION["user"])) {
+
+        $uid = (int)($_SESSION["user"]["id"] ?? 0);
+        $st  = $conn->prepare("SELECT id FROM users WHERE id = ? AND username = ? LIMIT 1");
+        $un  = (string)($_SESSION["user"]["username"] ?? '');
+        $st->bind_param('is', $uid, $un);
+        $st->execute(); $st->store_result();
+        
+        if ($st->num_rows > 0) 
+            
+            $isLoggedIn = true; 
+            
+        else { 
+            
+            session_unset(); 
+            session_destroy(); 
+            session_start(); 
+            
+        }
+
+        $st->close();
+    
+    }
+
+    if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) $_SESSION['cart'] = [];
+
+    custMigrateCart($_SESSION['cart']);
+
+    $types = custOrderTypes();
+    $error = '';
+
+    // ── REMOVE ────────────────────────────────────────────────────────────────
+    if (isset($_GET['remove'])) {
+
+        $k = preg_replace('/[^A-Za-z0-9]/', '', (string)$_GET['remove']);
+        unset($_SESSION['cart'][$k]);
+
+        header("Location: cart.php"); 
+        
+        exit();
+        
+    }
 
 // ── UPDATE QTY / PROCEED ──────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
