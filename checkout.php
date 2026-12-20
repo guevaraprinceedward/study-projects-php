@@ -362,29 +362,62 @@
                     $ins->close();
 
                     $dec = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
-                    foreach ($need as $pid => $qty) {
-                        $dec->bind_param('iii', $qty, $pid, $qty); $dec->execute();
-                        if ($dec->affected_rows < 1) throw new Exception('Stock changed while you were paying. Please review your cart.');
-                    }
-                    $dec->close();
 
+                    // Process inventory product deduction, Loops through each product and its required quantity.
+                    foreach ($need as $pid => $qty) {
+
+                        // Bind stock update parameters, Bind the quantity to deduct and identify the product.
+                        $dec->bind_param('iii', $qty, $pid, $qty); 
+                        $dec->execute();
+
+                        // Validate inventory availability, Check whether the stock deduction was successful.
+                        if ($dec->affected_rows < 1) 
+                            
+                            throw new Exception('Stock changed while you were paying. Please review your cart.');
+
+                    }
+
+                    $dec->close();
                     $conn->commit();
+
+                    // Clear customer session data, Remove cart and service information after successful checkout.
                     unset($_SESSION['cart'], $_SESSION['order_svc'], $_SESSION['svc_type']);
-                    header('Location: checkout.php?receipt=' . $token); exit();
+
+                    // Re-direct to order receipt, Re-direct the customer to the checkout receipt page.
+                    header('Location: checkout.php?receipt=' . $token); 
+                    
+                    exit();
+
                 } catch (Throwable $e) {
+
                     $conn->rollback();
                     $error = $e->getMessage();
+
                 }
+
             } while (false);
+
         }
+
     }
 
-$payIcons = [
-    'cash'  => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-    'gcash' => '<path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 2a10 10 0 0 1 10 10"/>',
-    'maya'  => '<circle cx="12" cy="12" r="9"/><path d="M8 15V9l4 4 4-4v6"/>',
-    'card'  => '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
-];
+    // Payment method icon definitions, Store SVG elements for each supported payment method.
+    $payIcons = [
+
+        // Cash Payment - Represents physical cash transactions.
+        'cash'  => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+
+        // GCash Payment - Represents GCash digital wallet transactions.
+        'gcash' => '<path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 2a10 10 0 0 1 10 10"/>',
+
+        // Maya Payment - Represents Maya digital wallet transactions.
+        'maya'  => '<circle cx="12" cy="12" r="9"/><path d="M8 15V9l4 4 4-4v6"/>',
+
+        // Card Payment - Represents debit and credit card transactions.
+        'card'  => '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+        
+    ];
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
