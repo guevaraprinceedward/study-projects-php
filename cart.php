@@ -1470,38 +1470,118 @@
         }
 
     }
-    
+
     function onQtyBlur(inp){
-        var max=parseInt(inp.dataset.max)||99,v=parseInt(inp.value); if(isNaN(v)||v<1)v=1; if(v>max)v=max;
-        inp.value=v;updateControls(inp);recalcAll();checkChanges();
+
+        var max=parseInt(inp.dataset.max)||99,v=parseInt(inp.value); 
+        
+        if(isNaN(v)||v<1)v=1; 
+        if(v>max)v=max;
+        
+        inp.value=v;updateControls(inp);
+        
+        recalcAll();
+        checkChanges();
+
     }
-    function changeQty(id,d){
+
+    function changeQty(id,d) {
+        
         var inp=$('qty-'+id),max=parseInt(inp.dataset.max)||99,v=Math.max(1,Math.min((parseInt(inp.value)||0)+d,max));
-        inp.value=v;updateControls(inp);recalcAll();checkChanges();
+        
+        inp.value=v;
+        
+        updateControls(inp);
+        recalcAll();
+        checkChanges();
+
     }
-    function saveChanges(){$('goFlag').value=0;$('cartForm').submit()}
+
+    function saveChanges() {
+        
+        $('goFlag').value=0;
+        $('cartForm').submit()
+    
+    }
+
     function discardChanges(){
-        document.querySelectorAll('.qty-input').forEach(function(i){i.value=i.dataset.original;updateControls(i)});
-        recalcAll();$('updateBar').classList.remove('visible');
+        
+    
+        document.querySelectorAll('.qty-input').forEach(function(i) {
+            
+            i.value=i.dataset.original;
+            
+            updateControls(i)
+        
+        }
+    
+        );
+
+        recalcAll();
+        
+        $('updateBar').classList.remove('visible');
+
     }
-function goCheckout(guest){ $('goFlag').value=1; $('guestFlag').value=guest?1:0; $('cartForm').submit(); }
 
-// service type: show delivery date/time, mark every line, update fee
-function onSvc(){
-    var s=curSvc(), d=s==='delivery';
-    $('dlvWhen').hidden=!d;
-    $('dDate').required=d; $('dTime').required=d;
-    $('svcFeeRow').style.display=d?'':'none';
-    document.querySelectorAll('.svc-chip').forEach(function(c){c.textContent=TYPES[s]||''});
-    recalcAll();
-}
-document.querySelectorAll('input[name="service_type"]').forEach(function(i){i.addEventListener('change',onSvc)});
-onSvc();
+    function goCheckout(guest) { 
+        
+        $('goFlag').value=1; 
+        $('guestFlag').value=guest?1:0; 
+        $('cartForm').submit(); 
+    
+    }
 
-function showLoginModal(){$('loginModal').classList.add('show')}
-function closeLoginModal(){$('loginModal').classList.remove('show')}
-$('loginModal').addEventListener('click',function(e){if(e.target===this)closeLoginModal()});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLoginModal()});
+    // service type: show delivery date/time, mark every line, update fee
+    function onSvc() {
+
+        var s=curSvc(), d=s==='delivery';
+        
+        $('dlvWhen').hidden=!d;
+        $('dDate').required=d; $('dTime').required=d;
+        $('svcFeeRow').style.display=d?'':'none';
+        
+        document.querySelectorAll('.svc-chip').forEach(function(c){c.textContent=TYPES[s]||''});
+        
+        recalcAll();
+    
+    }
+    
+    document.querySelectorAll('input[name="service_type"]').forEach(function(i){i.addEventListener('change',onSvc)});
+    
+    onSvc();
+
+    function showLoginModal() {
+        
+        $('loginModal').classList.add('show')
+    
+    }
+
+    function closeLoginModal() {
+        
+        $('loginModal').classList.remove('show')
+    
+    }
+
+    $('loginModal').addEventListener('click',function(e) {
+        
+        if(e.target===this)
+            
+            closeLoginModal()
+        
+    }
+
+    );
+
+    document.addEventListener('keydown',function(e) {
+        
+        if(e.key==='Escape')
+        
+            closeLoginModal()
+            
+    }
+    
+    );
+    
 </script>
 </body>
 </html>
