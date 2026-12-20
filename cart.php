@@ -1333,54 +1333,157 @@
 <footer><p>© 2026 <span>SIPPERÉ Café</span> — All rights reserved.</p></footer>
 
 <script>
-var TYPES = <?= json_encode($types) ?>, FEE = <?= json_encode($feeAmt) ?>;
-function $(i){return document.getElementById(i)}
-function fmt(v){return '₱'+v.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function curSvc(){var r=document.querySelector('input[name="service_type"]:checked');return r?r.value:''}
 
-function recalcAll(){
-    var grand=0,n=0;
-    document.querySelectorAll('.qty-input').forEach(function(inp){
-        var id=inp.id.replace('qty-',''),q=parseInt(inp.value)||0,sub=(parseFloat(inp.dataset.unit)||0)*q;
-        var el=$('sub-'+id); if(el) el.innerHTML='<small>₱</small>'+sub.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-        grand+=sub;n+=q;
-    });
-    $('summarySubtotal').textContent=fmt(grand);
-    $('summaryCount').textContent=n;
-    var t=$('svcTotal'); t.dataset.base=grand; t.textContent=fmt(grand+(curSvc()==='delivery'?FEE:0));
-    var h=$('heroItemCount'); if(h) h.textContent=n+' item'+(n!==1?'s':'')+' in your cart';
-}
-function updateControls(inp){
-    var id=inp.id.replace('qty-',''),q=parseInt(inp.value)||0,max=parseInt(inp.dataset.max)||99,lim=q>=max,low=max<=10;
-    if($('minus-'+id)) $('minus-'+id).disabled=q<=1;
-    if($('plus-'+id))  $('plus-'+id).disabled=lim;
-    var note=$('note-'+id);
-    if(note){ if(lim){note.textContent='Max qty reached ('+max+' in stock)';note.className='item-stock-note limit'}
-      else if(low){note.textContent='Only '+max+' left in stock';note.className='item-stock-note low'}
-      else{note.textContent=max+' in stock';note.className='item-stock-note ok'} }
-}
-function checkChanges(){
-    var ch=false; document.querySelectorAll('.qty-input').forEach(function(i){if(parseInt(i.value)!==parseInt(i.dataset.original))ch=true});
-    $('updateBar').classList.toggle('visible',ch);
-}
-function onQtyInput(inp){
-    inp.value=inp.value.replace(/[^0-9]/g,''); var v=parseInt(inp.value),max=parseInt(inp.dataset.max)||99;
-    if(!isNaN(v)&&v>max){inp.value=max;v=max}
-    if(!isNaN(v)&&v>=1){updateControls(inp);recalcAll();checkChanges()}
-}
-function onQtyBlur(inp){
-    var max=parseInt(inp.dataset.max)||99,v=parseInt(inp.value); if(isNaN(v)||v<1)v=1; if(v>max)v=max;
-    inp.value=v;updateControls(inp);recalcAll();checkChanges();
-}
-function changeQty(id,d){
-    var inp=$('qty-'+id),max=parseInt(inp.dataset.max)||99,v=Math.max(1,Math.min((parseInt(inp.value)||0)+d,max));
-    inp.value=v;updateControls(inp);recalcAll();checkChanges();
-}
-function saveChanges(){$('goFlag').value=0;$('cartForm').submit()}
-function discardChanges(){
-    document.querySelectorAll('.qty-input').forEach(function(i){i.value=i.dataset.original;updateControls(i)});
-    recalcAll();$('updateBar').classList.remove('visible');
-}
+    var TYPES = <?= json_encode($types) ?>, FEE = <?= json_encode($feeAmt) ?>;
+
+    function $(i) {
+        
+        return document.getElementById(i)
+
+    }
+
+    function fmt(v) {
+        
+        return '₱'+v.toLocaleString('en-PH', {
+            
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
+        
+        }
+    
+        )
+    
+    }
+
+    function curSvc() {
+        
+        var r=document.querySelector('input[name="service_type"]:checked');
+        
+        return r?r.value:''
+    
+    }
+
+    function recalcAll(){
+
+        var grand=0,n=0;
+        
+        document.querySelectorAll('.qty-input').forEach(function(inp){
+            
+            var id=inp.id.replace('qty-',''),q=parseInt(inp.value)||0,sub=(parseFloat(inp.dataset.unit)||0)*q;
+            var el=$('sub-'+id); if(el) el.innerHTML='<small>₱</small>'+sub.toLocaleString('en-PH',{
+                    
+                minimumFractionDigits:2,
+                maximumFractionDigits:2
+            
+            }
+        
+            );
+
+            grand+=sub;n+=q;
+        }
+    
+        );
+
+        $('summarySubtotal').textContent=fmt(grand);
+        $('summaryCount').textContent=n;
+        
+        var t=$('svcTotal'); t.dataset.base=grand; t.textContent=fmt(grand+(curSvc()==='delivery'?FEE:0));
+        var h=$('heroItemCount'); if(h) h.textContent=n+' item'+(n!==1?'s':'')+' in your cart';
+    
+    }
+
+    function updateControls(inp){
+
+        var id=inp.id.replace('qty-',''),q=parseInt(inp.value)||0,max=parseInt(inp.dataset.max)||99,lim=q>=max,low=max<=10;
+        
+        if($('minus-'+id)) 
+            
+            $('minus-'+id).disabled=q<=1;
+
+        if($('plus-'+id))  
+            
+            $('plus-'+id).disabled=lim;
+
+        var note=$('note-'+id);
+        
+        if(note) { 
+            
+            if(lim) {
+                
+                note.textContent='Max qty reached ('+max+' in stock)';
+                note.className='item-stock-note limit'
+            
+            }
+
+            else if(low) {
+                
+                note.textContent='Only '+max+' left in stock';
+                note.className='item-stock-note low'
+            
+            }
+            
+            else {
+                
+                note.textContent=max+' in stock';
+                note.className='item-stock-note ok'
+            
+            } 
+    
+        }
+
+    }
+
+    function checkChanges(){
+
+        var ch=false; 
+        
+        document.querySelectorAll('.qty-input').forEach(function(i) {
+            
+            if(parseInt(i.value)!==parseInt(i.dataset.original))ch=true
+        
+        }
+    
+        );
+
+        $('updateBar').classList.toggle('visible',ch);
+    
+    }
+
+    function onQtyInput(inp){
+        
+        inp.value=inp.value.replace(/[^0-9]/g,''); 
+        
+        var v=parseInt(inp.value),max=parseInt(inp.dataset.max)||99;
+        
+        if(!isNaN(v)&&v>max) {
+            
+            inp.value=max;v=max
+        
+        }
+
+        if(!isNaN(v)&&v>=1) {
+            
+            updateControls(inp);
+            recalcAll();
+            checkChanges()
+        
+        }
+
+    }
+    
+    function onQtyBlur(inp){
+        var max=parseInt(inp.dataset.max)||99,v=parseInt(inp.value); if(isNaN(v)||v<1)v=1; if(v>max)v=max;
+        inp.value=v;updateControls(inp);recalcAll();checkChanges();
+    }
+    function changeQty(id,d){
+        var inp=$('qty-'+id),max=parseInt(inp.dataset.max)||99,v=Math.max(1,Math.min((parseInt(inp.value)||0)+d,max));
+        inp.value=v;updateControls(inp);recalcAll();checkChanges();
+    }
+    function saveChanges(){$('goFlag').value=0;$('cartForm').submit()}
+    function discardChanges(){
+        document.querySelectorAll('.qty-input').forEach(function(i){i.value=i.dataset.original;updateControls(i)});
+        recalcAll();$('updateBar').classList.remove('visible');
+    }
 function goCheckout(guest){ $('goFlag').value=1; $('guestFlag').value=guest?1:0; $('cartForm').submit(); }
 
 // service type: show delivery date/time, mark every line, update fee
