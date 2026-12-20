@@ -1,177 +1,295 @@
 <?php
-/**
- * checkout.php (v3) — checkout for the serve cart.
- *   - reads the line cart ($_SESSION['cart']) and the order type chosen in cart.php ($_SESSION['order_svc'])
- *   - payment: Cash / GCash / Maya / Card (only the last 4 digits of a card are kept, never the PIN)
- *   - creates orders + order_items (size, hot/iced, sugar, add-ons, note) and deducts stock in ONE transaction
- *   - then redirects to checkout.php?receipt=TOKEN (refresh never orders twice) and opens the receipt
- *   - delivery orders start as 'pending' and wait for staff approval (admin-delivery.php)
- */
-if (session_status() === PHP_SESSION_NONE) session_start();
-include_once 'config.php';
-include_once 'customize-lib.php';
-include_once 'delivery-checkout.inc.php';
-include_once 'order-lib.php';
-ordEnsureSchema($conn);
 
-$uid        = ordValidUserId($conn);
-$isLoggedIn = $uid > 0;
-$sessName   = $isLoggedIn ? (string)($_SESSION['user']['username'] ?? '') : '';
-$methods    = ordPayMethods();
-$types      = custOrderTypes();
-$h          = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
+    /**
+     * checkout.php (v3) — checkout for the serve cart.
+     *   - reads the line cart ($_SESSION['cart']) and the order type chosen in cart.php ($_SESSION['order_svc'])
+     *   - payment: Cash / GCash / Maya / Card (only the last 4 digits of a card are kept, never the PIN)
+     *   - creates orders + order_items (size, hot/iced, sugar, add-ons, note) and deducts stock in ONE transaction
+     *   - then redirects to checkout.php?receipt=TOKEN (refresh never orders twice) and opens the receipt
+     *   - delivery orders start as 'pending' and wait for staff approval (admin-delivery.php)
+     */
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    include_once 'config.php';
+    include_once 'customize-lib.php';
+    include_once 'delivery-checkout.inc.php';
+    include_once 'order-lib.php';
+    ordEnsureSchema($conn);
 
-// ══ RECEIPT VIEW (after a successful order) ═══════════════════════════════
-$success = false; $receipt = null;
-if (isset($_GET['receipt'])) {
-    $tok = preg_replace('/[^a-f0-9]/', '', strtolower((string)$_GET['receipt']));
-    $o   = ordLoadByToken($conn, $tok);
-    if (!$o) { header('Location: menu.php'); exit(); }
-    $mine    = $isLoggedIn && (int)$o['user_id'] === $uid;
-    $receipt = ordReceiptData($conn, $o, $mine ? $sessName : '');
-    $success = true;
-}
+    $uid        = ordValidUserId($conn);
+    $isLoggedIn = $uid > 0;
+    $sessName   = $isLoggedIn ? (string)($_SESSION['user']['username'] ?? '') : '';
+    $methods    = ordPayMethods();
+    $types      = custOrderTypes();
+    $h          = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
 
-$error = ''; $cartRows = []; $subtotal = 0.0; $osvc = null; $isDelivery = false; $fee = 0.0; $total = 0.0; $branch = 'laguna';
-$payKey = 'cash'; $cashValue = ''; $refValue = '';
+    // ══ RECEIPT VIEW (after a successful order) ═══════════════════════════════
+    $success = false; $receipt = null;
 
-if (!$success) {
-    // guests must come through the "Continue as Guest" button of the cart
-    if (isset($_GET['guest']) && !$isLoggedIn) $_SESSION['guest_checkout'] = 1;
-    if ($isLoggedIn) unset($_SESSION['guest_checkout']);
-    if (!$isLoggedIn && empty($_SESSION['guest_checkout'])) { header('Location: cart.php'); exit(); }
+    if (isset($_GET['receipt'])) {
+        
+        $tok = preg_replace('/[^a-f0-9]/', '', strtolower((string)$_GET['receipt']));
+        $o   = ordLoadByToken($conn, $tok);
+        
+        if (!$o) {
+            
+            header('Location: menu.php'); 
+            
+            exit(); 
+            
+        }
 
-    if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) $_SESSION['cart'] = [];
-    custMigrateCart($_SESSION['cart']);
-    [$cartRows, $subtotal] = custBuildCart($conn, $_SESSION['cart']);
-    $osvc = $_SESSION['order_svc'] ?? null;
-    if (!$cartRows || !is_array($osvc) || !isset($types[$osvc['type'] ?? ''])) { header('Location: cart.php'); exit(); }
-
-    $isDelivery = $osvc['type'] === 'delivery';
-    $fee        = $isDelivery ? (float)$osvc['fee'] : 0.0;
-    $total      = $subtotal + $fee;
-    $branches   = array_values(array_unique(array_map(fn($r) => (string)$r['branch'], $cartRows)));
-    $mixed      = count($branches) > 1;
-    $branch     = $branches[0] ?? 'laguna';
-    $whenLabel  = ($isDelivery && !empty($osvc['scheduled_for'])) ? date('D, M j · g:i A', strtotime($osvc['scheduled_for'])) : '';
-
-    $postPay   = is_string($_POST['payment'] ?? null) ? $_POST['payment'] : '';
-    $payKey    = isset($methods[$postPay]) ? $postPay : 'cash';
-    $cashValue = $_POST['cash_amount'] ?? number_format($total, 2, '.', '');
-    $refValue  = $_POST['pay_ref'] ?? '';
-    $gName     = trim((string)($_POST['guest_name'] ?? ''));
-    $gPhone    = trim((string)($_POST['guest_phone'] ?? ($isDelivery ? $osvc['phone'] : '')));
-
-    // ── PLACE ORDER ──
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
-        $custNotes = mb_substr(trim((string)($_POST['notes'] ?? '')), 0, 400);
-        $payRef = null; $cardLast4 = null; $cashTendered = null;
-
-        do {
-            if ($mixed) { $error = 'Your cart has items from both branches. Please keep one branch per order.'; break; }
-            if (!$isLoggedIn) {
-                if ($gName === '' || mb_strlen($gName) > 100) { $error = 'Please enter your name.'; break; }
-                if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $gPhone)) { $error = 'Please enter a valid phone number.'; break; }
-            }
-            if ($isDelivery) {                                   // time may have passed while the customer was paying
-                $chk = dlvResolveSchedule(substr((string)$osvc['scheduled_for'], 0, 10), substr((string)$osvc['scheduled_for'], 11, 5));
-                if (!$chk['ok']) { $error = $chk['error'] . ' Please go back to the cart and choose a new delivery time.'; break; }
-            }
-            if (!isset($methods[$postPay])) { $error = 'Please choose a payment method.'; break; }
-
-            if ($payKey === 'cash') {
-                $raw = str_replace([',', ' ', '₱'], '', (string)($_POST['cash_amount'] ?? ''));
-                if ($raw === '' || !is_numeric($raw)) { $error = 'Enter the cash amount you will pay.'; break; }
-                $cashTendered = round((float)$raw, 2);
-                if ($cashTendered + 0.001 < $total) { $error = 'The cash amount is less than the total of ₱' . number_format($total, 2) . '.'; break; }
-                if ($cashTendered > 9999999) { $error = 'Please enter a valid cash amount.'; break; }
-            } elseif ($payKey === 'gcash' || $payKey === 'maya') {
-                $ref = strtoupper(preg_replace('/\s+/', '', trim((string)($_POST['pay_ref'] ?? ''))));
-                if (!preg_match('/^[A-Z0-9]{8,20}$/', $ref)) { $error = 'Enter a valid ' . $methods[$payKey] . ' reference number (8 to 20 letters or numbers).'; break; }
-                $dup = $conn->prepare("SELECT id FROM orders WHERE payment_ref = ? AND payment_method = ? LIMIT 1");
-                $dup->bind_param('ss', $ref, $payKey);
-                $dup->execute(); $dup->store_result();
-                $isDup = $dup->num_rows > 0; $dup->close();
-                if ($isDup) { $error = 'That reference number was already used for another payment.'; break; }
-                $payRef = $ref;
-            } else {
-                $num = preg_replace('/\D/', '', (string)($_POST['card_number'] ?? ''));
-                $pin = (string)($_POST['card_pin'] ?? '');
-                if (strlen($num) < 13 || strlen($num) > 19) { $error = 'Enter a valid card number (13 to 19 digits).'; break; }
-                if (!preg_match('/^(\d{4}|\d{6})$/', $pin)) { $error = 'Enter your 4 or 6 digit card PIN.'; break; }
-                $payRef = 'CARD ****' . substr($num, -4);   // the full number and PIN are thrown away
-                $num = $pin = null;
-                unset($_POST['card_number'], $_POST['card_pin']);
-            }
-
-            $conn->begin_transaction();
-            try {
-                // lock + re-check stock (one customer can't take what another just bought)
-                $need = [];
-                foreach ($cartRows as $r) { $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; }
-                ksort($need);
-                $lock = $conn->prepare("SELECT name, stock FROM products WHERE id = ? FOR UPDATE");
-                foreach ($need as $pid => $qty) {
-                    $lock->bind_param('i', $pid); $lock->execute();
-                    $p = $lock->get_result()->fetch_assoc();
-                    if (!$p || (int)$p['stock'] < $qty) throw new Exception('Sorry, "' . ($p['name'] ?? 'an item') . '" no longer has enough stock. Please update your cart.');
-                }
-                $lock->close();
-
-                $userParam = $isLoggedIn ? $uid : null;
-                $nameParam = $isLoggedIn ? null : $gName;
-                $phoneParam = $isLoggedIn ? null : $gPhone;
-                $svcType = $osvc['type'];
-                $dAddr   = $isDelivery ? $osvc['address'] : null;
-                $dPhone  = $isDelivery ? $osvc['phone'] : null;
-                $dFee    = $isDelivery ? $fee : 0.0;
-                $sched   = $isDelivery ? $osvc['scheduled_for'] : null;
-                $token   = dlvNewToken();
-                $notes   = $custNotes;
-
-                $st = $conn->prepare("INSERT INTO orders
-                    (user_id, total, notes, status, branch, payment_method, payment_ref, guest_name, guest_phone,
-                     service_type, delivery_address, delivery_phone, delivery_fee, scheduled_for, track_token, cash_tendered, created_at)
-                    VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
-                $st->bind_param('idsssssssssdssd', $userParam, $total, $notes, $branch, $payKey, $payRef, $nameParam, $phoneParam,
-                                $svcType, $dAddr, $dPhone, $dFee, $sched, $token, $cashTendered);
-                if (!$st->execute()) throw new Exception('Could not create the order. Please try again.');
-                $orderId = (int)$conn->insert_id;
-                $st->close();
-                if (!$orderId) throw new Exception('Could not create the order. Please try again.');
-
-                $code = 'AYS-' . date('Ymd') . '-' . str_pad((string)$orderId, 5, '0', STR_PAD_LEFT);
-                $st = $conn->prepare("UPDATE orders SET receipt_code = ? WHERE id = ?");
-                $st->bind_param('si', $code, $orderId); $st->execute(); $st->close();
-
-                $ins = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, addons, addons_total, spec, item_note)
-                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                foreach ($cartRows as $r) {
-                    $pid = (int)$r['id']; $qty = (int)$r['qty']; $price = (float)$r['price'];
-                    $ad  = json_encode(array_column($r['addon_names'], 'name'), JSON_UNESCAPED_UNICODE);
-                    $adT = (float)$r['addon_unit_total']; $spec = (string)$r['spec']; $inote = (string)$r['note'];
-                    $ins->bind_param('iiidsdss', $orderId, $pid, $qty, $price, $ad, $adT, $spec, $inote);
-                    if (!$ins->execute()) throw new Exception('Could not save the order items. Please try again.');
-                }
-                $ins->close();
-
-                $dec = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
-                foreach ($need as $pid => $qty) {
-                    $dec->bind_param('iii', $qty, $pid, $qty); $dec->execute();
-                    if ($dec->affected_rows < 1) throw new Exception('Stock changed while you were paying. Please review your cart.');
-                }
-                $dec->close();
-
-                $conn->commit();
-                unset($_SESSION['cart'], $_SESSION['order_svc'], $_SESSION['svc_type']);
-                header('Location: checkout.php?receipt=' . $token); exit();
-            } catch (Throwable $e) {
-                $conn->rollback();
-                $error = $e->getMessage();
-            }
-        } while (false);
+        $mine    = $isLoggedIn && (int)$o['user_id'] === $uid;
+        $receipt = ordReceiptData($conn, $o, $mine ? $sessName : '');
+        $success = true;
+    
     }
-}
+
+    $error = ''; 
+    $cartRows = []; 
+    $subtotal = 0.0; 
+
+    $osvc = null; 
+    $isDelivery = false;
+
+    $fee = 0.0; 
+    $total = 0.0;
+
+    $branch = 'laguna';
+    $payKey = 'cash';
+
+    $cashValue = ''; 
+    $refValue = '';
+
+    if (!$success) {
+
+        // guests must come through the "Continue as Guest" button of the cart
+        if (isset($_GET['guest']) && !$isLoggedIn) 
+            
+            $_SESSION['guest_checkout'] = 1;
+        
+        if ($isLoggedIn) 
+            
+            unset($_SESSION['guest_checkout']);
+
+        if (!$isLoggedIn && empty($_SESSION['guest_checkout'])) { 
+            
+            header('Location: cart.php'); 
+            
+            exit(); 
+            
+        }
+
+        if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) 
+            
+            $_SESSION['cart'] = [];
+
+        custMigrateCart($_SESSION['cart']);
+        
+        [$cartRows, $subtotal] = custBuildCart($conn, $_SESSION['cart']);
+        
+        $osvc = $_SESSION['order_svc'] ?? null;
+        
+        if (!$cartRows || !is_array($osvc) || !isset($types[$osvc['type'] ?? ''])) { 
+            
+            header('Location: cart.php'); 
+            
+            exit(); 
+            
+        }
+
+        $isDelivery = $osvc['type'] === 'delivery';
+        $fee        = $isDelivery ? (float)$osvc['fee'] : 0.0;
+        $total      = $subtotal + $fee;
+        $branches   = array_values(array_unique(array_map(fn($r) => (string)$r['branch'], $cartRows)));
+        $mixed      = count($branches) > 1;
+        $branch     = $branches[0] ?? 'laguna';
+        $whenLabel  = ($isDelivery && !empty($osvc['scheduled_for'])) ? date('D, M j · g:i A', strtotime($osvc['scheduled_for'])) : '';
+
+        $postPay   = is_string($_POST['payment'] ?? null) ? $_POST['payment'] : '';
+        $payKey    = isset($methods[$postPay]) ? $postPay : 'cash';
+        $cashValue = $_POST['cash_amount'] ?? number_format($total, 2, '.', '');
+        $refValue  = $_POST['pay_ref'] ?? '';
+        $gName     = trim((string)($_POST['guest_name'] ?? ''));
+        $gPhone    = trim((string)($_POST['guest_phone'] ?? ($isDelivery ? $osvc['phone'] : '')));
+
+        // ── PLACE ORDER ──
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
+
+            $custNotes = mb_substr(trim((string)($_POST['notes'] ?? '')), 0, 400);
+            $payRef = null; 
+            
+            $cardLast4 = null; 
+            $cashTendered = null;
+
+            do {
+
+                if ($mixed) { 
+                    
+                    $error = 'Your cart has items from both branches. Please keep one branch per order.'; 
+                    
+                    break; 
+                    
+                }
+
+                if (!$isLoggedIn) {
+                    
+                    if ($gName === '' || mb_strlen($gName) > 100) { 
+                        
+                        $error = 'Please enter your name.'; 
+                        
+                        break; 
+                        
+                    }
+
+                    if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $gPhone)) { 
+                        
+                        $error = 'Please enter a valid phone number.'; 
+                        
+                        break; 
+                        
+                    }
+
+                }
+
+                if ($isDelivery) {  // time may have passed while the customer was paying
+
+                    $chk = dlvResolveSchedule(substr((string)$osvc['scheduled_for'], 0, 10), substr((string)$osvc['scheduled_for'], 11, 5));
+
+                    if (!$chk['ok']) { 
+                        
+                        $error = $chk['error'] . ' Please go back to the cart and choose a new delivery time.'; 
+                        
+                        break; 
+                        
+                    }
+
+                }
+
+                if (!isset($methods[$postPay])) { 
+                    
+                    $error = 'Please choose a payment method.'; 
+                    
+                    break; 
+                    
+                }
+
+                if ($payKey === 'cash') {
+
+                    $raw = str_replace([',', ' ', '₱'], '', (string)($_POST['cash_amount'] ?? ''));
+
+                    if ($raw === '' || !is_numeric($raw)) { 
+                        
+                        $error = 'Enter the cash amount you will pay.'; 
+                    
+                        break; 
+                        
+                    }
+
+                    $cashTendered = round((float)$raw, 2);
+                    
+                    if ($cashTendered + 0.001 < $total) { 
+                        
+                        $error = 'The cash amount is less than the total of ₱' . number_format($total, 2) . '.'; 
+                        
+                        break; 
+                        
+                    }
+
+                    if ($cashTendered > 9999999) { 
+                        
+                        $error = 'Please enter a valid cash amount.'; 
+                        
+                        break; 
+                        
+                    }
+                    
+                } elseif ($payKey === 'gcash' || $payKey === 'maya') {
+                    $ref = strtoupper(preg_replace('/\s+/', '', trim((string)($_POST['pay_ref'] ?? ''))));
+                    if (!preg_match('/^[A-Z0-9]{8,20}$/', $ref)) { $error = 'Enter a valid ' . $methods[$payKey] . ' reference number (8 to 20 letters or numbers).'; break; }
+                    $dup = $conn->prepare("SELECT id FROM orders WHERE payment_ref = ? AND payment_method = ? LIMIT 1");
+                    $dup->bind_param('ss', $ref, $payKey);
+                    $dup->execute(); $dup->store_result();
+                    $isDup = $dup->num_rows > 0; $dup->close();
+                    if ($isDup) { $error = 'That reference number was already used for another payment.'; break; }
+                    $payRef = $ref;
+                } else {
+                    $num = preg_replace('/\D/', '', (string)($_POST['card_number'] ?? ''));
+                    $pin = (string)($_POST['card_pin'] ?? '');
+                    if (strlen($num) < 13 || strlen($num) > 19) { $error = 'Enter a valid card number (13 to 19 digits).'; break; }
+                    if (!preg_match('/^(\d{4}|\d{6})$/', $pin)) { $error = 'Enter your 4 or 6 digit card PIN.'; break; }
+                    $payRef = 'CARD ****' . substr($num, -4);   // the full number and PIN are thrown away
+                    $num = $pin = null;
+                    unset($_POST['card_number'], $_POST['card_pin']);
+                }
+
+                $conn->begin_transaction();
+                try {
+                    // lock + re-check stock (one customer can't take what another just bought)
+                    $need = [];
+                    foreach ($cartRows as $r) { $need[(int)$r['id']] = ($need[(int)$r['id']] ?? 0) + (int)$r['qty']; }
+                    ksort($need);
+                    $lock = $conn->prepare("SELECT name, stock FROM products WHERE id = ? FOR UPDATE");
+                    foreach ($need as $pid => $qty) {
+                        $lock->bind_param('i', $pid); $lock->execute();
+                        $p = $lock->get_result()->fetch_assoc();
+                        if (!$p || (int)$p['stock'] < $qty) throw new Exception('Sorry, "' . ($p['name'] ?? 'an item') . '" no longer has enough stock. Please update your cart.');
+                    }
+                    $lock->close();
+
+                    $userParam = $isLoggedIn ? $uid : null;
+                    $nameParam = $isLoggedIn ? null : $gName;
+                    $phoneParam = $isLoggedIn ? null : $gPhone;
+                    $svcType = $osvc['type'];
+                    $dAddr   = $isDelivery ? $osvc['address'] : null;
+                    $dPhone  = $isDelivery ? $osvc['phone'] : null;
+                    $dFee    = $isDelivery ? $fee : 0.0;
+                    $sched   = $isDelivery ? $osvc['scheduled_for'] : null;
+                    $token   = dlvNewToken();
+                    $notes   = $custNotes;
+
+                    $st = $conn->prepare("INSERT INTO orders
+                        (user_id, total, notes, status, branch, payment_method, payment_ref, guest_name, guest_phone,
+                        service_type, delivery_address, delivery_phone, delivery_fee, scheduled_for, track_token, cash_tendered, created_at)
+                        VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+                    $st->bind_param('idsssssssssdssd', $userParam, $total, $notes, $branch, $payKey, $payRef, $nameParam, $phoneParam,
+                                    $svcType, $dAddr, $dPhone, $dFee, $sched, $token, $cashTendered);
+                    if (!$st->execute()) throw new Exception('Could not create the order. Please try again.');
+                    $orderId = (int)$conn->insert_id;
+                    $st->close();
+                    if (!$orderId) throw new Exception('Could not create the order. Please try again.');
+
+                    $code = 'AYS-' . date('Ymd') . '-' . str_pad((string)$orderId, 5, '0', STR_PAD_LEFT);
+                    $st = $conn->prepare("UPDATE orders SET receipt_code = ? WHERE id = ?");
+                    $st->bind_param('si', $code, $orderId); $st->execute(); $st->close();
+
+                    $ins = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, addons, addons_total, spec, item_note)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                    foreach ($cartRows as $r) {
+                        $pid = (int)$r['id']; $qty = (int)$r['qty']; $price = (float)$r['price'];
+                        $ad  = json_encode(array_column($r['addon_names'], 'name'), JSON_UNESCAPED_UNICODE);
+                        $adT = (float)$r['addon_unit_total']; $spec = (string)$r['spec']; $inote = (string)$r['note'];
+                        $ins->bind_param('iiidsdss', $orderId, $pid, $qty, $price, $ad, $adT, $spec, $inote);
+                        if (!$ins->execute()) throw new Exception('Could not save the order items. Please try again.');
+                    }
+                    $ins->close();
+
+                    $dec = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
+                    foreach ($need as $pid => $qty) {
+                        $dec->bind_param('iii', $qty, $pid, $qty); $dec->execute();
+                        if ($dec->affected_rows < 1) throw new Exception('Stock changed while you were paying. Please review your cart.');
+                    }
+                    $dec->close();
+
+                    $conn->commit();
+                    unset($_SESSION['cart'], $_SESSION['order_svc'], $_SESSION['svc_type']);
+                    header('Location: checkout.php?receipt=' . $token); exit();
+                } catch (Throwable $e) {
+                    $conn->rollback();
+                    $error = $e->getMessage();
+                }
+            } while (false);
+        }
+    }
 
 $payIcons = [
     'cash'  => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
