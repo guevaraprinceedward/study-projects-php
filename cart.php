@@ -1334,6 +1334,7 @@
 
 <script>
 
+    // Global configuration and initial values.
     var TYPES = <?= json_encode($types) ?>, FEE = <?= json_encode($feeAmt) ?>;
 
     function $(i) {
@@ -1342,6 +1343,7 @@
 
     }
 
+    // Currency formatter.
     function fmt(v) {
         
         return '₱'+v.toLocaleString('en-PH', {
@@ -1355,6 +1357,7 @@
     
     }
 
+    // Current service type identification.
     function curSvc() {
         
         var r=document.querySelector('input[name="service_type"]:checked');
@@ -1363,6 +1366,7 @@
     
     }
 
+    // Cart tools and order summary recalculation.
     function recalcAll(){
 
         var grand=0,n=0;
@@ -1392,6 +1396,7 @@
     
     }
 
+    // Quantity control and stock availability management.
     function updateControls(inp){
 
         var id=inp.id.replace('qty-',''),q=parseInt(inp.value)||0,max=parseInt(inp.dataset.max)||99,lim=q>=max,low=max<=10;
@@ -1433,6 +1438,7 @@
 
     }
 
+    // Cart modification detection.
     function checkChanges(){
 
         var ch=false; 
@@ -1449,6 +1455,7 @@
     
     }
 
+    // Quantity input validation and real-time updates.
     function onQtyInput(inp){
         
         inp.value=inp.value.replace(/[^0-9]/g,''); 
