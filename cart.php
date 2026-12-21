@@ -1478,6 +1478,7 @@
 
     }
 
+    // Quantity field validation on input focus exit.
     function onQtyBlur(inp){
 
         var max=parseInt(inp.dataset.max)||99,v=parseInt(inp.value); 
@@ -1492,6 +1493,7 @@
 
     }
 
+    // Increment and decrement quantity controls.
     function changeQty(id,d) {
         
         var inp=$('qty-'+id),max=parseInt(inp.dataset.max)||99,v=Math.max(1,Math.min((parseInt(inp.value)||0)+d,max));
@@ -1504,6 +1506,7 @@
 
     }
 
+    // Save cart quantity modifications.
     function saveChanges() {
         
         $('goFlag').value=0;
@@ -1511,6 +1514,7 @@
     
     }
 
+    // Discard cart modifications and restore original values.
     function discardChanges(){
         
     
@@ -1530,6 +1534,7 @@
 
     }
 
+    // Checkout submission and guest account handling.
     function goCheckout(guest) { 
         
         $('goFlag').value=1; 
@@ -1538,6 +1543,7 @@
     
     }
 
+    // Service type selection and delivery configuration.
     // service type: show delivery date/time, mark every line, update fee
     function onSvc() {
 
@@ -1553,10 +1559,12 @@
     
     }
     
+    // Service type event listeners and initialization.
     document.querySelectorAll('input[name="service_type"]').forEach(function(i){i.addEventListener('change',onSvc)});
     
     onSvc();
 
+    // Login modal display and close controls.
     function showLoginModal() {
         
         $('loginModal').classList.add('show')
@@ -1569,6 +1577,7 @@
     
     }
 
+    // Login modal background click event.
     $('loginModal').addEventListener('click',function(e) {
         
         if(e.target===this)
@@ -1579,6 +1588,7 @@
 
     );
 
+    // Keyboard escape event for modal closing.
     document.addEventListener('keydown',function(e) {
         
         if(e.key==='Escape')
