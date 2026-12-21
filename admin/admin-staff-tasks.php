@@ -311,6 +311,30 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
 .st-chip.rider{color:#6fe0cf;background:rgba(45,190,170,.14);border-color:rgba(45,190,170,.4)}
 @container (max-width:980px){.tk{grid-template-columns:minmax(0,1fr)}.tk-l{position:static}}
 @container (max-width:560px){.tk-profile{flex-direction:column;align-items:flex-start;padding:22px}.tk-facts{grid-template-columns:minmax(0,1fr)}.st .tk-row{grid-template-columns:4px minmax(0,1fr)}.tk-row .st-row{grid-column:2}.tk-kpi{padding:16px 18px}}
+/* ── Fixed, centered info boxes + assign modal ── */
+.tk-fact{align-items:center;justify-content:center;text-align:center;height:132px;min-height:0;padding:16px;gap:6px}
+.tk-fact b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tk-fact .st-row{justify-content:center}
+.tk-fact .st-row b{-webkit-line-clamp:1}
+.st .tk-assign{cursor:pointer;color:inherit;font:inherit;width:100%;border:1px solid rgba(201,168,76,.45);background:rgba(201,168,76,.10);border-radius:18px}
+.st .tk-assign svg{color:var(--gold);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.st .tk-assign:hover{filter:none;transform:translateY(-3px);border-color:var(--gold);background:rgba(201,168,76,.18)}
+.st .tk-assign:hover svg{transform:rotate(90deg) scale(1.1)}
+.st .tk-assign b{color:var(--gold)}
+.st .tk-mini{min-height:34px;padding:0 14px;border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.12);color:var(--gold);font:600 12px 'Jost',sans-serif;border-radius:99px}
+.st.tk-modal{position:fixed;inset:0;z-index:500;width:auto;max-width:none;container-type:normal;display:grid;place-items:center;padding:20px;gap:0;background:rgba(6,7,6,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s linear .3s}
+.st.tk-modal.show{opacity:1;visibility:visible;transition:opacity .3s}
+.tk-sheet{width:min(880px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;padding:30px;border-radius:26px;background:rgba(24,26,22,.94);border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(26px) scale(.97);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.tk-modal.show .tk-sheet{transform:none}
+.tk-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.09)}
+.tk-sheet header small{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.tk-sheet h2{margin:6px 0 4px;font:700 30px/1.1 'Cormorant Garamond',serif;color:#f6f1e3}
+.tk-sheet header p{margin:0;font-size:13px;color:var(--dim)}
+.st .tk-x{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:transparent;color:var(--dim)}
+.st .tk-x:hover{color:#f6f1e3;border-color:var(--gold);filter:none}
+body.tk-lock{overflow:hidden}
+@media(max-width:700px){.tk-sheet{padding:20px}.tk-sheet h2{font-size:25px}.st-panel form{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.tk-sheet,.st.tk-modal{transition:none}}
 </style>
 <div class="st">
 <nav class="st-tabs">
@@ -372,6 +396,10 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
         $me = $person($ME['name'] ?? '');
         $myRole = $me['role'] ?: ($ME['global'] ? 'owner' : ($ME['manager'] ? 'manager' : 'staff'));
         $mine = count(array_filter($open, fn($t) => is_me($t['employee_id'])));
+        $doneToday = 0;
+        try { $doneToday = (int)(one("SELECT COUNT(*) AS c FROM ft_tasks WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")['c'] ?? 0); } catch (Throwable $x) {}
+
+        $modalHtml = '';
 
         if ($ME['manager']) {
             $checks = '<fieldset class="wide"><legend>Assign to (pick one or a whole team)</legend><div class="checks">';
@@ -379,8 +407,13 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
                 $checks .= '<label class="check"><input type="checkbox" name="employees[]" value="' . (int)$s['id'] . '"' . ($s['admin_id'] ? '' : ' disabled') . '>' . e(person_label($s)) . '</label>';
             $checks .= '</div></fieldset>';
 
-            panel('+ Assign a task', form('create', field('Task title', 'title', 'text', 'required maxlength="150"') . select('Priority', 'priority', $PRIORITY, 'normal')
-                . field('Deadline', 'deadline', 'datetime-local', '') . $checks . field('Details', 'details', 'textarea', ''), 'Assign task'));
+            $formHtml = form('create', field('Task title', 'title', 'text', 'required maxlength="150"') . select('Priority', 'priority', $PRIORITY, 'normal')
+                . field('Deadline', 'deadline', 'datetime-local', '') . $checks . field('Details', 'details', 'textarea', ''), 'Assign task');
+
+            $modalHtml = '<div class="st tk-modal" id="tkModal" aria-hidden="true"><div class="tk-sheet st-panel" role="dialog" aria-modal="true" aria-labelledby="tkModalTitle">'
+                . '<header><div><small>New assignment</small><h2 id="tkModalTitle">Assign a task</h2><p>Pick who it is for, set a priority and a deadline.</p></div>'
+                . '<button type="button" class="tk-x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>'
+                . $formHtml . '</div></div>';
         }
 
         echo '<div class="tk"><div class="tk-l">';
@@ -414,10 +447,12 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
 
         if (!$open)
             echo '<section class="tk-sp"><article class="tk-glass tk-profile">' . $face($me) . '<div><small>Signed in as</small><h2>' . e($me['name'] ?: 'You') . '</h2><div class="st-row">' . $roleChip($myRole) . '</div></div></article>'
-                . '<div class="tk-facts"><div class="tk-glass tk-fact"><small>Role as</small><b>' . e($roleName($myRole)) . '</b></div>'
-                . '<div class="tk-glass tk-fact"><small>Open tasks</small><b>0</b></div>'
-                . '<div class="tk-glass tk-fact"><small>Assigned to me</small><b>' . $mine . '</b></div>'
-                . '<div class="tk-glass tk-fact"><small>Overdue</small><b>0</b></div></div>'
+                . '<div class="tk-facts"><div class="tk-glass tk-fact"><small>Role as</small><b>' . e($roleName($myRole)) . '</b><span>Signed-in account</span></div>'
+                . '<div class="tk-glass tk-fact"><small>Completed today</small><b>' . $doneToday . '</b><span>Across all branches</span></div>'
+                . '<div class="tk-glass tk-fact"><small>Assigned to me</small><b>' . $mine . '</b><span>Open tasks</span></div>'
+                . ($modalHtml
+                    ? '<button type="button" class="tk-glass tk-fact tk-assign" data-open="tkModal"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><b>Assign a task</b><span>Give work to your team</span></button>'
+                    : '<div class="tk-glass tk-fact"><small>Branch</small><b>' . e(ucfirst($ME['emp']['branch'] ?? '') ?: 'All') . '</b><span>Your assignment</span></div>') . '</div>'
                 . '<article class="tk-glass tk-detail"><h3>All clear</h3><p>No open tasks right now. Assigned tasks will show up here with the assigner and assignee profiles.</p></article></section>';
 
         echo '</div><div class="tk-r"><div class="tk-kpis">';
@@ -427,7 +462,7 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
 
         echo '</div>';
 
-        echo '<section class="tk-glass tk-open"><header><h3>Open tasks</h3>' . $chip((string)count($open), 'warn') . '</header><div class="tk-list">';
+        echo '<section class="tk-glass tk-open"><header><h3>Open tasks</h3><span class="st-row">' . $chip((string)count($open), 'warn') . ($modalHtml ? '<button type="button" class="tk-mini" data-open="tkModal">+ Assign</button>' : '') . '</span>' . '</header><div class="tk-list">';
         if (!$open) echo '<div class="empty">No open tasks.</div>';
 
         foreach ($open as $n => $t) {
@@ -510,6 +545,7 @@ body{background-image:radial-gradient(circle at 32% 18%,rgba(201,168,76,.17),tra
     }
 
     echo '</div>';
+    echo $modalHtml ?? '';
 ?>
 <script>
 document.querySelectorAll('.st details').forEach(box => {
@@ -550,6 +586,27 @@ document.querySelectorAll('.tk-row').forEach(row => row.addEventListener('click'
     });
     if (target && innerWidth < 1000) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
+
+(() => {
+    const modal = document.getElementById('tkModal');
+    if (!modal) return;
+    let opener = null;
+    const close = () => {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('tk-lock');
+        if (opener) opener.focus();
+    };
+    document.querySelectorAll('[data-open="tkModal"]').forEach(b => b.addEventListener('click', () => {
+        opener = b;
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('tk-lock');
+        setTimeout(() => modal.querySelector('input[name="title"]')?.focus(), 150);
+    }));
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+})();
 </script>
 <?php
     layout_end();
