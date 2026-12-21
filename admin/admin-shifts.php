@@ -299,6 +299,8 @@
     $tab = get_choice('tab', ['schedule' => 1, 'availability' => 1, 'swaps' => 1], 'schedule');
 
     layout_start('Shift Schedule');
+
+        include __DIR__ . '/staff-premium.php';
     tabs( [
         
         'schedule' => 'Schedule', 

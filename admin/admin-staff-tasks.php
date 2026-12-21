@@ -1,6 +1,7 @@
 <?php
 
     require_once __DIR__ . '/feat-core.php';
+        
 
     $PRIORITY = ['urgent' => 'Urgent', 'high' => 'High', 'normal' => 'Normal', 'low' => 'Low'];
     $STATUS   = ['pending' => 'Pending', 'ongoing' => 'Ongoing', 'completed' => 'Completed'];
@@ -182,6 +183,9 @@
     $tab = get_choice('tab', ['tasks' => 1, 'checklists' => 1, 'reports' => 1], 'tasks');
 
     layout_start('Staff Tasks');
+
+        include __DIR__ . '/staff-premium.php';
+        
     tabs(['tasks' => 'Tasks', 'checklists' => 'Daily checklists', 'reports' => 'Completion reports'], $tab);
 
     [$w, $p] = ['1=1', []]; // lahat ay nakakakita
