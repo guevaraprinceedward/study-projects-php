@@ -155,69 +155,138 @@
             notify([(int)$s['employee_id']], 'Your shift on ' . dt($s['shift_date'], 'M j') . ' was removed.', 'admin-shifts.php');
 
             return 'Shift removed.';
-            
+
         },
 
         'availability' => function () use ($DAYS) {
-            if (!my_emp_id()) throw new UserError('Your account is not linked to an employee record.');
+
+            if (!my_emp_id()) 
+                
+                throw new UserError('Your account is not linked to an employee record.');
+            
             $av = array_map('intval', (array)($_POST['available'] ?? []));
             $note = in_str('note', 150, false);
 
             tx(function () use ($DAYS, $av, $note) {
+                
                 run('DELETE FROM ft_availability WHERE employee_id = ?', [my_emp_id()]);
+                
                 foreach (array_keys($DAYS) as $d)
-                    insert('ft_availability', ['employee_id' => my_emp_id(), 'weekday' => $d, 'available' => in_array($d, $av, true) ? 1 : 0, 'note' => $note]);
-            });
+                    
+                    insert('ft_availability', [
+                        
+                        'employee_id' => my_emp_id(), 
+                        'weekday' => $d, 
+                        'available' => in_array($d, $av, true) ? 1 : 0, 
+                        'note' => $note
+                        
+                    ]
+                    
+                    );
+
+            }
+            
+            );
 
             return 'Availability saved.';
+        
         },
 
         'swap' => function () {
+
             [$mw, $mp] = mine('employee_id');
+            
             $s = one("SELECT * FROM ft_shifts WHERE id = ? AND $mw AND shift_date >= ?", array_merge([in_int('shift')], $mp, [date('Y-m-d')]));
-            if (!$s) throw new UserError('Choose one of your upcoming shifts.');
+            
+            if (!$s) 
+                
+                throw new UserError('Choose one of your upcoming shifts.');
 
             $to = in_int('colleague');
             $mate = one("SELECT id FROM ft_people WHERE id = ? AND branch <> '' AND branch = (SELECT branch FROM ft_people WHERE id = ?)", [$to, (int)$s['employee_id']]);
-            if (!$mate || is_me($to)) throw new UserError('Choose a colleague from your branch.');
-            if (one("SELECT id FROM ft_swaps WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']])) throw new UserError('That shift already has a pending request.');
+            
+            if (!$mate || is_me($to)) 
+                
+                throw new UserError('Choose a colleague from your branch.');
+            
+            if (one("SELECT id FROM ft_swaps WHERE shift_id = ? AND status = 'pending'", [(int)$s['id']])) 
+                
+                throw new UserError('That shift already has a pending request.');
 
-            insert('ft_swaps', ['shift_id' => (int)$s['id'], 'from_employee_id' => (int)$s['employee_id'], 'to_employee_id' => $to, 'shift_date' => $s['shift_date'], 'reason' => in_str('reason', 255)]);
+            insert('ft_swaps', [
+                
+                'shift_id' => (int)$s['id'], 
+                'from_employee_id' => (int)$s['employee_id'], 
+                'to_employee_id' => $to, 
+                'shift_date' => $s['shift_date'], 
+                'reason' => in_str('reason', 255)
+                
+            ]
+            
+            );
+            
             return 'Swap request sent for manager approval.';
+
         },
 
         'decide' => function () use ($ME) {
+
             require_manager();
+
             $ok = in_choice('decision', ['approved' => 1, 'rejected' => 1]);
             $w = one("SELECT * FROM ft_swaps WHERE id = ? AND status = 'pending'", [in_int('id')]);
-            if (!$w) throw new UserError('Request not found or already decided.');
+
+            if (!$w) 
+                
+                throw new UserError('Request not found or already decided.');
 
             $from = (int)$w['from_employee_id']; $to = (int)$w['to_employee_id'];
-            staff_or_fail($from); staff_or_fail($to);
-            if (is_me($from) && !$ME['global']) throw new UserError('You cannot decide your own request.');
+
+            staff_or_fail($from); 
+            staff_or_fail($to);
+            
+            if (is_me($from) && !$ME['global']) 
+                
+                throw new UserError('You cannot decide your own request.');
 
             tx(function () use ($w, $ok, $from, $to, $ME) {
+
                 if ($ok === 'approved') {
+                    
                     $mine = one('SELECT * FROM ft_shifts WHERE id = ? AND employee_id = ?', [(int)$w['shift_id'], $from]);
-                    if (!$mine) throw new UserError('The original shift has changed. Reject this request.');
+                    
+                    if (!$mine) 
+                        
+                        throw new UserError('The original shift has changed. Reject this request.');
 
                     $theirs = one('SELECT * FROM ft_shifts WHERE employee_id = ? AND shift_date = ?', [$to, $mine['shift_date']]);
 
                     if ($theirs) { // magpapalit ng oras ang dalawa
+
                         foreach ([[$mine['id'], $theirs], [$theirs['id'], $mine]] as [$id, $src])
+
                             run('UPDATE ft_shifts SET shift_type = ?, start_time = ?, end_time = ?, note = ? WHERE id = ?', [$src['shift_type'], $src['start_time'], $src['end_time'], $src['note'], (int)$id]);
+                        
                         run("UPDATE ft_swaps SET status = 'cancelled' WHERE shift_id = ? AND status = 'pending'", [(int)$theirs['id']]);
+
                     } else run('UPDATE ft_shifts SET employee_id = ? WHERE id = ?', [$to, (int)$mine['id']]);
+
                 }
 
                 run('UPDATE ft_swaps SET status = ?, decided_by = ? WHERE id = ?', [$ok, $ME['name'], (int)$w['id']]);
                 notify([$from, $to], 'Shift swap for ' . dt($w['shift_date'], 'M j') . " was $ok.", 'admin-shifts.php');
-            });
+
+            }
+            
+            );
 
             return "Request $ok.";
+        
         },
 
-    ]);
+    ]
+    
+    );
 
     $tab = get_choice('tab', ['schedule' => 1, 'availability' => 1, 'swaps' => 1], 'schedule');
 
