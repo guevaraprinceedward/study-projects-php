@@ -1681,20 +1681,30 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
         }
 
+        // Retrieve the currently selected payment method.
         var m=method();
 
+        // ══════════════════════════════════════════════════════════
+        // 9. CASH PAYMENT VALIDATION
+        // ══════════════════════════════════════════════════════════
+        // Validate the entered cash amount against the order total.
         if(m==='cash') {
             
             var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')); if(isNaN(v)) 
             
                 return 'Enter the cash amount you will pay.'; 
                 
+                // Check whether the cash amount covers the order total.
                 if(v+0.001<TOTAL) 
                     
                     return 'The cash amount is less than the total ('+peso(TOTAL)+').'
                 
         }
 
+        // ══════════════════════════════════════════════════════════
+        // 10. GCASH AND MAYA PAYMENT VALIDATION
+        // ══════════════════════════════════════════════════════════
+        // Validate the submitted digital wallet reference number.
         else if(m==='gcash'||m==='maya') {
             
             if(!/^[A-Za-z0-9]{8,20}$/.test($('payRef').value.replace(/\s+/g,''))) 
@@ -1703,6 +1713,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
             
         }
 
+        // ══════════════════════════════════════════════════════════
+        // 11. CARD PAYMENT VALIDATION
+        // ══════════════════════════════════════════════════════════
+        // Validate the submitted card number and PIN format.
         else {
             
             var n=$('cardNumber').value.replace(/\D/g,''); 
@@ -1711,18 +1725,25 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
                 
                 return 'Enter a valid card number (13 to 19 digits).'; 
                 
+                // Ensure the entered PIN contains exactly 4 or 6 digits.
                 if(!/^(\d{4}|\d{6})$/.test($('cardPin').value)) 
                     
                     return 'Enter your 4 or 6 digit card PIN.'
                 
         }
 
+        // Return an empty message when all validation checks pass.
         return '';
     
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 12. CHECKOUT FORM SUBMISSION MANAGEMENT
+    // ══════════════════════════════════════════════════════════════
+    // Handle checkout submission and prevent duplicate form requests.
     $('checkoutForm').addEventListener('submit',function(e){
         
+        // Prevent repeated submissions while an order is processing.
         if(submitting) {
             
             e.preventDefault();
@@ -1731,14 +1752,22 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
         
         }
 
+        // Execute checkout validation and retrieve the error display element.
         var msg=validate(), box=$('payError');
         
+        // ══════════════════════════════════════════════════════════
+        // 13. VALIDATION ERROR DISPLAY
+        // ══════════════════════════════════════════════════════════
+        // Stop submission and display feedback when validation fails.
         if(msg) {
             
             e.preventDefault();
             
+            // Display the corresponding validation error message.
             box.textContent=msg;
             box.classList.add('show');
+
+            // Automatically scroll to the payment error notification.
             box.scrollIntoView( {
                 
                 behavior:'smooth',
@@ -1752,15 +1781,26 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
         
         }
 
+        // ══════════════════════════════════════════════════════════
+        // 14. ORDER SUBMISSION STATE MANAGEMENT
+        // ══════════════════════════════════════════════════════════
+        // Mark checkout as submitting to prevent duplicate requests.
         submitting=true; 
         
-        $('placeBtn').disabled=true; 
+        // Disable the order button during checkout processing.
+        $('placeBtn').disabled=true;
+
+        // Update the button label to indicate ongoing order processing.
         $('placeBtn').textContent='Placing your order…';
 
     }
 
     );
 
+    // ══════════════════════════════════════════════════════════════
+    // 15. INITIAL PAYMENT INTERFACE CONFIGURATION
+    // ══════════════════════════════════════════════════════════════
+    // Initialize the appropriate payment panel when the page loads.
     showPanel();
 
 </script>
