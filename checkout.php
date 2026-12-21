@@ -1520,14 +1520,20 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
 <script>
 
+    // Initialize order total, guest checkout status, and submission state.
     var TOTAL = <?= json_encode($total) ?>, GUEST = <?= $isLoggedIn ? 'false' : 'true' ?>, submitting = false;
     
+    // Retrieve HTML elements using their assigned ID.
     function $(i) {
         
         return document.getElementById(i)
     
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 1. PHILIPPINE PESO CURRENCY FORMATTER
+    // ══════════════════════════════════════════════════════════════
+    // Format numerical values into Philippine Peso currency.
     function peso(v) {
         
         return '₱'+Number(v).toLocaleString('en-PH',{
@@ -1542,6 +1548,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
     
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 2. PAYMENT METHOD IDENTIFICATION
+    // ══════════════════════════════════════════════════════════════
+    // Retrieve the currently selected payment method.
     function method() {
         
         var r=document.querySelector('input[name="payment"]:checked');
@@ -1550,27 +1560,42 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
     
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 3. DYNAMIC PAYMENT PANEL MANAGEMENT
+    // ══════════════════════════════════════════════════════════════
+    // Display the appropriate payment panel based on the selected method.
     function showPanel(){
         
         var m=method();
         
+        // Toggle visibility of cash, digital wallet, and card payment panels.
         $('panelCash').hidden=(m!=='cash'); 
         $('panelRef').hidden=!(m==='gcash'||m==='maya'); 
         $('panelCard').hidden=(m!=='card');
 
-        $('refLabel').textContent=(m==='maya'?'Maya':'GCash')+' Ref. No.'; 
+        // Update the payment reference label according to the selected wallet.
+        $('refLabel').textContent=(m==='maya'?'Maya':'GCash')+' Ref. No.';
+
+        // Clear previously displayed payment error messages.
         $('payError').classList.remove('show');
 
+        // Refresh the change calculation when cash is selected.
         if(m==='cash') 
             
             updateChange();
 
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 4. CASH PAYMENT AND CHANGE CALCULATION
+    // ══════════════════════════════════════════════════════════════
+    // Calculate the customer's expected change based on the cash amount.
     function updateChange() {
 
+        // Retrieve the entered cash amount and change display element.
         var v=parseFloat(String($('cashAmount').value).replace(/[^0-9.]/g,'')), el=$('changeAmt');
 
+        // Handle empty or invalid cash input.
         if(isNaN(v)) {
             
             el.textContent=peso(0);
@@ -1580,8 +1605,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
         
         }
 
+        // Calculate the difference between cash tendered and order total.
         var d=v-TOTAL;
         
+        // Display the calculated change when the payment is sufficient.
         if(d>=-0.001) {
             
             el.textContent=peso(Math.max(0,d));
@@ -1589,6 +1616,7 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
         
         } else {
             
+            // Display the remaining balance when the cash amount is insufficient.
             el.textContent='Short by '+peso(-d);
             el.classList.add('short')
         
@@ -1596,6 +1624,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
     }
 
+    // ══════════════════════════════════════════════════════════════
+    // 5. CARD NUMBER INPUT FORMATTING
+    // ══════════════════════════════════════════════════════════════
+    // Restrict card number input to numeric characters and 19 digits.
     $('cardNumber').addEventListener('input',function() {
         
         this.value=this.value.replace(/\D/g,'').slice(0,19).replace(/(.{4})/g,'$1 ').trim()
@@ -1604,6 +1636,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
     );
 
+    // ══════════════════════════════════════════════════════════════
+    // 6. CARD PIN INPUT RESTRICTION
+    // ══════════════════════════════════════════════════════════════
+    // Restrict card PIN input to numeric characters with a maximum of 6 digits.
     $('cardPin').addEventListener('input',function() {
         
         this.value=this.value.replace(/\D/g,'').slice(0,6)
@@ -1612,6 +1648,10 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
     );
 
+    // ══════════════════════════════════════════════════════════════
+    // 7. DIGITAL WALLET REFERENCE INPUT FORMATTING
+    // ══════════════════════════════════════════════════════════════
+    // Convert payment references to uppercase and remove unsupported characters.
     $('payRef').addEventListener('input',function() {
         
         this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')
@@ -1620,14 +1660,21 @@ document.addEventListener('DOMContentLoaded', function(){ openOrderReceipt(ORD_R
 
     );
 
+    // ══════════════════════════════════════════════════════════════
+    // 8. CHECKOUT FORM VALIDATION
+    // ══════════════════════════════════════════════════════════════
+    // Validate customer information and payment details before submission.
     function validate(){
 
+        // Validate required customer information for guest checkout.
         if(GUEST){
             
+            // Ensure the guest customer's name is provided.
             if(!$('gName').value.trim()) 
                 
                 return 'Please enter your name.';
 
+            // Validate the guest customer's contact number.
             if(!/^[0-9+\-\s()]{7,20}$/.test($('gPhone').value.trim())) 
                 
                 return 'Please enter a valid phone number.';
