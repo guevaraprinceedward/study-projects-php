@@ -1823,4 +1823,6 @@
     
 </script>
 </body>
+
+<?php include __DIR__ . '/payroll-profile.php'; ?>
 </html>

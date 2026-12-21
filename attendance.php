@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
 
     if ($action === 'register_face') {
-        $descriptor = trim($_POST['descriptor'] ?? '');
+        $descriptor = trim($_POST['descriptor'] ?? '');zzz
         if (empty($descriptor)) { echo json_encode(['success'=>false,'message'=>'No face descriptor provided.']); exit(); }
         $existing = $conn->query("SELECT id FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
         if ($existing && $existing->num_rows > 0) {
