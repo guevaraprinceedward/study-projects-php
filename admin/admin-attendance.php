@@ -158,6 +158,9 @@
         if ($action === 'register_face') {
 
             $descriptor = trim($_POST['descriptor'] ?? '');
+
+            $d = json_decode($descriptor, true);
+            $descriptor = (is_array($d) && count($d) === 128 && count(array_filter($d, 'is_numeric')) === 128) ? json_encode(array_map('floatval', array_values($d))): '';
             
             if (empty($descriptor)) { 
                 
@@ -220,6 +223,9 @@
         if ($action === 'clock_in') {
 
             $descriptor  = trim($_POST['descriptor'] ?? '');
+
+            $d = json_decode($descriptor, true);
+            $descriptor = (is_array($d) && count($d) === 128 && count(array_filter($d, 'is_numeric')) === 128) ? json_encode(array_map('floatval', array_values($d))): '';
             $photo       = $_POST['photo'] ?? '';
             $uploadMode  = isset($_POST['upload_mode']) ? 1 : 0;
             $today       = date('Y-m-d');
@@ -3327,5 +3333,8 @@ $usernameEsc = htmlspecialchars($adminName);
     loadModels();
 
 </script>
+
+<?php include __DIR__ . '/attendance-glass.php'; ?>
+
 </body>
 </html>
