@@ -2561,141 +2561,280 @@
         echo '</section>';
     
     }
-    
+
 ?>
     </main>
 </div>
 </div>
 <?= $dialogs ?>
 <script>
+
 /* ── Gitnang-gitna sa tabi ng sidebar ── */
 (() => {
+
     const box = document.querySelector('.ex');
     const set = (prop, value) => box.style.setProperty(prop, value, 'important');
+
     const center = () => {
+        
         const side = document.getElementById('sidebar')?.getBoundingClientRect();
         const left = side && side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
         const right = document.documentElement.clientWidth;
+
         set('width', Math.min(1180, right - left - (right - left > 700 ? 48 : 24)) + 'px');
         set('margin-left', '0px');
         set('margin-right', '0px');
+        
         const r = box.getBoundingClientRect();
+        
         set('margin-left', (left + right - r.left - r.right) / 2 + 'px');
 
         // patayo
         const bar = document.querySelector('.topbar')?.getBoundingClientRect();
         const top = box.getBoundingClientRect().top + scrollY;
         const gap = Math.max(0, top - (bar ? bar.bottom + scrollY : 0));
+
         set('min-height', Math.max(0, innerHeight - top - gap) + 'px');
         set('display', 'flex');
         set('flex-direction', 'column');
         set('justify-content', 'center');
+    
     };
+    
     center();
+    
     addEventListener('resize', center);
     addEventListener('load', center);
+    
     const side = document.getElementById('sidebar');
-    if (side) new ResizeObserver(center).observe(side);
-})();
+    
+    if (side) 
+    
+        new ResizeObserver(center).observe(side);
 
-/* ── Popup at drawer ── */
-document.querySelectorAll('[data-dlg]').forEach(b =>
-    b.addEventListener('click', () => document.getElementById(b.dataset.dlg)?.showModal()));
-document.querySelectorAll('.ex-dlg').forEach(d => {
-    d.querySelector('[data-close]').addEventListener('click', () => d.close());
-    // isara lang kapag sa labas nagsimula ang pindot, para hindi mawala ang tina-type
-    let outside = false;
-    d.addEventListener('pointerdown', e => outside = e.target === d);
-    d.addEventListener('click', e => { if (outside && e.target === d) d.close(); });
-});
+}
 
-/* ── Ledger dropdown (natatandaan kung bukas, kahit mag-reload) ── */
-(() => {
-    const drop = document.querySelector('.ex-drop');
-    if (!drop) return;
-    const head = drop.querySelector('.ex-drop-head');
-    const toggle = open => {
-        drop.classList.toggle('open', open);
-        head.setAttribute('aria-expanded', open);
-        try { sessionStorage.setItem('exLedger', open ? '1' : ''); } catch (x) {}
-    };
-    head.addEventListener('click', () => toggle(!drop.classList.contains('open')));
-    // kapag pinili ang category, buksan agad ang ledger
-    document.querySelectorAll('.ex-cat').forEach(b => b.addEventListener('click', () => toggle(true)));
-    try { if (sessionStorage.getItem('exLedger')) toggle(true); } catch (x) {}
-})();
+)
 
-/* ── Cancel + Save na magkatabi sa ibaba ng bawat form ── */
-document.querySelectorAll('.ex-dlg form:not(.ex-inline)').forEach(form => {
-    const submit = form.querySelector(':scope > button:not([type="button"])');
-    if (!submit) return;
-    const foot = document.createElement('div');
-    const cancel = document.createElement('button');
-    foot.className = 'ex-foot';
-    cancel.type = 'button';
-    cancel.className = 'ex-ghost';
-    cancel.textContent = 'Cancel';
-    cancel.addEventListener('click', () => form.closest('dialog').close());
-    foot.append(cancel, submit);
-    form.appendChild(foot);
-});
+();
 
-/* ── Search at filter ── */
-(() => {
-    const search = document.querySelector('[data-search]');
-    const none = document.querySelector('[data-none]');
-    const items = [...document.querySelectorAll('[data-item]')];
-    let status = '', cat = '';
-    const apply = () => {
-        if (!items.length) return;
-        const q = (search?.value || '').trim().toLowerCase();
-        items.forEach(i => i.hidden = !(i.dataset.text.includes(q)
-            && (!status || i.dataset.state === status) && (!cat || i.dataset.cat === cat)));
-        if (none) none.hidden = items.some(i => !i.hidden);
-    };
-    search?.addEventListener('input', apply);
-    document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click', () => {
-        status = b.dataset.status;
-        document.querySelectorAll('[data-status]').forEach(x => x.classList.toggle('on', x === b));
-        apply();
-    }));
-    document.querySelectorAll('.ex-cat').forEach(b => b.addEventListener('click', () => {
-        cat = cat === b.dataset.cat ? '' : b.dataset.cat;
-        document.querySelectorAll('.ex-cat').forEach(x => x.classList.toggle('on', x.dataset.cat === cat));
-        apply();
-    }));
-})();
+    /* ── Popup at drawer ── */
+    document.querySelectorAll('[data-dlg]').forEach(b =>
+        
+        b.addEventListener('click', () => document.getElementById(b.dataset.dlg)?.showModal()));
+    
+    document.querySelectorAll('.ex-dlg').forEach(d => {
 
-/* ── Mga item ng purchase order ── */
-(() => {
-    const dlg = document.getElementById('dlg-po');
-    if (!dlg) return;
-    const lines = dlg.querySelector('[data-lines]');
-    const blank = lines.firstElementChild.cloneNode(true);
-    blank.querySelector('input').required = false;
-    const total = () => {
-        let sum = 0;
-        lines.querySelectorAll('.ex-line').forEach(l => {
-            if (l.querySelector('[name="item[]"]').value.trim())
-                sum += (+l.querySelector('[name="qty[]"]').value || 0) * (+l.querySelector('[name="cost[]"]').value || 0);
-        });
-        dlg.querySelector('[data-total]').textContent = '₱' + sum.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-    dlg.querySelector('[data-add]').addEventListener('click', () => {
-        const row = blank.cloneNode(true);
-        lines.appendChild(row);
-        row.querySelector('input').focus();
-    });
-    lines.addEventListener('click', e => {
-        const b = e.target.closest('[data-remove]');
-        if (b && lines.children.length > 1) {
-            b.parentElement.remove();
-            lines.firstElementChild.querySelector('input').required = true;
-            total();
+        d.querySelector('[data-close]').addEventListener('click', () => d.close());
+        
+        // isara lang kapag sa labas nagsimula ang pindot, para hindi mawala ang tina-type
+        let outside = false;
+        
+        d.addEventListener('pointerdown', e => outside = e.target === d);
+        d.addEventListener('click', e => { if (outside && e.target === d) d.close(); });
+    
+    }
+
+    );
+
+    /* ── Ledger dropdown (natatandaan kung bukas, kahit mag-reload) ── */
+    (() => {
+
+        const drop = document.querySelector('.ex-drop');
+        
+        if (!drop) return;
+        
+        const head = drop.querySelector('.ex-drop-head');
+        
+        const toggle = open => {
+            
+            drop.classList.toggle('open', open);
+            head.setAttribute('aria-expanded', open);
+            
+            try { 
+                
+                sessionStorage.setItem('exLedger', open ? '1' : ''); 
+            
+            } catch (x) {}
+        
+        };
+
+        head.addEventListener('click', () => toggle(!drop.classList.contains('open')));
+        
+        // kapag pinili ang category, buksan agad ang ledger
+        document.querySelectorAll('.ex-cat').forEach(b => b.addEventListener('click', () => toggle(true)));
+        
+        try { 
+            
+            if (sessionStorage.getItem('exLedger')) 
+                
+                toggle(true); 
+            
+        } catch (x) {}
+    
+    }
+
+    )
+    
+    ();
+
+    /* ── Cancel + Save na magkatabi sa ibaba ng bawat form ── */
+    document.querySelectorAll('.ex-dlg form:not(.ex-inline)').forEach(form => {
+
+        const submit = form.querySelector(':scope > button:not([type="button"])');
+        
+        if (!submit) 
+            
+            return;
+        
+        const foot = document.createElement('div');
+        const cancel = document.createElement('button');
+        
+        foot.className = 'ex-foot';
+        
+        cancel.type = 'button';
+        cancel.className = 'ex-ghost';
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', () => form.closest('dialog').close());
+        
+        foot.append(cancel, submit);
+        form.appendChild(foot);
+    
+    }
+
+    );
+
+    /* ── Search at filter ── */
+    (() => {
+
+        const search = document.querySelector('[data-search]');
+        const none = document.querySelector('[data-none]');
+        const items = [...document.querySelectorAll('[data-item]')];
+        
+        let status = '', cat = '';
+        
+        const apply = () => {
+            
+            if (!items.length) 
+                
+                return;
+            
+            const q = (search?.value || '').trim().toLowerCase();
+
+            items.forEach(i => i.hidden = !(i.dataset.text.includes(q)
+                && (!status || i.dataset.state === status) && (!cat || i.dataset.cat === cat)));
+            
+            if (none) 
+                
+                none.hidden = items.some(i => !i.hidden);
+
+        };
+
+        search?.addEventListener('input', apply);
+
+        document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click', () => {
+            
+            status = b.dataset.status;
+            
+            document.querySelectorAll('[data-status]').forEach(x => x.classList.toggle('on', x === b));
+            
+            apply();
+        
         }
-    });
-    lines.addEventListener('input', total);
-})();
+    
+        )
+    
+        );
+
+        document.querySelectorAll('.ex-cat').forEach(b => b.addEventListener('click', () => {
+            
+            cat = cat === b.dataset.cat ? '' : b.dataset.cat;
+            
+            document.querySelectorAll('.ex-cat').forEach(x => x.classList.toggle('on', x.dataset.cat === cat));
+            
+            apply();
+        
+        }
+    
+        )
+    
+        );
+
+    }
+
+    )
+    
+    ();
+
+    /* ── Mga item ng purchase order ── */
+    (() => {
+
+        const dlg = document.getElementById('dlg-po');
+        
+        if (!dlg) 
+            
+            return;
+        
+        const lines = dlg.querySelector('[data-lines]');
+        const blank = lines.firstElementChild.cloneNode(true);
+        
+        blank.querySelector('input').required = false;
+        
+        const total = () => {
+            
+            let sum = 0;
+            
+            lines.querySelectorAll('.ex-line').forEach(l => {
+                
+                if (l.querySelector('[name="item[]"]').value.trim())
+                    
+                    sum += (+l.querySelector('[name="qty[]"]').value || 0) * (+l.querySelector('[name="cost[]"]').value || 0);
+            
+            }
+        
+            );
+
+            dlg.querySelector('[data-total]').textContent = '₱' + sum.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        
+        };
+
+        dlg.querySelector('[data-add]').addEventListener('click', () => {
+
+            const row = blank.cloneNode(true);
+            
+            lines.appendChild(row);
+            
+            row.querySelector('input').focus();
+        
+        }
+    
+        );
+
+        lines.addEventListener('click', e => {
+            
+            const b = e.target.closest('[data-remove]');
+            
+            if (b && lines.children.length > 1) {
+                
+                b.parentElement.remove();
+                
+                lines.firstElementChild.querySelector('input').required = true;
+                
+                total();
+            
+            }
+        
+        }
+    
+        );
+
+        lines.addEventListener('input', total);
+    
+    }
+
+    )
+    
+    ();
 
 document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () =>
     document.querySelectorAll(`input[form="${b.dataset.fill}"]`).forEach(i => i.value = i.max)));
