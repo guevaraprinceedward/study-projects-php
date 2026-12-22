@@ -2836,26 +2836,43 @@
     
     ();
 
-document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () =>
-    document.querySelectorAll(`input[form="${b.dataset.fill}"]`).forEach(i => i.value = i.max)));
+    document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () =>
+        document.querySelectorAll(`input[form="${b.dataset.fill}"]`).forEach(i => i.value = i.max)));
 
-/* ── Iwas doble-pindot sa pag-record ng delivery ── */
-document.querySelectorAll('form[id^="recv"]').forEach(f => f.addEventListener('submit', e => {
-    if (f.dataset.sent) e.preventDefault();
-    f.dataset.sent = '1';
-}));
+    /* ── Iwas doble-pindot sa pag-record ng delivery ── */
+    document.querySelectorAll('form[id^="recv"]').forEach(f => f.addEventListener('submit', e => {
 
-/* ── Export CSV ── */
-document.querySelector('[data-csv]')?.addEventListener('click', e => {
-    // nilalagyan ng ' ang nagsisimula sa = + - @ para hindi tumakbo bilang formula sa Excel
-    const cell = v => '"' + String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
-    const text = JSON.parse(e.currentTarget.dataset.csv).map(r => r.map(cell).join(',')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
-    a.download = e.currentTarget.dataset.file;
-    a.click();
-    URL.revokeObjectURL(a.href);
-});
+        if (f.dataset.sent) 
+            
+            e.preventDefault();
+        
+        f.dataset.sent = '1';
+    
+    }
+
+    )
+
+    );
+
+    /* ── Export CSV ── */
+    document.querySelector('[data-csv]')?.addEventListener('click', e => {
+
+        // nilalagyan ng ' ang nagsisimula sa = + - @ para hindi tumakbo bilang formula sa Excel
+        const cell = v => '"' + String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
+        const text = JSON.parse(e.currentTarget.dataset.csv).map(r => r.map(cell).join(',')).join('\r\n');
+        const a = document.createElement('a');
+        
+        a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+        a.download = e.currentTarget.dataset.file;
+        
+        a.click();
+        
+        URL.revokeObjectURL(a.href);
+    
+    }
+    
+    );
+    
 </script>
 <?php
     layout_end();
