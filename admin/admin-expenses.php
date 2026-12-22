@@ -316,274 +316,1844 @@
     try { $waiting = (int)(one("SELECT COUNT(*) AS c FROM ft_po WHERE status = 'submitted'")['c'] ?? 0); } catch (Throwable $x) {}
 
     $nav = [
+
         'expenses'  => ['Expenses & reports', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
         'orders'    => ['Purchase orders',    '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>'],
         'suppliers' => ['Suppliers',          '<path d="M3 21h18M5 21V8l7-5 7 5v13M10 21v-6h4v6"/>'],
         'history'   => ['Purchase history',   '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+    
     ];
+    
     $action = [
+        
         'expenses'  => ['dlg-expense', 'Record expense'],
         'orders'    => ['dlg-po', 'New purchase order'],
         'suppliers' => ['dlg-supplier', 'Add supplier'],
+    
     ][$tab] ?? null;
+
 ?>
 <style>
-/* =========================================================
-   Expenses & Purchases: solid glass, side-rail layout
-   ========================================================= */
-.ex,.ex-dlg{
-    --gold:#d4b46a; --gold-soft:rgba(212,180,106,.13); --gold-line:rgba(212,180,106,.45);
-    --text:#f4f0e3; --body:#cbc8b8; --dim:#9b998a;
-    --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.15);
-    --glass:rgba(255,255,255,.048); --glass-2:rgba(255,255,255,.085); --well:rgba(0,0,0,.24);
-    --red:#f29393; --amber:#eeb566; --blue:#93c2f8; --green:#93cc7a;
-    --serif:'Cormorant Garamond',serif;
+
+    /* =========================================================
+        Expenses & Purchases: solid glass, side-rail layout
+    ========================================================= */
+    .ex,.ex-dlgc {
+
+        --gold:#d4b46a; 
+        --gold-soft:rgba(212,180,106,.13); 
+        --gold-line:rgba(212,180,106,.45);
+        --text:#f4f0e3; 
+        --body:#cbc8b8; 
+        --dim:#9b998a;
+        --line:rgba(255,255,255,.09); 
+        --line-2:rgba(255,255,255,.15);
+        --glass:rgba(255,255,255,.048); 
+        --glass-2:rgba(255,255,255,.085); 
+        --well:rgba(0,0,0,.24);
+        --red:#f29393; 
+        --amber:#eeb566; 
+        --blue:#93c2f8; 
+        --green:#93cc7a;
+        --serif:'Cormorant Garamond',serif;
+
+    }
+
+    body,#mainContent {
+            
+        background-color:#0e0f0c;
+        background-image:none
+    
+    }
+
+    #sidebar {
+        
+        background:rgba(18,19,16,.72);
+        background-image:none
+    
+    }
+
+    .topbar {
+        
+        background-image:none
+    
+    }
+
+    /* Mga hugis sa likod para lumabas ang frosted effect */
+
+.ex-deco {
+
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    overflow:hidden
+
 }
-body,#mainContent{background-color:#0e0f0c;background-image:none}
-#sidebar{background:rgba(18,19,16,.72);background-image:none}
-.topbar{background-image:none}
 
-/* Mga hugis sa likod para lumabas ang frosted effect */
-.ex-deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.ex-deco i{position:absolute;display:block}
-.ex-deco i:nth-child(1){width:380px;height:380px;border-radius:50%;background:rgba(212,180,106,.095);top:8%;right:9%}
-.ex-deco i:nth-child(2){width:300px;height:300px;border-radius:70px;background:rgba(147,204,122,.065);bottom:6%;left:24%;transform:rotate(28deg)}
-.ex-deco i:nth-child(3){width:560px;height:560px;border-radius:50%;border:1px solid rgba(212,180,106,.14);bottom:-300px;right:-120px}
+.ex-deco i {
 
-.ex{position:relative;z-index:1;container-type:inline-size;width:100%;max-width:1180px;margin:0 auto;color:var(--text)}
-:is(.ex,.ex-dlg) *{box-sizing:border-box;min-width:0}
-:is(.ex,.ex-dlg) [hidden]{display:none!important}
-:is(.ex,.ex-dlg) :is(h2,h3){margin:0;font-family:var(--serif);color:var(--text);font-variant-numeric:lining-nums}
-.ex-label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-.ex-serif{font-family:var(--serif);font-weight:700;font-variant-numeric:lining-nums}
+    position:absolute;
+    display:block
+
+}
+
+.ex-deco i:nth-child(1) {
+
+    width:380px;
+    height:380px;
+    border-radius:50%;
+    background:rgba(212,180,106,.095);
+    top:8%;
+    right:9%
+
+}
+
+.ex-deco i:nth-child(2) {
+
+    width:300px;
+    height:300px;
+    border-radius:70px;
+    background:rgba(147,204,122,.065);
+    bottom:6%;
+    left:24%;
+    transform:rotate(28deg)
+
+}
+
+.ex-deco i:nth-child(3) {
+
+    width:560px;
+    height:560px;
+    border-radius:50%;
+    border:1px solid rgba(212,180,106,.14);
+    bottom:-300px;
+    right:-120px
+
+}
+
+.ex {
+
+    position:relative;
+    z-index:1;
+    container-type:inline-size;
+    width:100%;
+    max-width:1180px;
+    margin:0 auto;
+    color:var(--text)
+
+}
+
+:is(.ex,.ex-dlg) * {
+
+    box-sizing:border-box;
+    min-width:0
+
+}
+
+:is(.ex,.ex-dlg) [hidden] {
+
+    display:none!important
+
+}
+
+:is(.ex,.ex-dlg) :is(h2,h3) {
+
+    margin:0;
+    font-family:var(--serif);
+    color:var(--text);
+    font-variant-numeric:lining-nums
+
+}
+
+.ex-label {
+
+    display:block;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--dim)
+
+}
+
+.ex-serif {
+
+    font-family:var(--serif);
+    font-weight:700;
+    font-variant-numeric:lining-nums
+
+}
 
 /* ---- Layout: rail + workspace ---- */
-.ex-shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;align-items:start}
-.ex-glass{background:var(--glass);border:1px solid var(--line);border-top-color:var(--line-2);border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 50px -34px #000;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
-.ex-rail{display:flex;flex-direction:column;gap:18px;padding:20px 14px}
-.ex-rail h2{padding:0 8px;font-size:28px;line-height:1.1}
-.ex-rail .ex-label{padding:0 8px 6px;color:var(--gold)}
-.ex-nav{display:flex;flex-direction:column;gap:4px}
-.ex-nav a{display:flex;align-items:center;gap:11px;height:44px;padding:0 12px;border:1px solid transparent;border-radius:12px;color:var(--dim);font-size:13px;text-decoration:none;transition:background-color .2s,color .2s}
-.ex-nav a:hover{color:var(--text);background:var(--glass)}
-.ex-nav a.on{color:var(--gold);background:var(--gold-soft);border-color:var(--gold-line)}
-.ex-nav svg{flex:none;width:18px;height:18px}
-.ex-nav b{margin-left:auto;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--amber);color:#1b1408;font-size:11px;text-align:center}
-.ex-main{display:flex;flex-direction:column;gap:14px}
+
+.ex-shell {
+
+    display:grid;
+    grid-template-columns:232px minmax(0,1fr);
+    gap:16px;
+    align-items:start
+
+}
+
+.ex-glass {
+
+    background:var(--glass);
+    border:1px solid var(--line);
+    border-top-color:var(--line-2);
+    border-radius:20px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 50px -34px #000;
+    -webkit-backdrop-filter:blur(24px) saturate(150%);
+    backdrop-filter:blur(24px) saturate(150%)
+
+}
+
+.ex-rail {
+
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    padding:20px 14px
+
+}
+
+.ex-rail h2 {
+
+    padding:0 8px;
+    font-size:28px;
+    line-height:1.1
+
+}
+
+.ex-rail .ex-label {
+
+    padding:0 8px 6px;
+    color:var(--gold)
+
+}
+
+.ex-nav {
+
+    display:flex;
+    flex-direction:column;
+    gap:4px
+
+}
+
+.ex-nav a {
+
+    display:flex;
+    align-items:center;
+    gap:11px;
+    height:44px;
+    padding:0 12px;
+    border:1px solid transparent;
+    border-radius:12px;
+    color:var(--dim);
+    font-size:13px;
+    text-decoration:none;
+    transition:background-color .2s,color .2s
+
+}
+
+.ex-nav a:hover {
+
+    color:var(--text);
+    background:var(--glass)
+
+}
+
+.ex-nav a.on {
+
+    color:var(--gold);
+    background:var(--gold-soft);
+    border-color:var(--gold-line)
+
+}
+
+.ex-nav svg {
+
+    flex:none;
+    width:18px;
+    height:18px
+
+}
+
+.ex-nav b {
+
+    margin-left:auto;
+    min-width:20px;
+    padding:1px 6px;
+    border-radius:99px;
+    background:var(--amber);
+    color:#1b1408;
+    font-size:11px;
+    text-align:center
+
+}
+
+.ex-main {
+
+    display:flex;
+    flex-direction:column;
+    gap:14px
+
+}
 
 /* ---- Controls ---- */
-:is(.ex,.ex-dlg) :is(button,.btn){background-image:none;border-radius:11px;cursor:pointer;transition:filter .2s,transform .15s,border-color .2s,background-color .2s}
-:is(.ex,.ex-dlg) :is(button,.btn):hover{filter:brightness(1.15)}
-:is(.ex,.ex-dlg) :is(button,.btn):active{transform:scale(.97)}
-:is(.ex,.ex-dlg) :is(button,.btn,a,input,select,summary):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-:is(.ex,.ex-dlg) input:not([type=hidden]),:is(.ex,.ex-dlg) select{height:42px;max-width:100%;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--well);color:var(--text);font:inherit;font-size:13.5px;color-scheme:dark}
-:is(.ex,.ex-dlg) :is(input,select):focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,180,106,.18)}
-:is(.ex,.ex-dlg) option{background:#1a1b17}
-:is(.ex,.ex-dlg) .ex-gold{height:44px;padding:0 20px;border:1px solid var(--gold);background:var(--gold);color:#19150a;font:600 13px 'Jost',sans-serif}
-:is(.ex,.ex-dlg) .ex-ghost{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 16px;border-radius:11px;border:1px solid var(--line-2);background:var(--glass);color:var(--text);font:500 12.5px 'Jost',sans-serif;text-decoration:none}
-.ex-chip{display:inline-block;padding:3px 10px;border:1px solid var(--line-2);border-radius:99px;font-size:11px;line-height:1.6;white-space:nowrap;color:var(--body)}
-.ex-chip.warn{color:var(--amber);border-color:rgba(238,181,102,.35);background:rgba(238,181,102,.11)}
-.ex-chip.info{color:var(--blue);border-color:rgba(147,194,248,.35);background:rgba(147,194,248,.11)}
-.ex-chip.good{color:var(--green);border-color:rgba(147,204,122,.35);background:rgba(147,204,122,.11)}
-.ex-chip.bad{color:var(--red);border-color:rgba(242,147,147,.35);background:rgba(242,147,147,.11)}
-.ex-bar{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
-.ex-bar i{display:block;height:100%;background:var(--gold)}
-.ex-empty{padding:44px 20px;text-align:center;font-size:13.5px;color:var(--dim);border:1px dashed var(--line-2);border-radius:16px}
-.ex-face{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);font:700 20px var(--serif)}
+
+:is(.ex,.ex-dlg) :is(button,.btn) {
+
+    background-image:none;
+    border-radius:11px;
+    cursor:pointer;
+    transition:filter .2s,transform .15s,border-color .2s,background-color .2s
+
+}
+
+:is(.ex,.ex-dlg) :is(button,.btn):hover {
+
+    filter:brightness(1.15)
+
+}
+
+:is(.ex,.ex-dlg) :is(button,.btn):active {
+
+    transform:scale(.97)
+
+}
+
+:is(.ex,.ex-dlg) :is(button,.btn,a,input,select,summary):focus-visible {
+
+    outline:2px solid var(--gold);
+    outline-offset:2px
+
+}
+
+:is(.ex,.ex-dlg) input:not([type=hidden]),:is(.ex,.ex-dlg) select {
+
+    height:42px;
+    max-width:100%;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:var(--well);
+    color:var(--text);
+    font:inherit;
+    font-size:13.5px;
+    color-scheme:dark
+
+}
+
+:is(.ex,.ex-dlg) :is(input,select):focus {
+
+    outline:0;
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(212,180,106,.18)
+
+}
+
+:is(.ex,.ex-dlg) option {
+
+    background:#1a1b17
+
+}
+
+:is(.ex,.ex-dlg) .ex-gold {
+
+    height:44px;
+    padding:0 20px;
+    border:1px solid var(--gold);
+    background:var(--gold);
+    color:#19150a;
+    font:600 13px 'Jost',sans-serif
+
+}
+
+:is(.ex,.ex-dlg) .ex-ghost {
+
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    height:42px;
+    padding:0 16px;
+    border-radius:11px;
+    border:1px solid var(--line-2);
+    background:var(--glass);
+    color:var(--text);
+    font:500 12.5px 'Jost',sans-serif;
+    text-decoration:none
+
+}
+
+.ex-chip {
+
+    display:inline-block;
+    padding:3px 10px;
+    border:1px solid var(--line-2);
+    border-radius:99px;
+    font-size:11px;
+    line-height:1.6;
+    white-space:nowrap;
+    color:var(--body)
+
+}
+
+.ex-chip.warn {
+
+    color:var(--amber);
+    border-color:rgba(238,181,102,.35);
+    background:rgba(238,181,102,.11)
+
+}
+
+.ex-chip.info {
+
+    color:var(--blue);
+    border-color:rgba(147,194,248,.35);
+    background:rgba(147,194,248,.11)
+
+}
+
+.ex-chip.good {
+
+    color:var(--green);
+    border-color:rgba(147,204,122,.35);
+    background:rgba(147,204,122,.11)
+
+}
+
+.ex-chip.bad {
+
+    color:var(--red);
+    border-color:rgba(242,147,147,.35);
+    background:rgba(242,147,147,.11)
+
+}
+
+.ex-bar {
+
+    height:5px;
+    border-radius:9px;
+    background:rgba(255,255,255,.08);
+    overflow:hidden
+
+}
+
+.ex-bar i {
+
+    display:block;
+    height:100%;
+    background:var(--gold)
+
+}
+
+.ex-empty {
+
+    padding:44px 20px;
+    text-align:center;
+    font-size:13.5px;
+    color:var(--dim);
+    border:1px dashed var(--line-2);
+    border-radius:16px
+
+}
+
+.ex-face {
+
+    flex:none;
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    border-radius:14px;
+    border:1px solid var(--gold-line);
+    background:var(--gold-soft);
+    color:var(--gold);
+    font:700 20px var(--serif)
+
+}
 
 /* ---- Toolbar ---- */
-.ex-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
-.ex-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
-.ex-toolbar label{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--dim)}
-.ex-seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
-.ex-seg a,.ex .ex-seg button{display:flex;align-items:center;height:34px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--dim);font:500 12px 'Jost',sans-serif;text-decoration:none}
-.ex-seg a.on,.ex .ex-seg button.on{background:var(--gold-soft);color:var(--gold)}
-.ex-step{width:38px;padding:0!important;font-size:18px!important}
+
+.ex-toolbar {
+
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:12px 14px
+
+}
+
+.ex-group {
+
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin:0
+
+}
+
+.ex-toolbar label {
+
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-seg {
+
+    display:flex;
+    gap:2px;
+    padding:3px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--well)
+
+}
+
+.ex-seg a,.ex .ex-seg button {
+
+    display:flex;
+    align-items:center;
+    height:34px;
+    padding:0 13px;
+    border:0;
+    border-radius:9px;
+    background:transparent;
+    color:var(--dim);
+    font:500 12px 'Jost',sans-serif;
+    text-decoration:none
+
+}
+
+.ex-seg a.on,.ex .ex-seg button.on {
+
+    background:var(--gold-soft);
+    color:var(--gold)
+
+}
+
+.ex-step {
+
+    width:38px;
+    padding:0!important;
+    font-size:18px!important
+
+}
 
 /* ---- Buod ng gastos ---- */
-.ex-summary{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}
-.ex-total,.ex-split{height:252px;padding:22px}
-.ex-total{display:flex;flex-direction:column;justify-content:space-between}
-.ex-total strong{display:block;margin-top:6px;font-size:44px;line-height:1.1;color:var(--gold);overflow-wrap:anywhere}
-.ex-total small{font-size:12px;color:var(--dim)}
-.ex-branches{display:flex;gap:8px;overflow-x:auto}
-.ex-branches div{flex:1 0 100px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
-.ex-branches b{display:block;margin-top:3px;font-size:14px;font-weight:600;white-space:nowrap}
-.ex-split{display:flex;flex-direction:column;gap:10px}
-.ex-split h3,.ex-head h3{font-size:19px}
-.ex-cats{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding-right:4px}
-.ex .ex-cat{display:grid;grid-template-columns:96px minmax(0,1fr) auto 44px;align-items:center;gap:12px;flex:none;padding:4px 8px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;font-size:12.5px;text-align:left}
-.ex .ex-cat:hover,.ex .ex-cat.on{border-color:var(--gold-line);background:var(--gold-soft);filter:none}
-.ex-cat em{font-style:normal;color:var(--dim);text-align:right}
+
+.ex-summary {
+
+    display:grid;
+    grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+    gap:14px
+
+}
+
+.ex-total,.ex-split {
+
+    height:252px;
+    padding:22px
+
+}
+
+.ex-total {
+
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between
+
+}
+
+.ex-total strong {
+
+    display:block;
+    margin-top:6px;
+    font-size:44px;
+    line-height:1.1;
+    color:var(--gold);
+    overflow-wrap:anywhere
+
+}
+
+.ex-total small {
+
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-branches {
+
+    display:flex;
+    gap:8px;
+    overflow-x:auto
+
+}
+
+.ex-branches div {
+
+    flex:1 0 100px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--well)
+
+}
+
+.ex-branches b {
+
+    display:block;
+    margin-top:3px;
+    font-size:14px;
+    font-weight:600;
+    white-space:nowrap
+
+}
+
+.ex-split {
+
+    display:flex;
+    flex-direction:column;
+    gap:10px
+
+}
+
+.ex-split h3,.ex-head h3 {
+
+    font-size:19px
+
+}
+
+.ex-cats {
+
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+    padding-right:4px
+
+}
+
+.ex .ex-cat {
+
+    display:grid;
+    grid-template-columns:96px minmax(0,1fr) auto 44px;
+    align-items:center;
+    gap:12px;
+    flex:none;
+    padding:4px 8px;
+    border:1px solid transparent;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    font-size:12.5px;
+    text-align:left
+
+}
+
+.ex .ex-cat:hover,.ex .ex-cat.on {
+
+    border-color:var(--gold-line);
+    background:var(--gold-soft);
+    filter:none
+
+}
+
+.ex-cat em {
+
+    font-style:normal;
+    color:var(--dim);
+    text-align:right
+
+}
 
 /* ---- Ledger ---- */
-.ex-panel{display:flex;flex-direction:column;gap:12px;padding:20px}
-.ex-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.ex-scroll{overflow-y:auto;padding-right:4px}
-.ex-ledger{height:430px}
-.ex-entry{display:grid;grid-template-columns:52px minmax(0,1fr) 130px auto;align-items:center;gap:14px;min-height:72px;padding:10px 4px;border-bottom:1px solid var(--line)}
-.ex-date{display:grid;place-items:center;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--well);line-height:1}
-.ex-date b{font:700 22px var(--serif);font-variant-numeric:lining-nums}
-.ex-date span{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.ex-what p{margin:0 0 5px;font-size:14px;overflow-wrap:anywhere}
-.ex-what small{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--dim)}
-.ex-amt{font-size:21px;text-align:right;white-space:nowrap}
-.ex-tail{display:flex;justify-content:flex-end;min-width:70px}
+
+.ex-panel {
+
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding:20px
+
+}
+
+.ex-head {
+
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px
+
+}
+
+.ex-scroll {
+
+    overflow-y:auto;
+    padding-right:4px
+
+}
+
+.ex-ledger {
+
+    height:430px
+
+}
+
+.ex-entry {
+
+    display:grid;
+    grid-template-columns:52px minmax(0,1fr) 130px auto;
+    align-items:center;
+    gap:14px;
+    min-height:72px;
+    padding:10px 4px;
+    border-bottom:1px solid var(--line)
+
+}
+
+.ex-date {
+
+    display:grid;
+    place-items:center;
+    height:52px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--well);
+    line-height:1
+
+}
+
+.ex-date b {
+
+    font:700 22px var(--serif);
+    font-variant-numeric:lining-nums
+
+}
+
+.ex-date span {
+
+    font-size:9.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold)
+
+}
+
+.ex-what p {
+
+    margin:0 0 5px;
+    font-size:14px;
+    overflow-wrap:anywhere
+
+}
+
+.ex-what small {
+
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    font-size:11.5px;
+    color:var(--dim)
+
+}
+
+.ex-amt {
+
+    font-size:21px;
+    text-align:right;
+    white-space:nowrap
+
+}
+
+.ex-tail {
+
+    display:flex;
+    justify-content:flex-end;
+    min-width:70px
+
+}
 
 /* ---- Purchase orders at suppliers ---- */
-.ex-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.ex-po,.ex-sup{display:flex;flex-direction:column;gap:10px;height:232px;padding:20px;transition:transform .25s,border-color .25s}
-.ex-po:hover,.ex-sup:hover{transform:translateY(-3px);border-color:var(--gold-line)}
-.ex-po h3{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ex-po small,.ex-sup small{font-size:12px;color:var(--dim)}
-.ex-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ex-push{margin-top:auto}
-.ex-po .ex-amt{font-size:27px;color:var(--gold);text-align:left}
-.ex-sup.off{opacity:.55}
-.ex-sup h3{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ex-sup dl{margin:0;display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px 10px;font-size:12.5px}
-.ex-sup dt{color:var(--dim)}
-.ex-sup dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ex-cards {
+
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(270px,1fr));
+    gap:14px
+
+}
+
+.ex-po,.ex-sup {
+
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    height:232px;
+    padding:20px;
+    transition:transform .25s,border-color .25s
+
+}
+
+.ex-po:hover,.ex-sup:hover {
+
+    transform:translateY(-3px);
+    border-color:var(--gold-line)
+
+}
+
+.ex-po h3 {
+
+    font-size:22px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+
+}
+
+.ex-po small,.ex-sup small {
+
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-row {
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px
+
+}
+
+.ex-push {
+
+    margin-top:auto
+
+}
+
+.ex-po .ex-amt {
+
+    font-size:27px;
+    color:var(--gold);
+    text-align:left
+
+}
+
+.ex-sup.off {
+
+    opacity:.55
+
+}
+
+.ex-sup h3 {
+
+    font-size:19px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+
+}
+
+.ex-sup dl {
+
+    margin:0;
+    display:grid;
+    grid-template-columns:62px minmax(0,1fr);
+    gap:5px 10px;
+    font-size:12.5px
+
+}
+
+.ex-sup dt {
+
+    color:var(--dim)
+
+}
+
+.ex-sup dd {
+
+    margin:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+
+}
 
 /* ---- Tables at KPI ---- */
-.ex-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.ex-kpi{display:flex;flex-direction:column;justify-content:center;gap:8px;height:108px;padding:0 18px}
-.ex-kpi b{font-size:27px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ex-table{overflow:auto;max-height:320px}
-.ex-table table{width:100%;border-collapse:collapse;font-size:13px}
-.ex-table th{position:sticky;top:0;z-index:1;padding:10px;background:#191a16;text-align:left;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
-.ex-table td{padding:12px 10px;border-bottom:1px solid var(--line)}
-.ex-table .num{text-align:right;white-space:nowrap}
+
+.ex-kpis {
+
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px
+
+}
+
+.ex-kpi {
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:8px;
+    height:108px;
+    padding:0 18px
+
+}
+
+.ex-kpi b {
+
+    font-size:27px;
+    color:var(--gold);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+
+}
+
+.ex-table {
+
+    overflow:auto;
+    max-height:320px
+
+}
+
+.ex-table table {
+
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px
+
+}
+
+.ex-table th {
+
+    position:sticky;
+    top:0;
+    z-index:1;
+    padding:10px;
+    background:#191a16;
+    text-align:left;
+    font-size:10px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--dim);
+    white-space:nowrap
+
+}
+
+.ex-table td {
+
+    padding:12px 10px;
+    border-bottom:1px solid var(--line)
+
+}
+
+.ex-table .num {
+
+    text-align:right;
+    white-space:nowrap
+
+}
 
 /* ---- Popup at drawer ---- */
-.ex-dlg{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden;color:var(--text);border:1px solid var(--line-2);border-radius:24px;background:rgba(30,32,26,.74);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 40px 90px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(34px) saturate(160%);backdrop-filter:blur(34px) saturate(160%)}
-.ex-dlg[open]{display:flex;flex-direction:column;animation:exPop .35s cubic-bezier(.22,1,.36,1)}
-.ex-dlg::backdrop{background:rgba(5,6,4,.55)}
-.ex-dlg.drawer{width:min(600px,100vw);height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:24px 0 0 24px}
-.ex-dlg.drawer[open]{animation-name:exSlide}
-@keyframes exPop{from{opacity:0;transform:translateY(18px) scale(.97)}}
-@keyframes exSlide{from{opacity:.4;transform:translateX(60px)}}
-.ex-dlg>header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line)}
-.ex-dlg>header .ex-label{color:var(--gold)}
-.ex-dlg>header h2{margin-top:3px;font-size:27px;line-height:1.15}
-.ex-dlg .ex-x{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line-2);border-radius:50%;background:transparent;color:var(--dim)}
-.ex-x svg{width:17px;height:17px}
-.ex-dlg-body{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:22px 24px}
-.ex-dlg form:not(.ex-inline){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}
-.ex-dlg form label{display:flex;flex-direction:column;gap:6px;margin:0;font-size:12px;color:var(--dim)}
-.ex-dlg form label :is(input,select){width:100%}
-.ex-dlg form>button:not([type=button]),.ex-lines{grid-column:1/-1}
-.ex-dlg form>button:not([type=button]){justify-self:end;height:44px;padding:0 26px;border:0;background:var(--gold);color:#19150a;font-weight:600}
-.ex-lines{display:flex;flex-direction:column;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
-.ex-line{display:grid;grid-template-columns:minmax(0,3fr) repeat(3,minmax(0,1fr)) 36px;gap:8px}
-.ex-line input{width:100%}
-.ex-dlg .ex-del{width:36px;height:42px;padding:0;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:18px}
-.ex-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
-.ex-facts div{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
-.ex-facts dd{margin:4px 0 0;font-size:13.5px;overflow-wrap:anywhere}
-.ex-note{margin:0;font-size:13.5px;line-height:1.7;color:var(--body)}
-.ex-item{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--glass)}
-.ex-item .ex-row{margin-bottom:9px;font-size:13.5px}
-.ex-item small{display:block;margin-top:8px;font-size:12px;color:var(--dim)}
-.ex-item input{width:100%;margin-top:10px}
-.ex-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.ex-actions form{margin:0}
+
+.ex-dlg {
+
+    width:min(720px,calc(100vw - 24px));
+    max-height:calc(100dvh - 32px);
+    padding:0;
+    overflow:hidden;
+    color:var(--text);
+    border:1px solid var(--line-2);
+    border-radius:24px;
+    background:rgba(30,32,26,.74);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 40px 90px rgba(0,0,0,.6);
+    -webkit-backdrop-filter:blur(34px) saturate(160%);
+    backdrop-filter:blur(34px) saturate(160%)
+
+}
+
+.ex-dlg[open] {
+
+    display:flex;
+    flex-direction:column;
+    animation:exPop .35s cubic-bezier(.22,1,.36,1)
+
+}
+
+.ex-dlg::backdrop {
+
+    background:rgba(5,6,4,.55)
+
+}
+
+.ex-dlg.drawer {
+
+    width:min(600px,100vw);
+    height:100dvh;
+    max-height:100dvh;
+    margin:0 0 0 auto;
+    border-radius:24px 0 0 24px
+
+}
+
+.ex-dlg.drawer[open] {
+
+    animation-name:exSlide
+
+}
+
+@keyframes exPop {
+
+    from {
+
+        opacity:0;
+        transform:translateY(18px) scale(.97)
+
+    }
+
+}
+
+@keyframes exSlide {
+
+    from {
+
+        opacity:.4;
+        transform:translateX(60px)
+
+    }
+
+}
+
+.ex-dlg>header {
+
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:18px 24px;
+    border-bottom:1px solid var(--line)
+
+}
+
+.ex-dlg>header .ex-label {
+
+    color:var(--gold)
+
+}
+
+.ex-dlg>header h2 {
+
+    margin-top:3px;
+    font-size:27px;
+    line-height:1.15
+
+}
+
+.ex-dlg .ex-x {
+
+    flex:none;
+    display:grid;
+    place-items:center;
+    width:40px;
+    height:40px;
+    padding:0;
+    border:1px solid var(--line-2);
+    border-radius:50%;
+    background:transparent;
+    color:var(--dim)
+
+}
+
+.ex-x svg {
+
+    width:17px;
+    height:17px
+
+}
+
+.ex-dlg-body {
+
+    min-height:0;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    padding:22px 24px
+
+}
+
+.ex-dlg form:not(.ex-inline) {
+
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+    margin:0
+
+}
+
+.ex-dlg form label {
+
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin:0;
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-dlg form label :is(input,select) {
+
+    width:100%
+
+}
+
+.ex-dlg form>button:not([type=button]),.ex-lines {
+
+    grid-column:1/-1
+
+}
+
+.ex-dlg form>button:not([type=button]) {
+
+    justify-self:end;
+    height:44px;
+    padding:0 26px;
+    border:0;
+    background:var(--gold);
+    color:#19150a;
+    font-weight:600
+
+}
+
+.ex-lines {
+
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding-top:6px;
+    border-top:1px solid var(--line)
+
+}
+
+.ex-line {
+
+    display:grid;
+    grid-template-columns:minmax(0,3fr) repeat(3,minmax(0,1fr)) 36px;
+    gap:8px
+
+}
+
+.ex-line input {
+
+    width:100%
+
+}
+
+.ex-dlg .ex-del {
+
+    width:36px;
+    height:42px;
+    padding:0;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--dim);
+    font-size:18px
+
+}
+
+.ex-facts {
+
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    margin:0
+
+}
+
+.ex-facts div {
+
+    padding:11px 14px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--well)
+
+}
+
+.ex-facts dd {
+
+    margin:4px 0 0;
+    font-size:13.5px;
+    overflow-wrap:anywhere
+
+}
+
+.ex-note {
+
+    margin:0;
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--body)
+
+}
+
+.ex-item {
+
+    padding:14px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--glass)
+
+}
+
+.ex-item .ex-row {
+
+    margin-bottom:9px;
+    font-size:13.5px
+
+}
+
+.ex-item small {
+
+    display:block;
+    margin-top:8px;
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-item input {
+
+    width:100%;
+    margin-top:10px
+
+}
+
+.ex-actions {
+
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px
+
+}
+
+.ex-actions form {
+
+    margin:0
+
+}
 
 /* ---- Panangga sa global CSS ng layout ---- */
-.ex-dlg:not(.drawer){position:fixed;inset:0;margin:auto!important;height:fit-content}
-.ex-dlg.drawer{position:fixed;inset:0 0 0 auto;margin:0 0 0 auto!important}
-.ex label,.ex-dlg label{text-transform:none!important;letter-spacing:normal!important;margin:0!important}
-.ex input:not([type=hidden]),.ex select{display:inline-block!important;width:auto!important;margin:0!important}
-.ex input[type=search]{width:250px!important}
-.ex input[type=date]{width:175px!important}
-.ex select{min-width:220px}
-.ex-dlg input:not([type=hidden]),.ex-dlg select{display:block!important;width:100%!important;margin:0!important}
-.ex-toolbar,.ex .ex-toolbar{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center!important;justify-content:space-between!important;min-height:66px;margin:0!important}
-.ex .ex-group{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center!important;gap:8px;margin:0!important}
-.ex-toolbar label{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px}
-.ex :is(button,a).ex-ghost,.ex-dlg .ex-ghost{width:auto;margin:0;white-space:nowrap}
+
+.ex-dlg:not(.drawer) {
+
+    position:fixed;
+    inset:0;
+    margin:auto!important;
+    height:fit-content
+
+}
+
+.ex-dlg.drawer {
+
+    position:fixed;
+    inset:0 0 0 auto;
+    margin:0 0 0 auto!important
+
+}
+
+.ex label,.ex-dlg label {
+
+    text-transform:none!important;
+    letter-spacing:normal!important;
+    margin:0!important
+
+}
+
+.ex input:not([type=hidden]),.ex select {
+
+    display:inline-block!important;
+    width:auto!important;
+    margin:0!important
+
+}
+
+.ex input[type=search] {
+
+    width:250px!important
+
+}
+
+.ex input[type=date] {
+
+    width:175px!important
+
+}
+
+.ex select {
+
+    min-width:220px
+
+}
+
+.ex-dlg input:not([type=hidden]),.ex-dlg select {
+
+    display:block!important;
+    width:100%!important;
+    margin:0!important
+
+}
+
+.ex-toolbar,.ex .ex-toolbar {
+
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap;
+    align-items:center!important;
+    justify-content:space-between!important;
+    min-height:66px;
+    margin:0!important
+
+}
+
+.ex .ex-group {
+
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap;
+    align-items:center!important;
+    gap:8px;
+    margin:0!important
+
+}
+
+.ex-toolbar label {
+
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    gap:10px
+
+}
+
+.ex :is(button,a).ex-ghost,.ex-dlg .ex-ghost {
+
+    width:auto;
+    margin:0;
+    white-space:nowrap
+
+}
 
 /* Pantay na taas ng side menu at laman */
-.ex-shell{align-items:stretch;min-height:460px}
-.ex-rail .ex-gold{margin-top:auto}
-.ex-main>.ex-empty:not([hidden]){flex:1;display:grid;place-items:center}
-.ex-kpi{align-items:flex-start}
+
+.ex-shell {
+
+    align-items:stretch;
+    min-height:460px
+
+}
+
+.ex-rail .ex-gold {
+
+    margin-top:auto
+
+}
+
+.ex-main>.ex-empty:not([hidden]) {
+
+    flex:1;
+    display:grid;
+    place-items:center
+
+}
+
+.ex-kpi {
+
+    align-items:flex-start
+
+}
 
 /* Mga button sa loob ng popup at cards */
-.ex-foot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
-.ex-dlg .ex-foot>*{height:44px!important;width:auto!important;margin:0!important;padding:0 24px!important}
-.ex-dlg .ex-foot>button:not([type=button]),.ex-dlg .ex-actions .ex-gold,.ex-dlg .ex-actions .btn.primary{background:var(--gold)!important;border:1px solid var(--gold)!important;color:#19150a!important;font-weight:600}
-.ex-actions{align-items:center}
-.ex-actions :is(button,.btn){height:42px!important;margin:0!important;min-width:120px}
-.ex-actions form{display:flex!important;margin:0!important}
-.ex-sup .ex-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.ex-sup .ex-actions>*,.ex-sup .ex-actions button{width:100%!important;min-width:0}
-.ex-tail form{margin:0}
 
-.ex a.ex-ghost.ex-step{width:42px;flex:none;padding:0!important;line-height:1}
+.ex-foot {
+
+    grid-column:1/-1;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    padding-top:16px;
+    border-top:1px solid var(--line)
+
+}
+
+.ex-dlg .ex-foot>* {
+
+    height:44px!important;
+    width:auto!important;
+    margin:0!important;
+    padding:0 24px!important
+
+}
+
+.ex-dlg .ex-foot>button:not([type=button]),.ex-dlg .ex-actions .ex-gold,.ex-dlg .ex-actions .btn.primary {
+
+    background:var(--gold)!important;
+    border:1px solid var(--gold)!important;
+    color:#19150a!important;
+    font-weight:600
+
+}
+
+.ex-actions {
+
+    align-items:center
+
+}
+
+.ex-actions :is(button,.btn) {
+
+    height:42px!important;
+    margin:0!important;
+    min-width:120px
+
+}
+
+.ex-actions form {
+
+    display:flex!important;
+    margin:0!important
+
+}
+
+.ex-sup .ex-actions {
+
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr))
+
+}
+
+.ex-sup .ex-actions>*,.ex-sup .ex-actions button {
+
+    width:100%!important;
+    min-width:0
+
+}
+
+.ex-tail form {
+
+    margin:0
+
+}
+
+.ex a.ex-ghost.ex-step {
+
+    width:42px;
+    flex:none;
+    padding:0!important;
+    line-height:1
+
+}
 
 /* Ledger dropdown */
-.ex-drop{overflow:hidden}
-.ex .ex-drop-head{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:0 20px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:left}
-.ex .ex-drop-head:hover{filter:none;background:var(--glass)}
-.ex .ex-drop-head:active{transform:none}
-.ex-drop-head h3{font-size:21px}
-.ex-drop-head small{display:block;margin-top:2px;font-size:12px;color:var(--dim)}
-.ex-chevron{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line-2);color:var(--gold);transition:transform .45s cubic-bezier(.22,1,.36,1),background-color .25s}
-.ex-chevron svg{width:18px;height:18px}
-.ex-drop.open .ex-chevron{transform:rotate(180deg);background:var(--gold-soft)}
-.ex-drop-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)}
-.ex-drop.open .ex-drop-body{grid-template-rows:1fr}
-.ex-drop-clip{min-height:0;overflow:hidden;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s linear .45s}
-.ex-drop.open .ex-drop-clip{visibility:visible;opacity:1;transform:none;transition:opacity .35s .08s,transform .45s cubic-bezier(.22,1,.36,1)}
-.ex-drop-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
-.ex-ledger{height:auto;max-height:420px;margin:0 20px 20px}
-.ex-ledger .ex-empty{margin-top:4px}
+
+.ex-drop {
+
+    overflow:hidden
+
+}
+
+.ex .ex-drop-head {
+
+    display:flex;
+    align-items:center;
+    gap:14px;
+    width:100%;
+    min-height:76px;
+    padding:0 20px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    text-align:left
+
+}
+
+.ex .ex-drop-head:hover {
+
+    filter:none;
+    background:var(--glass)
+
+}
+
+.ex .ex-drop-head:active {
+
+    transform:none
+
+}
+
+.ex-drop-head h3 {
+
+    font-size:21px
+
+}
+
+.ex-drop-head small {
+
+    display:block;
+    margin-top:2px;
+    font-size:12px;
+    color:var(--dim)
+
+}
+
+.ex-chevron {
+
+    margin-left:auto;
+    display:grid;
+    place-items:center;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:1px solid var(--line-2);
+    color:var(--gold);
+    transition:transform .45s cubic-bezier(.22,1,.36,1),background-color .25s
+
+}
+
+.ex-chevron svg {
+
+    width:18px;
+    height:18px
+
+}
+
+.ex-drop.open .ex-chevron {
+
+    transform:rotate(180deg);
+    background:var(--gold-soft)
+
+}
+
+.ex-drop-body {
+
+    display:grid;
+    grid-template-rows:0fr;
+    transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)
+
+}
+
+.ex-drop.open .ex-drop-body {
+
+    grid-template-rows:1fr
+
+}
+
+.ex-drop-clip {
+
+    min-height:0;
+    overflow:hidden;
+    visibility:hidden;
+    opacity:0;
+    transform:translateY(-8px);
+    transition:opacity .3s,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s linear .45s
+
+}
+
+.ex-drop.open .ex-drop-clip {
+
+    visibility:visible;
+    opacity:1;
+    transform:none;
+    transition:opacity .35s .08s,transform .45s cubic-bezier(.22,1,.36,1)
+
+}
+
+.ex-drop-tools {
+
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px;
+    padding:14px 20px;
+    border-top:1px solid var(--line)
+
+}
+
+.ex-ledger {
+
+    height:auto;
+    max-height:420px;
+    margin:0 20px 20px
+
+}
+
+.ex-ledger .ex-empty {
+
+    margin-top:4px
+
+}
 
 /* ---- Responsive ---- */
-@container (max-width:980px){
-    .ex-shell{grid-template-columns:minmax(0,1fr)}
-    .ex-rail{padding:14px}
-    .ex-nav{flex-direction:row;overflow-x:auto}
-    .ex-nav a{flex:none}
-    .ex-nav b{margin-left:4px}
+
+@container (max-width:980px) {
+
+    .ex-shell {
+
+        grid-template-columns:minmax(0,1fr)
+
+    }
+
+    .ex-rail {
+
+        padding:14px
+
+    }
+
+    .ex-nav {
+
+        flex-direction:row;
+        overflow-x:auto
+
+    }
+
+    .ex-nav a {
+
+        flex:none
+
+    }
+
+    .ex-nav b {
+
+        margin-left:4px
+
+    }
+
 }
-@container (max-width:720px){
-    .ex-summary{grid-template-columns:minmax(0,1fr)}
-    .ex-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+@container (max-width:720px) {
+
+    .ex-summary {
+
+        grid-template-columns:minmax(0,1fr)
+
+    }
+
+    .ex-kpis {
+
+        grid-template-columns:repeat(2,minmax(0,1fr))
+
+    }
+
 }
-@container (max-width:520px){
-    .ex-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-    .ex-nav a{padding:0 10px;font-size:12px}
-    .ex-entry{grid-template-columns:52px minmax(0,1fr)}
-    .ex-amt{grid-column:2;text-align:left}
-    .ex-tail{grid-column:2;justify-content:flex-start}
-    .ex-cards{grid-template-columns:minmax(0,1fr)}
-    .ex input[type=search],.ex input[type=date],.ex select{width:100%!important;min-width:0}
-    .ex-toolbar>*,.ex-drop-tools>input{width:100%}
-    .ex-drop-tools .ex-ghost{flex:1}
-    .ex .ex-cat{grid-template-columns:80px minmax(0,1fr) auto}
-    .ex-cat em{display:none}
-}
-@media(max-width:620px){
-    .ex-dlg form:not(.ex-inline),.ex-facts{grid-template-columns:minmax(0,1fr)}
-    .ex-line{grid-template-columns:repeat(3,minmax(0,1fr)) 36px}
-    .ex-line input:first-child{grid-column:1/-1}
-    .ex-dlg.drawer{border-radius:0}
-    :is(.ex,.ex-dlg) input:not([type=hidden]),:is(.ex,.ex-dlg) select{font-size:16px}
-}
-@media(prefers-reduced-motion:reduce){.ex *,.ex-dlg,.ex-dlg *{animation:none!important;transition:none!important}}
-@media print{
-    #sidebar,.topbar,.ex-deco,.ex-rail,.ex-toolbar,.ex button,.ex form,.ex input{display:none!important}
-    body,#mainContent{background:#fff!important;margin:0!important;padding:0!important}
-    .ex,.ex *{color:#000!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-    .ex-shell,.ex-summary{display:block}
-    .ex-drop-body{grid-template-rows:1fr!important}
-    .ex-drop-clip{visibility:visible!important;opacity:1!important;transform:none!important;overflow:visible!important}
-    .ex-chevron{display:none!important}
-    .ex-drop-head{display:flex!important}
-    .ex-scroll,.ex-ledger,.ex-total,.ex-split,.ex-cats,.ex-table{height:auto!important;max-height:none!important;overflow:visible!important}
-}
+
+@container (max-width:520px) {
+
+    .ex-nav {
+
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr))
+
+    }
+
+    .ex-nav a {
+
+        padding:0 10px;
+        font-size:12px
+
+    }
+
+    .ex-entry {
+
+        grid-template-columns:52px minmax(0,1fr)
+
+    }
+
+    .ex-amt {
+
+        grid-column:2;
+        text-align:left
+
+    }
+
+    .ex-tail {
+
+        grid-column:2;
+        justify-content:flex-start
+
+    }
+
+    .ex-cards {
+
+        grid-template-columns:minmax(0,1fr)
+
+    }
+
+    .ex input[type=search],.ex input[type=date],.ex select {
+
+        width:100%!important;
+        min-width:0
+
+    }
+
+    .ex-toolbar>*,.ex-drop-tools>input {
+
+        width:100%
+
+    }
+
+    .ex-drop-tools .ex-ghost {
+
+        flex:1
+
+    }
+
+    .ex .ex-cat {
+
+        grid-template-columns:80px minmax(0,1fr) auto
+
+    }
+
+    .ex-cat em {
+
+        display:none
+
+    }
+
+    }
+
+    @media(max-width:620px) {
+
+        .ex-dlg form:not(.ex-inline),.ex-facts {
+
+            grid-template-columns:minmax(0,1fr)
+
+        }
+
+        .ex-line {
+
+            grid-template-columns:repeat(3,minmax(0,1fr)) 36px
+
+        }
+
+        .ex-line input:first-child {
+
+            grid-column:1/-1
+
+        }
+
+        .ex-dlg.drawer {
+
+            border-radius:0
+
+        }
+
+        :is(.ex,.ex-dlg) input:not([type=hidden]),:is(.ex,.ex-dlg) select {
+
+            font-size:16px
+
+        }
+
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+        .ex *,.ex-dlg,.ex-dlg * {
+
+            animation:none!important;
+            transition:none!important
+
+        }
+
+    }
+
+    @media print {
+
+        #sidebar,.topbar,.ex-deco,.ex-rail,.ex-toolbar,.ex button,.ex form,.ex input {
+
+            display:none!important
+
+        }
+
+        body,#mainContent {
+
+            background:#fff!important;
+            margin:0!important;
+            padding:0!important
+
+        }
+
+        .ex,.ex * {
+
+            color:#000!important;
+            background:none!important;
+            box-shadow:none!important;
+            -webkit-backdrop-filter:none!important;
+            backdrop-filter:none!important
+
+        }
+
+        .ex-shell,.ex-summary {
+
+            display:block
+
+        }
+
+        .ex-drop-body {
+
+            grid-template-rows:1fr!important
+
+        }
+
+        .ex-drop-clip {
+
+            visibility:visible!important;
+            opacity:1!important;
+            transform:none!important;
+            overflow:visible!important
+
+        }
+
+        .ex-chevron {
+
+            display:none!important
+
+        }
+
+        .ex-drop-head {
+
+            display:flex!important
+
+        }
+
+        .ex-scroll,.ex-ledger,.ex-total,.ex-split,.ex-cats,.ex-table {
+
+            height:auto!important;
+            max-height:none!important;
+            overflow:visible!important
+
+        }
+
+    }
 </style>
 
 <div class="ex-deco" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -604,9 +2174,11 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
 
     <main class="ex-main">
 <?php
+
     if ($tab === 'expenses') {
 
         if ($canWrite)
+
             $dialogs .= $dialog('dlg-expense', 'New entry', 'Record an expense', form('expense', select('Branch', 'branch', my_branches()) . field('Date', 'date', 'date', 'required', date('Y-m-d')) . select('Category', 'category', $CATS)
                 . field('Amount (₱)', 'amount', 'number', 'required min="0.01" step="0.01" inputmode="decimal"') . select('Supplier (optional)', 'supplier', supplier_options(), '', '') . field('Description', 'description', 'text', 'required maxlength="255"'), 'Record expense'));
 
@@ -617,22 +2189,28 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
         $to = clone $anchor;
 
         if ($period === 'weekly') {
+
             $from->modify('-' . ($anchor->format('N') - 1) . ' days');
             $to = (clone $from)->modify('+6 days');
+        
         }
 
         if ($period === 'monthly') {
+            
             $from->modify('first day of this month');
             $to->modify('last day of this month');
+        
         }
 
         $list = all(
+            
             "SELECT x.*, s.name AS supplier
              FROM ft_expenses x
              LEFT JOIN ft_suppliers s ON s.id = x.supplier_id
              WHERE x.expense_date BETWEEN ? AND ? AND $w
              ORDER BY x.expense_date DESC, x.id DESC",
             array_merge([$from->format('Y-m-d'), $to->format('Y-m-d')], $p)
+
         );
 
         $cat = [];
@@ -640,10 +2218,13 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
         $total = 0;
 
         foreach ($list as $x) {
+
             $total += $x['amount'];
             $cat[$x['category']] = ($cat[$x['category']] ?? 0) + $x['amount'];
             $br[$x['branch']] = ($br[$x['branch']] ?? 0) + $x['amount'];
+        
         }
+        
         arsort($cat);
 
         /* Nakaraan at susunod na period */
@@ -655,8 +2236,17 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
         $range = $period === 'daily' ? $from->format('F j, Y') : $from->format('M j') . ' – ' . $to->format('M j, Y');
 
         echo '<div class="ex-glass ex-toolbar"><div class="ex-group"><div class="ex-seg">';
-        foreach (['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly'] as $k => $label)
+
+        foreach ( [
+            
+            'daily' => 'Daily', 
+            'weekly' => 'Weekly', 
+            'monthly' => 'Monthly'
+            
+        ] as $k => $label)
+
             echo '<a class="' . ($period === $k ? 'on' : '') . '" href="' . $link($k, $anchor->format('Y-m-d')) . '">' . $label . '</a>';
+
         echo '</div><a class="ex-ghost ex-step" href="' . $link($period, $prev) . '" aria-label="Previous ' . $unit . '">‹</a>'
             . '<a class="ex-ghost ex-step" href="' . $link($period, $next) . '" aria-label="Next ' . $unit . '">›</a></div>'
             . '<form class="ex-group" method="get"><input type="hidden" name="tab" value="expenses"><input type="hidden" name="period" value="' . $period . '">'
@@ -665,22 +2255,37 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
         /* Total at hati per category */
         echo '<div class="ex-summary"><section class="ex-glass ex-total"><div><span class="ex-label">Total expenses</span>'
             . '<strong class="ex-serif">' . $money($total) . '</strong><small>' . e($range) . ' · ' . count($list) . ' entr' . (count($list) === 1 ? 'y' : 'ies') . '</small></div>';
+        
         if ($br) {
+
             echo '<div class="ex-branches">';
+
             foreach ($br as $k => $v) echo '<div><span class="ex-label">' . e(BRANCHES[$k] ?? $k) . '</span><b>' . $money($v) . '</b></div>';
+
             echo '</div>';
+        
         }
+        
         echo '</section><section class="ex-glass ex-split"><h3>Where it went</h3><div class="ex-cats">';
+        
         foreach ($cat as $k => $v) {
+            
             $share = round($v / $total * 100, 1);
             echo '<button type="button" class="ex-cat" data-cat="' . e($k) . '"><span>' . e($CATS[$k] ?? $k) . '</span><span class="ex-bar"><i style="width:' . $share . '%"></i></span><b>' . $money($v) . '</b><em>' . $share . '%</em></button>';
+        
         }
-        if (!$cat) echo $empty('Nothing to break down yet.');
+        
+        if (!$cat) 
+            
+            echo $empty('Nothing to break down yet.');
+        
         echo '</div></section></div>';
 
         /* Ledger */
         $csv = [['Date', 'Branch', 'Category', 'Description', 'Supplier', 'Amount', 'Recorded by']];
+
         foreach ($list as $x)
+            
             $csv[] = [$x['expense_date'], BRANCHES[$x['branch']] ?? $x['branch'], $CATS[$x['category']] ?? $x['category'], $x['description'], $x['supplier'] ?? '', $x['amount'], $x['recorded_by']];
 
         echo '<section class="ex-glass ex-drop">'
@@ -692,6 +2297,7 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
             . '<button type="button" class="ex-ghost" onclick="window.print()">Print</button></div><div class="ex-scroll ex-ledger">';
 
         foreach ($list as $x) {
+
             $label = $CATS[$x['category']] ?? $x['category'];
             $branch = BRANCHES[$x['branch']] ?? $x['branch'];
             $find = mb_strtolower(implode(' ', [$x['description'], $x['supplier'] ?? '', $label, $branch, $x['recorded_by']]));
@@ -701,7 +2307,9 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
                 . '<div class="ex-what"><p>' . e($x['description']) . '</p><small>' . $chip($label) . '<span>' . e($branch) . ($x['supplier'] ? ' · ' . e($x['supplier']) : '') . ' · by ' . e($x['recorded_by']) . '</span></small></div>'
                 . '<div class="ex-amt ex-serif">' . $money($x['amount']) . '</div>'
                 . '<div class="ex-tail">' . ($ME['global'] && $canWrite ? btn('delete_expense', ['id' => $x['id']], 'Delete', 'danger', 'Delete this expense?') : '') . '</div></div>';
+        
         }
+        
         echo '<div class="ex-empty" data-none' . ($list ? ' hidden' : '') . '>' . ($list ? 'No entries match.' : 'No expenses in this period.') . '</div></div></div></div></section>';
 
     } elseif ($tab === 'orders') {
@@ -714,19 +2322,23 @@ body,#mainContent{background-color:#0e0f0c;background-image:none}
             . '<button type="button" class="ex-del" data-remove aria-label="Remove item">×</button></div>';
 
         if ($canWrite) {
+
             $lines = '<div class="ex-lines"><span class="ex-label">Items</span><div data-lines style="display:contents">' . $line(true) . '</div>'
                 . '<div class="ex-row"><button type="button" class="ex-ghost" data-add>+ Add item</button><span>Estimated total: <b data-total>₱0.00</b></span></div></div>';
 
             $dialogs .= $dialog('dlg-po', 'Purchase request', 'New purchase order', form('create_po', select('Branch', 'branch', my_branches()) . select('Supplier', 'supplier', supplier_options()) . field('Expected delivery', 'expected_delivery', 'date', '') . field('Notes', 'notes', 'text', 'maxlength="255"') . $lines, 'Submit request'));
+        
         }
 
         $list = all(
+
             "SELECT x.*, s.name AS supplier
              FROM ft_po x
              LEFT JOIN ft_suppliers s ON s.id = x.supplier_id
              WHERE $w
              ORDER BY CASE x.status WHEN 'submitted' THEN 1 WHEN 'approved' THEN 2 WHEN 'partial' THEN 2 ELSE 3 END, x.id DESC
              LIMIT 60", $p
+             
         );
 
         if ($list) {
