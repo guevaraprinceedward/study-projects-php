@@ -2338,19 +2338,34 @@
              WHERE $w
              ORDER BY CASE x.status WHEN 'submitted' THEN 1 WHEN 'approved' THEN 2 WHEN 'partial' THEN 2 ELSE 3 END, x.id DESC
              LIMIT 60", $p
-             
+
         );
 
         if ($list) {
+
             echo '<div class="ex-glass ex-toolbar"><div class="ex-seg" style="flex-wrap:wrap">';
-            foreach (['' => 'All', 'submitted' => 'Submitted', 'approved' => 'Approved', 'partial' => 'Partly received', 'received' => 'Received', 'rejected' => 'Rejected'] as $k => $label)
+            
+            foreach ( [
+                
+                '' => 'All', 
+                'submitted' => 'Submitted', 
+                'approved' => 'Approved', 
+                'partial' => 'Partly received', 
+                'received' => 'Received', 
+                'rejected' => 'Rejected'
+                
+            ] as $k => $label)
+
                 echo '<button type="button" class="' . ($k === '' ? 'on' : '') . '" data-status="' . $k . '">' . $label . '</button>';
+            
             echo '</div><input type="search" data-search placeholder="Search PO or supplier…" aria-label="Search orders"></div>';
+        
         }
 
         echo '<div class="ex-cards">';
 
         foreach ($list as $po) {
+
             $items = all('SELECT * FROM ft_po_items WHERE po_id = ? ORDER BY id', [(int)$po['id']]);
             $total = array_sum(array_map(fn($i) => $i['qty'] * $i['unit_cost'], $items));
             $got = array_sum(array_map(fn($i) => $i['received_qty'] * $i['unit_cost'], $items));
@@ -2372,14 +2387,25 @@
             $fid = 'recv' . (int)$po['id'];
 
             $body = '<div class="ex-row">' . $status . '<span class="ex-amt ex-serif">' . $money($total) . '</span></div><dl class="ex-facts">';
-            foreach (['Branch' => $branch, 'Requested by' => $po['created_by'], 'Date' => dt($po['created_at'], 'M j, Y'),
-                'Expected' => $po['expected_date'] ? dt($po['expected_date'], 'M j, Y') : '—', 'Decided by' => $po['decided_by'] ?: '—'] as $k => $v)
+
+            foreach ( [
+                
+                'Branch' => $branch, 
+                'Requested by' => $po['created_by'], 
+                'Date' => dt($po['created_at'], 'M j, Y'),
+                'Expected' => $po['expected_date'] ? dt($po['expected_date'], 'M j, Y') : '—', 
+                'Decided by' => $po['decided_by'] ?: '—'] as $k => $v)
+
                 $body .= '<div><dt class="ex-label">' . $k . '</dt><dd>' . e($v) . '</dd></div>';
+
             $body .= '</dl>';
 
-            if ($po['notes']) $body .= '<p class="ex-note">' . e($po['notes']) . '</p>';
+            if ($po['notes']) 
+                
+                $body .= '<p class="ex-note">' . e($po['notes']) . '</p>';
 
             foreach ($items as $it) {
+
                 $left = round($it['qty'] - $it['received_qty'], 2);
                 $done = $it['qty'] > 0 ? min(100, round($it['received_qty'] / $it['qty'] * 100)) : 0;
 
@@ -2388,18 +2414,22 @@
                     . '<small>Ordered ' . e((float)$it['qty'] . ' ' . $it['unit']) . ' at ' . $money($it['unit_cost']) . ' · received ' . e((float)$it['received_qty'] . ' ' . $it['unit']) . '</small>'
                     . ($canRecv && $left > 0 ? '<input type="number" form="' . $fid . '" name="recv[' . (int)$it['id'] . ']" min="0" max="' . $left . '" step="0.01" placeholder="Receive now (up to ' . $left . ')" aria-label="Quantity received now for ' . e($it['item_name']) . '">' : '')
                     . '</div>';
+
             }
 
             if ($canRecv)
+                
                 $body .= '<div class="ex-actions"><button type="button" class="ex-ghost" data-fill="' . $fid . '">Fill all remaining</button>'
                     . '<form class="ex-inline" method="post" id="' . $fid . '">' . hidden('receive', ['id' => $po['id']]) . '<button class="ex-gold">Verify and record delivery</button></form></div>';
 
             if ($po['status'] === 'submitted')
+
                 $body .= $ME['global'] && $canWrite
                     ? '<div class="ex-actions">' . btn('decide_po', ['id' => $po['id'], 'decision' => 'approved'], 'Approve', 'primary') . btn('decide_po', ['id' => $po['id'], 'decision' => 'rejected'], 'Reject', 'danger', 'Reject this order?') . '</div>'
                     : '<p class="ex-note">Waiting for administrator approval.</p>';
 
             $dialogs .= $dialog($dlg, $no, (string)$po['supplier'], $body, 'drawer');
+
         }
 
         echo '</div><div class="ex-empty" data-none' . ($list ? ' hidden' : '') . '>' . ($list ? 'No orders match.' : 'No purchase orders yet. Add a supplier first, then create an order.') . '</div>';
@@ -2409,6 +2439,7 @@
         $fields = fn($s) => field('Supplier name', 'name', 'text', 'required maxlength="150"', $s['name'] ?? '') . field('Contact person', 'contact_person', 'text', '', $s['contact'] ?? '') . field('Phone', 'phone', 'tel', '', $s['phone'] ?? '') . field('Email', 'email', 'email', '', $s['email'] ?? '') . field('Address', 'address', 'text', '', $s['address'] ?? '');
 
         if ($canWrite)
+
             $dialogs .= $dialog('dlg-supplier', 'Directory', 'Add supplier', form('supplier', $fields(null), 'Add supplier'));
 
         $list = all('SELECT * FROM ft_suppliers ORDER BY active DESC, name');
@@ -2418,21 +2449,37 @@
             . '<input type="search" data-search placeholder="Search suppliers…" aria-label="Search suppliers"></div><div class="ex-cards">';
 
         foreach ($list as $s) {
+
             $dlg = 'sup-' . (int)$s['id'];
 
             echo '<article class="ex-glass ex-sup' . ($s['active'] ? '' : ' off') . '" data-item data-text="' . e(mb_strtolower(implode(' ', [$s['name'], $s['contact'], $s['phone'], $s['email'], $s['address']]))) . '">'
                 . '<div class="ex-row" style="justify-content:flex-start"><span class="ex-face">' . $initial($s['name']) . '</span><div><h3 title="' . e($s['name']) . '">' . e($s['name']) . '</h3><small>' . ($s['active'] ? 'Active' : 'Inactive') . '</small></div></div>'
                 . '<dl>';
-            foreach (['Contact' => $s['contact'], 'Phone' => $s['phone'], 'Email' => $s['email'], 'Address' => $s['address']] as $k => $v)
+
+            foreach ( [
+                
+                'Contact' => $s['contact'], 
+                'Phone' => $s['phone'], 
+                'Email' => $s['email'], 
+                'Address' => $s['address']
+                
+            ] as $k => $v)
+
                 echo '<dt>' . $k . '</dt><dd title="' . e($v) . '">' . e($v ?: '—') . '</dd>';
+
             echo '</dl>';
 
             if ($canWrite) {
+
                 echo '<div class="ex-actions ex-push"><button type="button" class="ex-ghost" data-dlg="' . $dlg . '">Edit</button>'
                     . btn('toggle_supplier', ['id' => $s['id']], $s['active'] ? 'Deactivate' : 'Activate') . '</div>';
+                
                 $dialogs .= $dialog($dlg, 'Edit supplier', (string)$s['name'], form('supplier', $fields($s), 'Save', ['id' => $s['id']]), 'drawer');
+            
             }
+            
             echo '</article>';
+        
         }
 
         echo '</div><div class="ex-empty" data-none' . ($list ? ' hidden' : '') . '>' . ($list ? 'No suppliers match.' : 'No suppliers yet.') . '</div>';
@@ -2467,31 +2514,54 @@
         );
 
         echo '<div class="ex-kpis">';
-        foreach (['Purchase orders' => count($list),
+
+        foreach ( [
+            
+            'Purchase orders' => count($list),
             'Value ordered' => peso(array_sum(array_column($list, 'ordered'))),
             'Value received' => peso(array_sum(array_column($list, 'received'))),
-            'Paid to supplier' => peso(array_sum(array_column($paid, 'amount')))] as $label => $v)
+            'Paid to supplier' => peso(array_sum(array_column($paid, 'amount')))
+            
+        ] as $label => $v)
+            
             echo '<div class="ex-glass ex-kpi"><span class="ex-label">' . $label . '</span><b class="ex-serif">' . e($v) . '</b></div>';
+        
         echo '</div>';
 
         echo '<section class="ex-glass ex-panel"><div class="ex-head"><h3>Purchase records</h3></div>';
+        
         if ($list) {
+
             echo '<div class="ex-table"><table><thead><tr><th>Order</th><th>Date</th><th>Supplier</th><th>Branch</th><th class="num">Ordered</th><th class="num">Received</th><th>Status</th></tr></thead><tbody>';
+            
             foreach ($list as $o)
+                
                 echo '<tr><td>' . $poNo($o['id']) . '</td><td>' . e(dt($o['created_at'], 'M j, Y')) . '</td><td>' . e($o['supplier']) . '</td><td>' . e(BRANCHES[$o['branch']] ?? $o['branch']) . '</td><td class="num">' . $money($o['ordered']) . '</td><td class="num">' . $money($o['received']) . '</td><td>' . $chip($poLabel($o['status']), $POSTATUS[$o['status']] ?? '') . '</td></tr>';
+            
             echo '</tbody></table></div>';
+        
         } else echo $empty('No purchases yet.');
+        
         echo '</section>';
 
         echo '<section class="ex-glass ex-panel"><div class="ex-head"><h3>Supplier transactions</h3><span class="ex-label">Recorded expenses</span></div>';
+        
         if ($paid) {
+            
             echo '<div class="ex-table"><table><thead><tr><th>Date</th><th>Supplier</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>';
+            
             foreach ($paid as $x)
+                
                 echo '<tr><td>' . e(dt($x['expense_date'], 'M j, Y')) . '</td><td>' . e($x['supplier']) . '</td><td>' . e($x['description']) . '</td><td class="num">' . $money($x['amount']) . '</td></tr>';
+            
             echo '</tbody></table></div>';
+        
         } else echo $empty('No supplier expenses yet.');
+        
         echo '</section>';
+    
     }
+    
 ?>
     </main>
 </div>
