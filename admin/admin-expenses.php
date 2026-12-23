@@ -2872,7 +2872,8 @@
     }
     
     );
-    
+
 </script>
+
 <?php
     layout_end();
