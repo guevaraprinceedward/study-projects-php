@@ -8,31 +8,54 @@
 
     /** Task na puwede kong galawin: manager sa branch, o ako ang naka-assign */
     function task_or_fail(int $id): array {
+
         global $ME;
+
         [$w, $p] = scope('branch');
-        if ($ME['global']) $w = "($w OR branch = '')";
+
+        if ($ME['global']) 
+            
+            $w = "($w OR branch = '')";
 
         $t = one('SELECT * FROM ft_tasks WHERE id = ?', [$id]);
         $inScope = $t && $ME['manager'] && one("SELECT id FROM ft_tasks WHERE id = ? AND $w", array_merge([$id], $p));
 
-        if (!$t || (!$inScope && !is_me($t['employee_id']))) throw new UserError('Task not found.');
+        if (!$t || (!$inScope && !is_me($t['employee_id']))) 
+            
+            throw new UserError('Task not found.');
+        
         return $t;
+    
     }
 
     /** Ginagawang MySQL format ang galing sa datetime-local input */
     function parse_due(string $due): string {
-        if ($due === '') return '';
+        
+        if ($due === '') 
+            
+            return '';
+        
         $d = DateTime::createFromFormat('Y-m-d\TH:i', $due);
-        if (!$d) throw new UserError('Invalid deadline.');
+
+        if (!$d) 
+            
+            throw new UserError('Invalid deadline.');
+        
         return $d->format('Y-m-d H:i:00');
+    
     }
 
-    handle([
+    handle ( [
 
         'create' => function () use ($PRIORITY, $ME) {
+
             require_manager();
+            
             $ids = array_map('intval', (array)($_POST['employees'] ?? []));
-            if (!$ids) throw new UserError('Select at least one employee.');
+            
+            if (!$ids) 
+                
+                throw new UserError('Select at least one employee.');
 
             $title = in_str('title');
             $details = in_str('details', 2000, false);
@@ -42,21 +65,46 @@
             $due = parse_due($due);
 
             tx(function () use ($ids, $title, $details, $priority, $due, $ME) {
+
                 foreach (array_unique($ids) as $id) {
+                    
                     $s = staff_or_fail($id);
-                    insert('ft_tasks', ['branch' => $s['branch'], 'employee_id' => $id, 'title' => $title, 'details' => $details,
-                        'priority' => $priority, 'due_at' => $due ?: null, 'created_by' => $ME['name']]);
+                    
+                    insert('ft_tasks', [
+                        
+                        'branch' => $s['branch'], 
+                        'employee_id' => $id, 
+                        'title' => $title, 
+                        'details' => $details,
+                        'priority' => $priority, 
+                        'due_at' => $due ?: null, 
+                        'created_by' => $ME['name']
+                        
+                    ]
+                    
+                    );
+
                     notify([$id], "New task: $title", 'admin-staff-tasks.php');
+                
                 }
-            });
+            
+            }
+            
+            );
 
             return 'Task assigned.';
+        
         },
 
         'edit' => function () {
+
             require_manager();
+            
             $t = task_or_fail(in_int('id'));
-            if ($t['status'] === 'completed') throw new UserError('Reopen the task before editing it.');
+            
+            if ($t['status'] === 'completed') 
+                
+                throw new UserError('Reopen the task before editing it.');
 
             $title = in_str('title');
             $details = in_str('details', 2000, false);
@@ -65,17 +113,26 @@
             $newId = (int)($_POST['employee_id'] ?? 0); // 0 = huwag palitan
 
             tx(function () use ($t, $title, $details, $priority, $due, $newId) {
+
                 run('UPDATE ft_tasks SET title = ?, details = ?, priority = ?, due_at = ? WHERE id = ?',
                     [$title, $details, $priority, $due ?: null, (int)$t['id']]);
 
                 if ($newId && $newId !== (int)$t['employee_id']) {
+                    
                     $s = staff_or_fail($newId);
+                    
                     run("UPDATE ft_tasks SET employee_id = ?, branch = ?, status = 'pending' WHERE id = ?", [$newId, $s['branch'], (int)$t['id']]);
+                    
                     notify([$newId], "New task: $title", 'admin-staff-tasks.php');
+                
                 }
-            });
+            
+            }
+            
+            );
 
             return 'Task updated.';
+        
         },
 
         'start' => function () {
