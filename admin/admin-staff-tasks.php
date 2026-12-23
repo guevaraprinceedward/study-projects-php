@@ -136,130 +136,283 @@
         },
 
         'start' => function () {
+
             $t = task_or_fail(in_int('id'));
+            
             run("UPDATE ft_tasks SET status = 'ongoing' WHERE id = ? AND status = 'pending'", [(int)$t['id']]);
+            
             return 'Task marked as ongoing.';
+        
         },
 
         'complete' => function () {
+            
             $t = task_or_fail(in_int('id'));
             $remarks = in_str('remarks', 2000);
+            
             run("UPDATE ft_tasks SET status = 'completed', remarks = ?, completed_at = NOW() WHERE id = ? AND status <> 'completed'", [$remarks, (int)$t['id']]);
+            
             return 'Completion report submitted.';
+        
         },
 
         'reopen' => function () {
+
             require_manager();
+            
             $t = task_or_fail(in_int('id'));
+            
             run("UPDATE ft_tasks SET status = 'pending', completed_at = NULL WHERE id = ?", [(int)$t['id']]);
+            
             notify([(int)$t['employee_id']], 'Task reopened: ' . $t['title'], 'admin-staff-tasks.php');
+            
             return 'Task reopened.';
+        
         },
 
         'delete' => function () {
+
             require_manager();
+            
             $t = task_or_fail(in_int('id'));
+            
             run('DELETE FROM ft_tasks WHERE id = ?', [(int)$t['id']]);
+            
             return 'Task deleted.';
+        
         },
 
         'add_item' => function () use ($KIND) {
+            
             require_manager();
-            insert('ft_checklist_items', ['branch' => check_branch(in_str('branch', 20)), 'kind' => in_choice('kind', $KIND), 'label' => in_str('label')]);
+            
+            insert('ft_checklist_items', [
+                
+                'branch' => check_branch(in_str('branch', 20)), 
+                'kind' => in_choice('kind', $KIND), 
+                'label' => in_str('label')
+                
+            ]
+            
+            );
+            
             return 'Checklist item added.';
+
         },
 
         'remove_item' => function () {
+            
             require_manager();
+            
             [$w, $p] = scope('branch');
+            
             run("UPDATE ft_checklist_items SET active = 0 WHERE id = ? AND $w", array_merge([in_int('id')], $p));
+            
             return 'Checklist item removed.';
+        
         },
 
         'toggle_item' => function () use ($ME) {
+
             [$w, $p] = scope('branch');
+            
             $item = one("SELECT id FROM ft_checklist_items WHERE id = ? AND active = 1 AND $w", array_merge([in_int('id')], $p));
-            if (!$item) throw new UserError('Checklist item not found.');
+            
+            if (!$item) 
+                
+                throw new UserError('Checklist item not found.');
 
             $key = [(int)$item['id'], date('Y-m-d')];
             $log = one('SELECT * FROM ft_checklist_logs WHERE item_id = ? AND log_date = ?', $key);
 
             if (!$log) {
+                
                 run('INSERT INTO ft_checklist_logs (item_id, log_date, done_by, done_at) VALUES (?, ?, ?, NOW())', array_merge($key, [$ME['name']]));
+                
                 return 'Checked off.';
+            
             }
 
             if (!$ME['manager'] && $log['done_by'] !== $ME['name'])
+                
                 throw new UserError('Only the person who checked this, or a manager, can undo it.');
 
             run('DELETE FROM ft_checklist_logs WHERE id = ?', [(int)$log['id']]);
+            
             return 'Unchecked.';
+        
         },
 
-    ]);
+    ]
+    
+    );
 
-    $tab = get_choice('tab', ['tasks' => 1, 'checklists' => 1, 'reports' => 1], 'tasks');
+    $tab = get_choice('tab', [
+        
+        'tasks' => 1, 
+        'checklists' => 1, 
+        'reports' => 1
+        
+    ], 'tasks');
 
     /* ── Display helpers ── */
     $chip = fn(string $text, string $tone = '') => '<span class="st-chip ' . $tone . '">' . e($text) . '</span>';
+
     $numbers = function (array $items) {
+
         $icons = [
+
             'Pending'   => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
             'Ongoing'   => '<path d="M21 12a9 9 0 1 1-6.2-8.56"/>',
             'Overdue'   => '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
             'Completed' => '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
             'On time'   => '<path d="m5 12 5 5 9-10"/>',
             'Late'      => '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+
         ];
+
         echo '<div class="st-stats">';
+
         foreach ($items as $label => $n)
+            
             echo '<div><p><b>' . (int)$n . '</b><span>' . e($label) . '</span></p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($icons[$label] ?? '') . '</svg></div>';
+        
         echo '</div>';
+
     };
 
     layout_start('Staff Tasks');
+
 ?>
 <style>
-/* =========================================================
-   Staff Tasks: solid glass theme (walang gradient)
-   ========================================================= */
 
-/* ---- 1. Tokens at page background ---- */
-.st{
-    --gold:#d4b46a; --gold-soft:rgba(212,180,106,.13); --gold-line:rgba(212,180,106,.45);
-    --text:#f4f0e3; --body:#cbc8b8; --dim:#9b998a;
-    --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.15);
-    --glass:rgba(255,255,255,.048); --glass-2:rgba(255,255,255,.08); --well:rgba(0,0,0,.24);
-    --red:#f29393; --amber:#eeb566; --blue:#93c2f8; --green:#93cc7a;
-    --r-lg:22px; --r:14px;
-    --serif:'Cormorant Garamond',serif;
-}
-body,#mainContent{background-color:#0e0f0c;background-image:none}
-#sidebar{background:rgba(18,19,16,.72);background-image:none;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-#mainContent .topbar{background:rgba(14,15,12,.66);background-image:none;border-bottom:1px solid rgba(255,255,255,.07);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+    /* =========================================================
+    Staff Tasks: solid glass theme (walang gradient)
+    ========================================================= */
 
-/* Manipis na guhit sa likod para may masalamin ang glass */
-.st-deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.st-deco i{position:absolute;border-radius:50%;border:1px solid rgba(212,180,106,.14)}
-.st-deco i:nth-child(1){width:620px;height:620px;top:-260px;right:-140px}
-.st-deco i:nth-child(2){width:300px;height:300px;top:120px;right:12%;border:0;background:rgba(212,180,106,.10)}
-.st-deco i:nth-child(3){width:340px;height:340px;top:46%;left:18%;border:0;background:rgba(147,204,122,.065)}
-.st-deco i:nth-child(4){width:520px;height:520px;bottom:-300px;right:18%;border-color:rgba(147,204,122,.13)}
+    /* ---- 1. Tokens at page background ---- */
+    .st {
 
-/* ---- 2. Base ---- */
-.st{position:relative;z-index:1;container-type:inline-size;display:flex;flex-direction:column;gap:20px;width:100%;max-width:1400px;color:var(--text)}
-.st *{box-sizing:border-box;min-width:0}
-.st [hidden]{display:none!important}
-.st h2,.st h3{margin:0;font-family:var(--serif);color:var(--text);font-variant-numeric:lining-nums}
-.st h3{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:20px;font-weight:700}
-.st-label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+        --gold:#d4b46a; 
+        --gold-soft:rgba(212,180,106,.13); 
+        --gold-line:rgba(212,180,106,.45);
+        --text:#f4f0e3; 
+        --body:#cbc8b8; 
+        --dim:#9b998a;
+        --line:rgba(255,255,255,.09); 
+        --line-2:rgba(255,255,255,.15);
+        --glass:rgba(255,255,255,.048); 
+        --glass-2:rgba(255,255,255,.08); 
+        --well:rgba(0,0,0,.24);
+        --red:#f29393; 
+        --amber:#eeb566; 
+        --blue:#93c2f8; 
+        --green:#93cc7a;
+        --r-lg:22px; 
+        --r:14px;
+        --serif:'Cormorant Garamond',serif;
 
-/* ---- 3. Glass surface (iisang itsura sa lahat) ---- */
-.st :is(.st-glass,.st-group,.st-card,.st-stats>div,details){
-    background:var(--glass);border:1px solid var(--line);border-top-color:var(--line-2);border-radius:var(--r-lg);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 50px -32px #000;
-    -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
-}
+    }
+
+    body,#mainContent {
+        
+        background-color:#0e0f0c;
+        background-image:none
+    
+    }
+
+    #sidebar {
+        
+        background:rgba(18,19,16,.72);
+        background-image:none;
+        -webkit-backdrop-filter:blur(24px);
+        backdrop-filter:blur(24px)
+    
+    }
+
+    #mainContent .topbar {
+        
+        background:rgba(14,15,12,.66);
+        background-image:none;
+        border-bottom:1px solid rgba(255,255,255,.07);
+        -webkit-backdrop-filter:blur(24px);
+        backdrop-filter:blur(24px)
+    
+    }
+
+    /* Manipis na guhit sa likod para may masalamin ang glass */
+    .st-deco {
+        
+        position:fixed;
+        inset:0;
+        z-index:0;
+        pointer-events:none;
+        overflow:hidden
+    
+    }
+
+    .st-deco i {
+        
+        position:absolute;
+        border-radius:50%;
+        border:1px solid rgba(212,180,106,.14)
+    
+    }
+
+    .st-deco i:nth-child(1) {
+        
+        width:620px;
+        height:620px;
+        top:-260px;
+        right:-140px
+    
+    }
+
+    .st-deco i:nth-child(2) {
+        
+        width:300px;
+        height:300px;
+        top:120px;
+        right:12%;
+        border:0;
+        background:rgba(212,180,106,.10)
+
+    }
+    .st-deco i:nth-child(3) {
+        
+        width:340px;
+        height:340px;
+        top:46%;
+        left:18%;
+        border:0;
+        background:rgba(147,204,122,.065)
+
+    }
+
+    .st-deco i:nth-child(4) {
+        
+        width:520px;
+        height:520px;
+        bottom:-300px;
+        right:18%;
+        border-color:rgba(147,204,122,.13)
+
+    }
+
+    /* ---- 2. Base ---- */
+    .st{position:relative;z-index:1;container-type:inline-size;display:flex;flex-direction:column;gap:20px;width:100%;max-width:1400px;color:var(--text)}
+    .st *{box-sizing:border-box;min-width:0}
+    .st [hidden]{display:none!important}
+    .st h2,.st h3{margin:0;font-family:var(--serif);color:var(--text);font-variant-numeric:lining-nums}
+    .st h3{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:20px;font-weight:700}
+    .st-label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+
+    /* ---- 3. Glass surface (iisang itsura sa lahat) ---- */
+    .st :is(.st-glass,.st-group,.st-card,.st-stats>div,details){
+        background:var(--glass);border:1px solid var(--line);border-top-color:var(--line-2);border-radius:var(--r-lg);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 50px -32px #000;
+        -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+    }
 
 /* ---- 4. Header at tabs ---- */
 .st-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
