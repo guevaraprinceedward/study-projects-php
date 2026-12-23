@@ -728,13 +728,25 @@ body.tk-lock{overflow:hidden}
 
 <div class="st">
 <?php
+
     [$w, $p] = ['1=1', []]; // lahat ay nakakakita
+
     /** Manager na may hawak sa branch na ito */
     $handles = fn(string $branch) => $ME['manager'] && (isset(my_branches()[$branch]) || ($ME['global'] && $branch === ''));
     $base = "SELECT t.*, e.full_name FROM ft_tasks t LEFT JOIN ft_people e ON e.id = t.employee_id WHERE $w";
-    $prioTone = ['urgent' => 'bad', 'high' => 'warn', 'normal' => 'info', 'low' => ''];
+
+    $prioTone = [
+        
+        'urgent' => 'bad', 
+        'high' => 'warn', 
+        'normal' => 'info', 
+        'low' => ''
+        
+    ];
+
     $plus = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 5v14M5 12h14"/></svg>';
     $modalHtml = '';
+
 ?>
     <header class="st-head">
         <div>
@@ -752,31 +764,70 @@ body.tk-lock{overflow:hidden}
         <a href="?tab=<?= $k ?>" class="<?= $tab === $k ? 'on' : '' ?>"><?= $label ?></a>
     <?php endforeach; ?>
     </nav>
+
 <?php
+
     if ($tab === 'tasks') {
 
-        $ROLE = ['owner' => 'Owner', 'super_admin' => 'Super Admin', 'admin' => 'Admin', 'manager' => 'Manager', 'staff' => 'Staff', 'rider' => 'Delivery Rider', 'delivery_rider' => 'Delivery Rider'];
+        $ROLE = [
+            
+            'owner' => 'Owner', 
+            'super_admin' => 'Super Admin', 
+            'admin' => 'Admin', 
+            'manager' => 'Manager', 
+            'staff' => 'Staff', 
+            'rider' => 'Delivery Rider', 
+            'delivery_rider' => 'Delivery Rider'
+            
+        ];
+
         $roleName = fn($r) => $ROLE[$r] ?? ($r ? ucwords(str_replace('_', ' ', $r)) : 'Staff');
         $roleChip = fn($r) => '<span class="st-chip ' . (strpos((string)$r, 'rider') !== false ? 'rider' : 'gold') . '">' . e($roleName($r)) . '</span>';
 
         /* Profile lookup: ft_people at admins (role, litrato) */
         $who = ['id' => [], 'name' => []];
+
         $queries = [
+            
             'SELECT p.id AS pid, p.full_name, a.username, a.role, a.profile_photo FROM ft_people p LEFT JOIN admins a ON a.id = p.admin_id',
             'SELECT p.id AS pid, p.full_name, a.username, a.role, NULL AS profile_photo FROM ft_people p LEFT JOIN admins a ON a.id = p.admin_id',
+        
         ];
+        
         foreach ($queries as $q) {
+            
             try {
+                
                 foreach (all($q) as $r) {
+                    
                     $who['id'][$r['pid']] = $r;
-                    foreach ([$r['full_name'], $r['username']] as $k) if ($k) $who['name'][mb_strtolower($k)] ??= $r;
+                    
+                    foreach ([$r['full_name'], $r['username']] as $k) 
+                        
+                        if ($k) 
+                            
+                            $who['name'][mb_strtolower($k)] ??= $r;
+
                 }
+
                 break;
+
             } catch (Throwable $x) {}
+
         }
+
         try {
+            
             foreach (all('SELECT username, role, profile_photo FROM admins') as $r)
-                $who['name'][mb_strtolower($r['username'])] ??= ['full_name' => $r['username'], 'role' => $r['role'], 'profile_photo' => $r['profile_photo']];
+                
+                $who['name'][mb_strtolower($r['username'])] ??= [
+                    
+                    'full_name' => $r['username'], 
+                    'role' => $r['role'], 
+                    'profile_photo' => $r['profile_photo']
+                    
+                ];
+        
         } catch (Throwable $x) {}
 
         $person = function ($name, $id = null) use ($who) {
