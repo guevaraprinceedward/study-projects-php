@@ -831,38 +831,69 @@ body.tk-lock{overflow:hidden}
         } catch (Throwable $x) {}
 
         $person = function ($name, $id = null) use ($who) {
+
             $r = $id !== null ? ($who['id'][$id] ?? null) : null;
             $r = $r ?: ($who['name'][mb_strtolower((string)$name)] ?? null);
-            return ['name' => $name ?: ($r['full_name'] ?? '—'), 'role' => $r['role'] ?? '', 'photo' => $r['profile_photo'] ?? ''];
+            
+            return [
+                
+                'name' => $name ?: ($r['full_name'] ?? '—'), 
+                'role' => $r['role'] ?? '', 
+                'photo' => $r['profile_photo'] ?? ''
+                
+            ];
+
         };
+
         $face = fn(array $pp, string $size = '') => '<span class="st-face ' . $size . '">' . e(mb_strtoupper(mb_substr((string)$pp['name'], 0, 1)))
             . ($pp['photo'] ? '<img src="' . e($pp['photo']) . '" alt="" loading="lazy" onerror="this.remove()">' : '') . '</span>';
 
         /** Gaano na lang katagal bago ang deadline, o gaano na katagal lampas */
         $timeLeft = function ($due) {
-            if (!$due) return 'No deadline';
+            
+            if (!$due) 
+                
+                return 'No deadline';
+            
             $diff = strtotime($due) - time();
             $abs = abs($diff);
+            
             [$n, $unit] = $abs >= 86400 ? [intdiv($abs, 86400), 'day'] : ($abs >= 3600 ? [intdiv($abs, 3600), 'hour'] : [max(1, intdiv($abs, 60)), 'minute']);
+            
             return "$n $unit" . ($n === 1 ? '' : 's') . ($diff < 0 ? ' overdue' : ' left');
+        
         };
+
         $isLate = fn(array $t) => $t['due_at'] && strtotime($t['due_at']) < time();
 
         $open = all("$base AND t.status <> 'completed' ORDER BY CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 ELSE 4 END, t.due_at IS NULL, t.due_at LIMIT 200", $p);
         $cols = ['pending' => 0, 'ongoing' => 0];
-        foreach ($open as $t) $cols[$t['status']]++;
+        
+        foreach ($open as $t) 
+            
+            $cols[$t['status']]++;
+        
         $overdue = count(array_filter($open, $isLate));
         $mine = count(array_filter($open, fn($t) => is_me($t['employee_id'])));
         $total = max(1, count($open));
 
         $doneToday = 0;
-        try { $doneToday = (int)(one("SELECT COUNT(*) AS c FROM ft_tasks WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")['c'] ?? 0); } catch (Throwable $x) {}
+        
+        try { 
+            
+            $doneToday = (int)(one("SELECT COUNT(*) AS c FROM ft_tasks WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")['c'] ?? 0); 
+            
+        } catch (Throwable $x) {}
 
         /* ── Assign modal ── */
         if ($ME['manager']) {
+            
             $checks = '<fieldset class="wide"><legend>Assign to (pick one or a whole team)</legend><div class="checks">';
+            
             foreach (staff_list() as $s)
+                
                 $checks .= '<label class="check"><input type="checkbox" name="employees[]" value="' . (int)$s['id'] . '"' . ($s['admin_id'] ? '' : ' disabled') . '>' . e(person_label($s)) . '</label>';
+            
             $checks .= '</div><div class="tk-pickbar"><span data-count>0 selected</span><button type="button" class="tk-all" data-all>Select all</button></div></fieldset>';
 
             $formHtml = form('create', field('Task title', 'title', 'text', 'required maxlength="150"') . select('Priority', 'priority', $PRIORITY, 'normal')
@@ -872,42 +903,75 @@ body.tk-lock{overflow:hidden}
                 . '<header><div><span class="st-label">New assignment</span><h2 id="tkModalTitle">Assign a task</h2><p>Pick who it is for, set a priority and a deadline.</p></div>'
                 . '<button type="button" class="tk-x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>'
                 . '<div class="tk-templates"><span class="st-label">Quick fill</span>';
-            foreach ([
+            
+            foreach ( [
+
                 ['Restock supplies', 'Check stock levels and refill what is running low.', 'high'],
                 ['Deep cleaning', 'Clean the assigned area thoroughly and report any damage.', 'normal'],
                 ['Closing check', 'Turn off equipment, secure cash and lock all entrances.', 'high'],
                 ['Delivery run', 'Confirm the order and address before leaving.', 'urgent'],
+            
             ] as [$name, $text, $level])
+                
                 $modalHtml .= '<button type="button" class="tk-template" data-title="' . e($name) . '" data-details="' . e($text) . '" data-priority="' . $level . '">' . e($name) . '</button>';
 
             $modalHtml .= '</div>' . $formHtml . '</div></div>';
+        
         }
 
         /* ── KPI cards (pindutin para mag-filter) ── */
         echo '<div class="tk-kpis">';
-        foreach ([['pending', 'Pending', $cols['pending'], 'var(--amber)'], ['ongoing', 'Ongoing', $cols['ongoing'], 'var(--blue)'], ['overdue', 'Overdue', $overdue, 'var(--red)']] as [$key, $label, $n, $color]) {
+
+        foreach ( [
+            
+            ['pending', 'Pending', $cols['pending'], 'var(--amber)'], 
+            ['ongoing', 'Ongoing', $cols['ongoing'], 'var(--blue)'], 
+            ['overdue', 'Overdue', $overdue, 'var(--red)']
+            
+        ] as [$key, $label, $n, $color]) {
+
             $pct = round($n / $total * 100);
+            
             echo '<button type="button" class="st-glass tk-kpi" data-filter="' . $key . '" style="--c:' . $color . '"><span class="st-label">' . $label . '</span><b>' . (int)$n . '</b>'
                 . '<small>' . $pct . '% of open tasks</small><span class="tk-meter"><i style="display:block;width:' . $pct . '%"></i></span></button>';
+        
         }
+        
         echo '<a class="st-glass tk-kpi" href="?tab=reports" style="--c:var(--green)"><span class="st-label">Done today</span><b>' . $doneToday . '</b><small>Across all branches</small><span class="tk-meter"></span></a>';
+        
         echo '</div>';
 
         /* ── Laman ng view modal: listahan + detalye ── */
         ob_start();
+        
         echo '<div class="tk"><section class="st-glass tk-board"><h3>Task list' . $chip((string)count($open), 'gold') . '</h3>';
 
         if ($open) {
+            
             echo '<div class="tk-tools"><input type="search" class="tk-search" placeholder="Search task or name…" aria-label="Search tasks">'
                 . '<select class="tk-sort" aria-label="Sort tasks"><option value="rank">By priority</option><option value="due">By deadline</option><option value="name">By assignee</option></select></div>'
                 . '<div class="tk-filters">';
-            foreach (['all' => 'All', 'pending' => 'Pending', 'ongoing' => 'Ongoing', 'overdue' => 'Overdue', 'mine' => "My tasks ($mine)"] as $key => $label)
+            
+            foreach ( [
+                
+                'all' => 'All', 
+                'pending' => 'Pending', 
+                'ongoing' => 'Ongoing', 
+                'overdue' => 'Overdue', 
+                'mine' => "My tasks ($mine)"
+                
+            ] as $key => $label)
+                
                 echo '<button type="button" class="tk-filter' . ($key === 'all' ? ' on' : '') . '" data-filter="' . $key . '">' . $label . '</button>';
+            
             echo '</div>';
+        
         }
 
         echo '<div class="tk-list">';
+
         foreach ($open as $n => $t) {
+            
             $late = $isLate($t);
             $tags = 'all ' . $t['status'] . ($late ? ' overdue' : '') . (is_me($t['employee_id']) ? ' mine' : '');
             $name = $t['full_name'] ?? 'Removed employee';
@@ -916,24 +980,37 @@ body.tk-lock{overflow:hidden}
                 . '<i class="pr ' . e($t['priority']) . '"></i>'
                 . '<span><b>' . e($t['title']) . '</b><small>' . e($name) . ' · ' . e($timeLeft($t['due_at'])) . '</small></span>'
                 . '<span class="st-row">' . $chip($late ? 'Overdue' : $STATUS[$t['status']], $late ? 'bad' : ($t['status'] === 'ongoing' ? 'info' : 'warn')) . '</span></button>';
+        
         }
+        
         echo '</div><div class="st-empty tk-none"' . ($open ? ' hidden' : '') . '>' . ($open ? 'No tasks match your search.' : 'No open tasks.') . '</div></section>';
 
         /* ── Kanan: detalye ng napiling task ── */
         echo '<div class="tk-side">';
+        
         foreach ($open as $n => $t) {
+            
             $by = $person($t['created_by'] ?? '');
             $to = $person($t['full_name'] ?? '', $t['employee_id']);
             $late = $isLate($t);
             $act = '';
 
             if (is_me($t['employee_id']) || $handles($t['branch'])) {
+                
                 $act = $t['status'] === 'pending' ? btn('start', ['id' => $t['id']], 'Start') : '';
                 $act .= drop('Finish', form('complete', field('Completion remarks', 'remarks', 'textarea'), 'Submit report', ['id' => $t['id']]), 'primary');
+            
             }
+            
             if ($handles($t['branch'])) {
+                
                 $people = [0 => 'Keep current assignee'];
-                foreach (staff_list() as $s) if ($s['admin_id']) $people[(int)$s['id']] = person_label($s);
+                
+                foreach (staff_list() as $s) 
+                    
+                    if ($s['admin_id']) 
+                        
+                        $people[(int)$s['id']] = person_label($s);
 
                 $act .= drop('Edit or reassign', form('edit',
                     field('Task title', 'title', 'text', 'required maxlength="150"', $t['title'])
@@ -942,8 +1019,12 @@ body.tk-lock{overflow:hidden}
                     . select('Reassign to', 'employee_id', $people, 0)
                     . '<label>Details<textarea name="details" maxlength="2000">' . e($t['details']) . '</textarea></label>',
                     'Save changes', ['id' => $t['id']]), '');
+            
             }
-            if ($handles($t['branch'])) $act .= btn('delete', ['id' => $t['id']], 'Delete', 'danger', 'Delete this task?');
+            
+            if ($handles($t['branch'])) 
+                
+                $act .= btn('delete', ['id' => $t['id']], 'Delete', 'danger', 'Delete this task?');
 
             $step = $t['status'] === 'ongoing' ? 2 : 1;
             $steps = '';
