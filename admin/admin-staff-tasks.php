@@ -1274,194 +1274,410 @@ body.tk-lock{overflow:hidden}
 ?>
 
 <script>
-/* ── Gitnang-gitna sa tabi ng sidebar, anuman ang wrapper ng layout ── */
-(() => {
-    const st = document.querySelector('.st:not(.tk-modal)');
-    if (!st) return;
-    const set = (prop, value) => st.style.setProperty(prop, value, 'important');
+    /* ── Gitnang-gitna sa tabi ng sidebar, anuman ang wrapper ng layout ── */
+    (() => {
 
-    const center = () => {
-        const side = document.getElementById('sidebar')?.getBoundingClientRect();
-        const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-        const left = side && side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
-        const right = document.documentElement.clientWidth;
-        const space = right - left;
+        const st = document.querySelector('.st:not(.tk-modal)');
 
-        // pahalang: sukatin muna, saka itulak papunta sa gitna
-        set('width', Math.min(1120, space - (space > 700 ? 48 : 24)) + 'px');
-        set('margin-left', '0px');
-        set('margin-right', '0px');
-        const box = st.getBoundingClientRect();
-        set('margin-left', (left + right - box.left - box.right) / 2 + 'px');
+        if (!st) 
+        
+            return;
+        
+        const set = (prop, value) => st.style.setProperty(prop, value, 'important');
 
-        // patayo: punuin ang taas ng screen para pumagitna ang laman
-        const top = st.getBoundingClientRect().top + scrollY;
-        const gap = Math.max(0, top - (bar ? bar.bottom + scrollY : 0));
-        set('min-height', Math.max(0, innerHeight - top - gap) + 'px');
-        set('justify-content', 'center');
-    };
+        const center = () => {
+            
+            const side = document.getElementById('sidebar')?.getBoundingClientRect();
+            const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+            const left = side && side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
+            const right = document.documentElement.clientWidth;
+            const space = right - left;
 
-    center();
-    addEventListener('resize', center);
-    addEventListener('load', center);
-    document.fonts?.ready.then(center);
-    // kapag lumiit o lumaki ang sidebar
-    const side = document.getElementById('sidebar');
-    if (side) {
-        new ResizeObserver(center).observe(side);
-        side.addEventListener('transitionend', center);
-    }
-})();
+            // pahalang: sukatin muna, saka itulak papunta sa gitna
+            set('width', Math.min(1120, space - (space > 700 ? 48 : 24)) + 'px');
+            set('margin-left', '0px');
+            set('margin-right', '0px');
+            
+            const box = st.getBoundingClientRect();
+            
+            set('margin-left', (left + right - box.left - box.right) / 2 + 'px');
 
-/* ── Smooth open/close ng mga panel ── */
-document.querySelectorAll('.st details').forEach(box => {
-    if (box.closest('.st-card, .tk-sp')) return;
-    box.classList.add('st-panel');
-    const head = box.querySelector(':scope > summary');
-    let anim = null, opening = box.open;
-
-    head.addEventListener('click', event => {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        event.preventDefault();
-        const from = box.offsetHeight;
-        if (anim) anim.cancel();
-        opening = anim ? !opening : !box.open;
-        box.open = true;
-        box.classList.toggle('closing', !opening);
-        const to = opening ? box.offsetHeight : head.offsetHeight + 2;
-        anim = box.animate({ height: [from + 'px', to + 'px'] }, { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-        anim.onfinish = () => {
-            box.open = opening;
-            box.classList.remove('closing');
-            anim = null;
+            // patayo: punuin ang taas ng screen para pumagitna ang laman
+            const top = st.getBoundingClientRect().top + scrollY;
+            const gap = Math.max(0, top - (bar ? bar.bottom + scrollY : 0));
+            
+            set('min-height', Math.max(0, innerHeight - top - gap) + 'px');
+            set('justify-content', 'center');
+        
         };
-    });
-});
 
-/* ── Pagbukas at pagsara ng mga modal ── */
-const tkModals = (() => {
-    const openers = new Map();
-    const stack = [];
-    const open = (modal, from) => {
-        if (stack.includes(modal)) return;
-        openers.set(modal, from);
-        stack.push(modal);
-        modal.classList.add('show');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('tk-lock');
-        setTimeout(() => (modal.querySelector('input[name="title"]') || modal.querySelector('[data-close]'))?.focus(), 150);
-    };
-    const close = () => {
-        const modal = stack.pop();
-        if (!modal) return;
-        modal.classList.remove('show');
-        modal.setAttribute('aria-hidden', 'true');
-        if (!stack.length) document.body.classList.remove('tk-lock');
-        openers.get(modal)?.focus();
-    };
-    document.querySelectorAll('[data-open]').forEach(b =>
-        b.addEventListener('click', () => open(document.getElementById(b.dataset.open), b)));
-    document.querySelectorAll('.tk-modal').forEach(m =>
-        m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) close(); }));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-    return { open };
-})();
+        center();
+        
+        addEventListener('resize', center);
+        addEventListener('load', center);
+        
+        document.fonts?.ready.then(center);
+        
+        // kapag lumiit o lumaki ang sidebar
+        const side = document.getElementById('sidebar');
+        
+        if (side) {
+            
+            new ResizeObserver(center).observe(side);
+            side.addEventListener('transitionend', center);
+        
+        }
 
-/* ── Pagpili, paghahanap, at pag-filter ng tasks ── */
-(() => {
-    const view = document.getElementById('tkView');
-    if (!view) return;
-    const rows = [...view.querySelectorAll('.tk-row')];
-    const search = view.querySelector('.tk-search');
-    const none = view.querySelector('.tk-none');
-    let filter = 'all';
+    }
 
-    const pick = row => {
-        rows.forEach(r => r.classList.toggle('on', r === row));
-        view.querySelectorAll('.tk-sp').forEach(sp => sp.hidden = sp.dataset.sp !== row.dataset.pick);
-    };
+    )
 
-    const apply = () => {
-        if (!rows.length) return;
-        const q = search.value.trim().toLowerCase();
-        rows.forEach(r => r.hidden = !(r.dataset.tags.split(' ').includes(filter) && r.dataset.text.includes(q)));
-        document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('on', b.dataset.filter === filter));
-        const shown = rows.filter(r => !r.hidden);
-        none.hidden = shown.length > 0;
-        if (shown.length && !shown.some(r => r.classList.contains('on'))) pick(shown[0]);
-    };
+    ();
 
-    rows.forEach(row => row.addEventListener('click', () => {
-        pick(row);
-        const side = view.querySelector('.tk-side');
-        if (side.offsetTop > view.querySelector('.tk-board').offsetTop + 10) side.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }));
-    search?.addEventListener('input', apply);
-    view.querySelector('.tk-sort')?.addEventListener('change', e => {
-        const key = e.target.value;
-        const list = view.querySelector('.tk-list');
-        [...rows].sort((a, b) => key === 'name'
-            ? a.dataset.name.localeCompare(b.dataset.name)
-            : a.dataset[key] - b.dataset[key]).forEach(r => list.appendChild(r));
-    });
+    /* ── Smooth open/close ng mga panel ── */
+    document.querySelectorAll('.st details').forEach(box => {
 
-    // chips sa loob ng modal, at KPI cards sa labas (binubuksan din ang modal)
-    document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
-        filter = b.dataset.filter;
-        if (search) search.value = '';
-        apply();
-        if (!view.contains(b)) tkModals.open(view, b);
-    }));
-    document.querySelectorAll('.tk-mate').forEach(b => b.addEventListener('click', () => {
-        filter = 'all';
-        if (search) search.value = b.dataset.find;
-        apply();
-        tkModals.open(view, b);
-    }));
-})();
+        if (box.closest('.st-card, .tk-sp')) 
+            
+            return;
+        
+        box.classList.add('st-panel');
+        
+        const head = box.querySelector(':scope > summary');
+        
+        let anim = null, opening = box.open;
 
-/* ── Assign modal ── */
-(() => {
-    const modal = document.getElementById('tkModal');
-    if (!modal) return;
+        head.addEventListener('click', event => {
+            
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) 
+                
+                return;
+            
+            event.preventDefault();
+            
+            const from = box.offsetHeight;
+            
+            if (anim) 
+                
+                anim.cancel();
+            
+            opening = anim ? !opening : !box.open;
+            
+            box.open = true;
+            box.classList.toggle('closing', !opening);
+            
+            const to = opening ? box.offsetHeight : head.offsetHeight + 2;
+            
+            anim = box.animate( { 
+                
+                height: [from + 'px', to + 'px'] 
+            
+            }, { 
+                
+                duration: 420, 
+                easing: 'cubic-bezier(.22,1,.36,1)' 
+            
+            }
+        
+            );
+            
+            anim.onfinish = () => {
+                
+                box.open = opening;
+                box.classList.remove('closing');
+                anim = null;
+            
+            };
+        
+        }
+    
+        );
 
-    const boxes = [...modal.querySelectorAll('input[name="employees[]"]:not(:disabled)')];
-    const all = modal.querySelector('[data-all]');
-    const count = modal.querySelector('[data-count]');
-    const sync = () => {
-        const n = boxes.filter(b => b.checked).length;
-        count.textContent = n + ' selected';
-        all.textContent = n && n === boxes.length ? 'Clear all' : 'Select all';
-    };
-    all.addEventListener('click', () => {
-        const on = !boxes.every(b => b.checked);
-        boxes.forEach(b => b.checked = on);
-        sync();
-    });
-    boxes.forEach(b => b.addEventListener('change', sync));
+    }
 
-    modal.querySelectorAll('.tk-template').forEach(b => b.addEventListener('click', () => {
-        for (const key of ['title', 'details', 'priority'])
-            modal.querySelector(`[name="${key}"]`).value = b.dataset[key];
-    }));
-})();
+    );
 
-/* ── Reports: search, export, print ── */
-document.querySelector('.rp-search')?.addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase();
-    document.querySelectorAll('.st-card').forEach(c => c.hidden = !c.textContent.toLowerCase().includes(q));
-});
-document.querySelector('[data-print]')?.addEventListener('click', () => print());
-document.querySelector('[data-csv]')?.addEventListener('click', e => {
-    // nilalagyan ng ' ang nagsisimula sa = + - @ para hindi tumakbo bilang formula sa Excel
-    const cell = v => '"' + String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
-    const text = JSON.parse(e.currentTarget.dataset.csv).map(r => r.map(cell).join(',')).join('\r\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
-    link.download = e.currentTarget.dataset.file;
-    link.click();
-    URL.revokeObjectURL(link.href);
-});
+    /* ── Pagbukas at pagsara ng mga modal ── */
+    const tkModals = (() => {
+
+        const openers = new Map();
+        const stack = [];
+        const open = (modal, from) => {
+            
+            if (stack.includes(modal)) 
+                
+                return;
+            
+            openers.set(modal, from);
+            
+            stack.push(modal);
+            
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+            
+            document.body.classList.add('tk-lock');
+            
+            setTimeout(() => (modal.querySelector('input[name="title"]') || modal.querySelector('[data-close]'))?.focus(), 150);
+        
+        };
+
+        const close = () => {
+            
+            const modal = stack.pop();
+            
+            if (!modal) 
+                
+                return;
+            
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+            
+            if (!stack.length) 
+                
+                document.body.classList.remove('tk-lock');
+            
+            openers.get(modal)?.focus();
+        
+        };
+        
+        document.querySelectorAll('[data-open]').forEach(b =>
+            
+            b.addEventListener('click', () => open(document.getElementById(b.dataset.open), b)));
+        
+        document.querySelectorAll('.tk-modal').forEach(m =>
+            
+            m.addEventListener('click', e => { 
+                
+                if (e.target === m || e.target.closest('[data-close]')) 
+                    
+                    close(); 
+                
+            }
+        
+            )
+        
+        );
+        
+        document.addEventListener('keydown', e => { 
+            
+            if (e.key === 'Escape') 
+                
+                close(); 
+            
+        }
+    
+        );
+
+        return { open };
+    
+    }
+
+    )
+    
+    ();
+
+    /* ── Pagpili, paghahanap, at pag-filter ng tasks ── */
+    (() => {
+
+        const view = document.getElementById('tkView');
+        
+        if (!view) 
+            
+            return;
+        
+        const rows = [...view.querySelectorAll('.tk-row')];
+        const search = view.querySelector('.tk-search');
+        const none = view.querySelector('.tk-none');
+        
+        let filter = 'all';
+
+        const pick = row => {
+            
+            rows.forEach(r => r.classList.toggle('on', r === row));
+            
+            view.querySelectorAll('.tk-sp').forEach(sp => sp.hidden = sp.dataset.sp !== row.dataset.pick);
+        
+        };
+
+        const apply = () => {
+            
+            if (!rows.length) 
+                
+                return;
+            
+            const q = search.value.trim().toLowerCase();
+            
+            rows.forEach(r => r.hidden = !(r.dataset.tags.split(' ').includes(filter) && r.dataset.text.includes(q)));
+            
+            document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('on', b.dataset.filter === filter));
+            
+            const shown = rows.filter(r => !r.hidden);
+            
+            none.hidden = shown.length > 0;
+            
+            if (shown.length && !shown.some(r => r.classList.contains('on'))) pick(shown[0]);
+
+        };
+
+        rows.forEach(row => row.addEventListener('click', () => {
+            
+            pick(row);
+            
+            const side = view.querySelector('.tk-side');
+            
+            if (side.offsetTop > view.querySelector('.tk-board').offsetTop + 10) 
+                
+                side.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        }
+        
+        )
+    
+        );
+
+        search?.addEventListener('input', apply);
+        
+        view.querySelector('.tk-sort')?.addEventListener('change', e => {
+            
+            const key = e.target.value;
+            const list = view.querySelector('.tk-list');
+            [...rows].sort((a, b) => key === 'name'
+                ? a.dataset.name.localeCompare(b.dataset.name)
+                : a.dataset[key] - b.dataset[key]).forEach(r => list.appendChild(r));
+        
+        }
+    
+        );
+
+        // chips sa loob ng modal, at KPI cards sa labas (binubuksan din ang modal)
+        document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+
+            filter = b.dataset.filter;
+            
+            if (search) 
+                
+                search.value = '';
+            
+            apply();
+            
+            if (!view.contains(b)) 
+                
+                tkModals.open(view, b);
+        
+        }
+    
+        )
+    
+        );
+
+        document.querySelectorAll('.tk-mate').forEach(b => b.addEventListener('click', () => {
+            
+            filter = 'all';
+            
+            if (search) 
+                
+                search.value = b.dataset.find;
+            
+            apply();
+            
+            tkModals.open(view, b);
+        
+        }
+    
+        )
+    
+        );
+
+    }
+
+    )
+    
+    ();
+
+    /* ── Assign modal ── */
+    (() => {
+
+        const modal = document.getElementById('tkModal');
+        
+        if (!modal) 
+            
+            return;
+
+        const boxes = [...modal.querySelectorAll('input[name="employees[]"]:not(:disabled)')];
+        const all = modal.querySelector('[data-all]');
+        const count = modal.querySelector('[data-count]');
+        
+        const sync = () => {
+            
+            const n = boxes.filter(b => b.checked).length;
+            
+            count.textContent = n + ' selected';
+            
+            all.textContent = n && n === boxes.length ? 'Clear all' : 'Select all';
+        
+        };
+
+        all.addEventListener('click', () => {
+            
+            const on = !boxes.every(b => b.checked);
+            
+            boxes.forEach(b => b.checked = on);
+            
+            sync();
+        
+        }
+    
+        );
+
+        boxes.forEach(b => b.addEventListener('change', sync));
+
+        modal.querySelectorAll('.tk-template').forEach(b => b.addEventListener('click', () => {
+            
+            for (const key of ['title', 'details', 'priority'])
+                
+                modal.querySelector(`[name="${key}"]`).value = b.dataset[key];
+        
+        }
+    
+        )
+    
+        );
+
+    }
+
+    )
+    
+    ();
+
+    /* ── Reports: search, export, print ── */
+    document.querySelector('.rp-search')?.addEventListener('input', e => {
+        
+        const q = e.target.value.trim().toLowerCase();
+        
+        document.querySelectorAll('.st-card').forEach(c => c.hidden = !c.textContent.toLowerCase().includes(q));
+    
+    }
+
+    );
+
+    document.querySelector('[data-print]')?.addEventListener('click', () => print());
+    document.querySelector('[data-csv]')?.addEventListener('click', e => {
+        
+        // nilalagyan ng ' ang nagsisimula sa = + - @ para hindi tumakbo bilang formula sa Excel
+        const cell = v => '"' + String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
+        const text = JSON.parse(e.currentTarget.dataset.csv).map(r => r.map(cell).join(',')).join('\r\n');
+        const link = document.createElement('a');
+        
+        link.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+        link.download = e.currentTarget.dataset.file;
+        link.click();
+        
+        URL.revokeObjectURL(link.href);
+    
+    }
+    
+    );
+    
 </script>
 <?php
     layout_end();
