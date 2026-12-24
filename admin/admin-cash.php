@@ -336,11 +336,56 @@
     }
 
     /* Glass surfaces */
-    .cd-chip,.cd-card{background:var(--g);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shade);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
-    .cd-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-    .cd-chip{display:flex;align-items:center;gap:14px;padding:16px 18px;transition:transform .25s,border-color .25s}
-    .cd-chip:hover{transform:translateY(-2px);border-color:rgba(201,168,76,.4)}
-    .cd-ic{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;border:1px solid rgba(201,168,76,.24);background:rgba(201,168,76,.11);color:var(--gold)}
+    .cd-chip,.cd-card {
+        
+        background:var(--g);
+        border:1px solid var(--line);
+        border-radius:22px;
+        box-shadow:var(--shade);
+        -webkit-backdrop-filter:blur(18px) saturate(140%);
+        backdrop-filter:blur(18px) saturate(140%)
+    
+    }
+
+    .cd-summary {
+            
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+        gap:14px
+    
+    }
+
+    .cd-chip {
+        
+        display:flex;
+        align-items:center;
+        gap:14px;
+        padding:16px 18px;
+        transition:transform .25s,border-color .25s
+    
+    }
+
+    .cd-chip:hover {
+        
+        transform:translateY(-2px);
+        border-color:rgba(201,168,76,.4)
+    
+    }
+
+    .cd-ic {
+        
+        flex:none;
+        width:42px;
+        height:42px;
+        display:grid;
+        place-items:center;
+        border-radius:14px;
+        border:1px solid rgba(201,168,76,.24);
+        background:rgba(201,168,76,.11);
+        color:var(--gold)
+    
+    }
+    
     .cd-chip small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
     .cd-chip b{display:block;margin-top:3px;font:700 26px/1 'Cormorant Garamond',serif;color:var(--cream);font-variant-numeric:lining-nums tabular-nums}
     .cd-chip:first-child b{color:var(--gold)}
