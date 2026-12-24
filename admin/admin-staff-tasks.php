@@ -1028,7 +1028,9 @@ body.tk-lock{overflow:hidden}
 
             $step = $t['status'] === 'ongoing' ? 2 : 1;
             $steps = '';
+            
             foreach (['Assigned', 'In progress', 'Completed'] as $i => $label)
+                
                 $steps .= '<li class="' . ($i < $step ? 'done' : '') . '">' . $label . '</li>';
 
             echo '<article class="st-glass tk-sp" data-sp="' . (int)$t['id'] . '"' . ($n ? ' hidden' : '') . '>'
@@ -1048,14 +1050,19 @@ body.tk-lock{overflow:hidden}
                 . '<div class="tk-desc"><span class="st-label">Task details</span><p>' . ($t['details'] ? nl2br(e($t['details'])) : 'No additional details.') . '</p></div>'
                 . ($act ? '<div class="st-row tk-act">' . $act . '</div>' : '')
                 . '</article>';
+
         }
 
         if (!$open) {
+
             $me = $person($ME['name'] ?? '');
             $myRole = $me['role'] ?: ($ME['global'] ? 'owner' : ($ME['manager'] ? 'manager' : 'staff'));
+            
             echo '<article class="st-glass tk-sp"><div class="tk-person">' . $face($me, 'lg') . '<div><span class="st-label">Signed in as</span><b>' . e($me['name'] ?: 'You') . '</b>' . $roleChip($myRole) . '</div></div>'
                 . '<div class="st-empty"><h3 style="justify-content:center;margin-bottom:8px">All clear</h3>No open tasks right now. New assignments will show up here.</div></article>';
+        
         }
+        
         echo '</div></div>';
 
         $viewHtml = '<div class="st tk-modal tk-viewer" id="tkView" aria-hidden="true"><div class="tk-view" role="dialog" aria-modal="true" aria-labelledby="tkViewTitle">'
@@ -1065,34 +1072,61 @@ body.tk-lock{overflow:hidden}
 
         /* ── Main page: buod ng open tasks + View button ── */
         echo '<div class="tk-overview"><section class="st-glass tk-box"><h3>Open tasks' . $chip((string)count($open), 'gold') . '</h3><div class="tk-prio">';
+        
         foreach (['urgent' => 'var(--red)', 'high' => 'var(--amber)', 'normal' => 'var(--blue)', 'low' => 'var(--body)'] as $key => $color)
+            
             echo '<div style="--c:' . $color . '"><span>' . $PRIORITY[$key] . '</span><b>' . count(array_filter($open, fn($t) => $t['priority'] === $key)) . '</b></div>';
+        
         echo '</div><button type="button" class="st-gold tk-view-btn" data-open="tkView">View tasks</button></section>';
 
         /* ── Team workload: sino ang puno, sino ang libre ── */
         $team = [];
+
         if ($ME['manager'])
+            
             foreach (staff_list() as $s)
-                if ($s['admin_id']) $team[(int)$s['id']] = ['name' => preg_replace('/\s*\(login:.*\)$/i', '', person_label($s)), 'find' => '', 'open' => 0, 'late' => 0];
+                
+                if ($s['admin_id']) 
+                    
+                    $team[(int)$s['id']] = [
+                        
+                        'name' => preg_replace('/\s*\(login:.*\)$/i', '', person_label($s)), 
+                        'find' => '', 
+                        'open' => 0, 
+                        'late' => 0
+                        
+                    ];
 
         foreach ($open as $t) {
+            
             $id = (int)$t['employee_id'];
             $name = $t['full_name'] ?? 'Removed employee';
             $team[$id] ??= ['name' => $name, 'find' => '', 'open' => 0, 'late' => 0];
             $team[$id]['find'] = mb_strtolower($name);
             $team[$id]['open']++;
-            if ($isLate($t)) $team[$id]['late']++;
+            
+            if ($isLate($t)) 
+                
+                $team[$id]['late']++;
+        
         }
+        
         uasort($team, fn($a, $b) => $b['open'] <=> $a['open']);
 
         if ($team) {
+            
             echo '<section class="st-glass tk-box"><h3>Team workload' . $chip(count($team) . ' people', 'gold') . '</h3><div class="tk-people-grid">';
+            
             foreach ($team as $m)
+                
                 echo '<button type="button" class="tk-mate" data-find="' . e($m['find']) . '"' . ($m['open'] ? '' : ' disabled') . '>'
                     . '<span class="st-face sm">' . e(mb_strtoupper(mb_substr($m['name'], 0, 1))) . '</span><span><b>' . e($m['name']) . '</b>'
                     . '<small class="' . ($m['late'] ? 'bad' : '') . '">' . ($m['open'] ? $m['open'] . ' open' . ($m['late'] ? ' · ' . $m['late'] . ' overdue' : '') : 'Available') . '</small></span></button>';
+            
             echo '</div></section>';
+        
         }
+        
         echo '</div>';
 
     } elseif ($tab === 'checklists') {
@@ -1106,14 +1140,20 @@ body.tk-lock{overflow:hidden}
             . ($items ? $chip("$allDone of " . count($items) . ' done', $allDone === count($items) ? 'good' : 'gold') : '') . '</div>';
 
         if ($ME['manager'])
+            
             panel('+ Add checklist item', form('add_item', select('Branch', 'branch', my_branches()) . select('Checklist', 'kind', $KIND) . field('Item', 'label'), 'Add item'));
 
         echo '<div class="st-grid">';
 
         foreach (BRANCHES as $bk => $bn) {
+
             foreach ($KIND as $kk => $kn) {
+                
                 $list = array_filter($items, fn($i) => $i['branch'] === $bk && $i['kind'] === $kk);
-                if (!$list) continue;
+                
+                if (!$list) 
+                    
+                    continue;
 
                 $done = count(array_filter($list, fn($i) => $i['done_at']));
 
@@ -1121,20 +1161,30 @@ body.tk-lock{overflow:hidden}
                     . '<div class="st-bar"><i style="width:' . round($done / count($list) * 100) . '%"></i></div><div class="st-scroll">';
 
                 foreach ($list as $i) {
+
                     $act = $day === $today && isset(my_branches()[$bk]) ? btn('toggle_item', ['id' => $i['id']], $i['done_at'] ? 'Undo' : 'Mark done', $i['done_at'] ? '' : 'primary') : '';
-                    if ($handles($bk)) $act .= btn('remove_item', ['id' => $i['id']], 'Remove', 'danger', 'Remove this item from the checklist?');
+                    
+                    if ($handles($bk)) 
+                        
+                        $act .= btn('remove_item', ['id' => $i['id']], 'Remove', 'danger', 'Remove this item from the checklist?');
 
                     echo '<div class="st-item' . ($i['done_at'] ? ' done' : '') . '"><div class="st-tick"><div><span class="st-name">' . e($i['label']) . '</span>'
                         . '<small>' . ($i['done_at'] ? 'Done by ' . e($i['done_by']) . ' · ' . e(dt($i['done_at'], 'g:i A')) : 'Not done') . '</small></div></div>'
                         . '<div class="st-row">' . $act . '</div></div>';
+                
                 }
 
                 echo '</div></section>';
+            
             }
+        
         }
 
         echo '</div>';
-        if (!$items) echo '<div class="st-empty">No checklist items yet.</div>';
+        
+        if (!$items) 
+            
+            echo '<div class="st-empty">No checklist items yet.</div>';
 
     } else {
 
@@ -1146,38 +1196,63 @@ body.tk-lock{overflow:hidden}
         $done = all("$base AND t.status = 'completed' AND DATE(t.completed_at) BETWEEN ? AND ? ORDER BY t.completed_at DESC", array_merge($p, [$from, $to]));
         $onTime = count(array_filter($done, fn($t) => !$t['due_at'] || $t['completed_at'] <= $t['due_at']));
 
-        $numbers(['Completed' => count($done), 'On time' => $onTime, 'Late' => count($done) - $onTime]);
+        $numbers( [
+            
+            'Completed' => count($done), 
+            'On time' => $onTime, 
+            'Late' => count($done) - $onTime
+            
+        ]
+        
+        );
 
         if ($done) {
+            
             $rate = round($onTime / count($done) * 100);
             $perf = [];
+
             $csv = [['Task', 'Employee', 'Deadline', 'Completed', 'Result', 'Remarks']];
+            
             foreach ($done as $t) {
+                
                 $name = $t['full_name'] ?? '—';
                 $late = $t['due_at'] && $t['completed_at'] > $t['due_at'];
                 $perf[$name] ??= ['done' => 0, 'ontime' => 0];
                 $perf[$name]['done']++;
-                if (!$late) $perf[$name]['ontime']++;
+                
+                if (!$late) 
+                    
+                    $perf[$name]['ontime']++;
+                
                 $csv[] = [$t['title'], $name, $t['due_at'] ?? '', $t['completed_at'], $late ? 'Late' : 'On time', $t['remarks'] ?? ''];
+            
             }
+            
             uasort($perf, fn($a, $b) => [$b['done'], $b['ontime']] <=> [$a['done'], $a['ontime']]);
 
             echo '<section class="st-group"><h3>Team performance' . $chip("$rate% on time", 'gold') . '</h3><div class="st-bar"><i style="width:' . $rate . '%"></i></div>'
                 . '<div class="st-perf"><table class="st-table"><thead><tr><th>Employee</th><th>Done</th><th>On time</th><th>Rate</th></tr></thead><tbody>';
+            
             foreach ($perf as $name => $r)
+                
                 echo '<tr><td>' . e($name) . '</td><td>' . $r['done'] . '</td><td>' . $r['ontime'] . '</td><td>' . round($r['ontime'] / $r['done'] * 100) . '%</td></tr>';
+            
             echo '</tbody></table></div></section>';
 
             echo '<div class="st-tools"><input type="search" class="rp-search" placeholder="Search reports…" aria-label="Search reports">'
                 . '<button type="button" class="st-gold" data-csv="' . e(json_encode($csv, JSON_INVALID_UTF8_SUBSTITUTE)) . '" data-file="' . e("task-report_{$from}_{$to}.csv") . '">Export CSV</button>'
                 . '<button type="button" class="btn" data-print style="min-height:44px;padding:0 20px">Print</button></div>';
+        
         } else {
+            
             echo '<div class="st-empty">No completed tasks in this period.</div>';
+        
         }
 
         echo '<div class="st-grid">';
 
         foreach ($done as $t) {
+
             $late = $t['due_at'] && $t['completed_at'] > $t['due_at'];
             $name = $t['full_name'] ?? '—';
 
@@ -1186,15 +1261,18 @@ body.tk-lock{overflow:hidden}
                 . '<p>' . nl2br(e($t['remarks'])) . '</p>'
                 . ($handles($t['branch']) ? '<div class="st-row">' . btn('reopen', ['id' => $t['id']], 'Reopen') . '</div>' : '')
                 . '</article>';
+        
         }
 
         echo '</div>';
+    
     }
 
     echo '</div>';
     echo $viewHtml ?? '';
     echo $modalHtml;
 ?>
+
 <script>
 /* ── Gitnang-gitna sa tabi ng sidebar, anuman ang wrapper ng layout ── */
 (() => {
