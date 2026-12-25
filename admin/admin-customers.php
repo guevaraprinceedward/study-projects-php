@@ -201,31 +201,204 @@
         place-items:center
     
     }
+
+    .sb-title,.topbar-title,.section-title,.stat-value,.profile-name {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-weight:700;
+        color:var(--cream)
     
-    .sb-title,.topbar-title,.section-title,.stat-value,.profile-name{font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--cream)}
-    .sb-title span{color:#e05a5a}
-    .sb-sub,.sb-nav-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-    .sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
-    .sb-nav:hover{scrollbar-color:rgba(255,255,255,.12) transparent}
-    .sb-nav>*{flex-shrink:0}
-    .sb-nav-label{padding:10px 10px 4px}
-    .sb-footer{padding:10px;border-top:1px solid var(--border)}
-    .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:13.5px;white-space:nowrap;transition:.2s}
-    .nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
-    .nav-item.active{background:rgba(192,57,43,.12);color:#e05a5a}
-    .nav-item.logout,.nav-group.has-active>.nav-toggle{color:#e05a5a}
-    .nav-icon{width:20px;height:20px;display:grid;place-items:center;flex-shrink:0}
-    .nav-badge{margin-left:auto;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
-    .nav-toggle{width:100%;background:none;border:none;font-family:inherit;cursor:pointer;text-align:left}
-    .nav-chevron{margin-left:auto;display:flex;transition:transform .3s}
-    .nav-group.open>.nav-toggle .nav-chevron{transform:rotate(180deg)}
-    .nav-group.open>.nav-toggle .nav-badge{display:none}
-    .nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}
-    .nav-group.open>.nav-sub{grid-template-rows:1fr}
-    .nav-sub-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px;margin-left:22px;border-left:1px solid var(--border);visibility:hidden;opacity:0;transition:.35s}
-    .nav-group.open>.nav-sub>.nav-sub-inner{visibility:visible;opacity:1}
-    .nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-    .nav-sub .nav-icon svg{width:15px;height:15px}
+    }
+
+    .sb-title span {
+        
+        color:#e05a5a
+    
+    }
+
+    .sb-sub,.sb-nav-label {
+        
+        font-size:10px;
+        letter-spacing:.14em;
+        text-transform:uppercase;
+        color:var(--muted)
+    
+    }
+
+    .sb-nav {
+            
+        flex:1;
+        padding:14px 10px;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        overflow-y:auto;
+        scrollbar-width:thin;
+        scrollbar-color:transparent transparent
+    
+    }
+
+    .sb-nav:hover {
+        
+        scrollbar-color:rgba(255,255,255,.12) transparent
+    
+    }
+
+    .sb-nav>* {
+        
+        flex-shrink:0
+    
+    }
+
+    .sb-nav-label {
+        
+        padding:10px 10px 4px
+    
+    }
+
+    .sb-footer {
+        
+        padding:10px;
+        border-top:1px solid var(--border)
+    
+    }
+
+    .nav-item {
+        
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:11px 12px;
+        border-radius:10px;
+        text-decoration:none;
+        color:var(--muted);
+        font-size:13.5px;
+        white-space:nowrap;
+        transition:.2s
+    
+    }
+
+    .nav-item:hover {
+        
+        background:rgba(255,255,255,.05);
+        color:var(--text)
+    
+    }
+
+    .nav-item.active {
+        
+        background:rgba(192,57,43,.12);
+        color:#e05a5a
+    
+    }
+
+    .nav-item.logout,.nav-group.has-active>.nav-toggle {
+        
+        color:#e05a5a
+    
+    }
+
+    .nav-icon {
+        
+        width:20px;
+        height:20px;
+        display:grid;
+        place-items:center;
+        flex-shrink:0
+    
+    }
+
+    .nav-badge {
+        
+        margin-left:auto;
+        background:#c0392b;
+        color:#fff;
+        border-radius:10px;
+        padding:1px 7px;
+        font-size:10px
+    
+    }
+
+    .nav-toggle {
+        
+        width:100%;
+        background:none;
+        border:none;
+        font-family:inherit;
+        cursor:pointer;
+        text-align:left
+    
+    }
+
+    .nav-chevron {
+        
+        margin-left:auto;
+        display:flex;
+        transition:transform .3s
+    
+    }
+
+    .nav-group.open>.nav-toggle .nav-chevron {
+        
+        transform:rotate(180deg)
+    
+    }
+
+    .nav-group.open>.nav-toggle .nav-badge {
+        
+        display:none
+    
+    }
+
+    .nav-sub {
+        
+        display:grid;
+        grid-template-rows:0fr;
+        transition:grid-template-rows .35s
+    
+    }
+
+    .nav-group.open>.nav-sub {
+        
+        grid-template-rows:1fr
+    
+    }
+
+    .nav-sub-inner {
+        
+        overflow:hidden;
+        min-height:0;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        margin-left:22px;
+        border-left:1px solid var(--border);
+        visibility:hidden;
+        opacity:0;
+        transition:.35s
+    
+    }
+
+    .nav-group.open>.nav-sub>.nav-sub-inner {
+        
+        visibility:visible;
+        opacity:1
+    
+    }
+
+    .nav-sub .nav-item {
+        
+        padding:9px 12px 9px 18px;
+        font-size:13px
+    
+    }
+
+    .nav-sub .nav-icon svg {
+        
+        width:15px;
+        height:15px
+    
+    }
 
 #mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1}
 .topbar{position:sticky;top:0;z-index:100;height:72px;padding:0 32px;display:flex;align-items:center;gap:12px;background:rgba(12,13,12,.6);backdrop-filter:var(--blur);border-bottom:1px solid var(--border)}
@@ -405,64 +578,122 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const note = text => `<div class="empty">${text}</div>`;
 
-document.querySelectorAll('.nav-toggle').forEach(btn => btn.addEventListener('click', () => {
-    btn.setAttribute('aria-expanded', btn.closest('.nav-group').classList.toggle('open'));
-}));
-$('menuBtn').onclick = () => document.body.classList.add('sb-open');
-$('sbShade').onclick = () => document.body.classList.remove('sb-open');
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const note = text => `<div class="empty">${text}</div>`;
 
-function filterTable() {
-    const q = $('searchInput').value.toLowerCase();
-    document.querySelectorAll('#custTable tbody tr[data-name]').forEach(r => {
-        r.style.display = r.dataset.name.includes(q) ? '' : 'none';
-    });
-}
+    document.querySelectorAll('.nav-toggle').forEach(btn => btn.addEventListener('click', () => {
 
-let currentId = null;
+        btn.setAttribute('aria-expanded', btn.closest('.nav-group').classList.toggle('open'));
+    
+    }
 
-function openCustomer(btn) {
-    const { id, name, orders, spent, fav } = btn.dataset;
-    currentId = id;
-    $('pAvatar').textContent = name.substring(0, 2).toUpperCase();
-    $('pName').textContent = name;
-    $('pSub').textContent = 'Customer ID #' + id;
-    $('pOrders').textContent = orders + ' orders';
-    $('pSpent').textContent = '₱' + Number(spent).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    $('pFav').textContent = fav;
-    $('histList').innerHTML = note('Loading…');
-    $('custModal').classList.add('show');
+    )
 
-    fetch('customer_handler.php?action=get_orders&user_id=' + id)
-        .then(r => r.json())
-        .then(data => {
-            if (currentId !== id) return;
-            if (!data.success || !data.orders || !data.orders.length) {
-                $('histList').innerHTML = note('No order history yet.');
-                return;
+    );
+    
+    $('menuBtn').onclick = () => document.body.classList.add('sb-open');
+    $('sbShade').onclick = () => document.body.classList.remove('sb-open');
+
+    function filterTable() {
+
+        const q = $('searchInput').value.toLowerCase();
+        
+        document.querySelectorAll('#custTable tbody tr[data-name]').forEach(r => {
+            
+            r.style.display = r.dataset.name.includes(q) ? '' : 'none';
+        
+        }
+    
+        );
+
+    }
+
+    let currentId = null;
+
+    function openCustomer(btn) {
+
+        const { id, name, orders, spent, fav } = btn.dataset;
+        currentId = id;
+        
+        $('pAvatar').textContent = name.substring(0, 2).toUpperCase();
+        $('pName').textContent = name;
+        $('pSub').textContent = 'Customer ID #' + id;
+        $('pOrders').textContent = orders + ' orders';
+        $('pSpent').textContent = '₱' + Number(spent).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        $('pFav').textContent = fav;
+        $('histList').innerHTML = note('Loading…');
+        $('custModal').classList.add('show');
+
+        fetch('customer_handler.php?action=get_orders&user_id=' + id)
+            
+            .then(r => r.json())
+            
+            .then(data => {
+                
+                if (currentId !== id) 
+                    
+                    return;
+                
+                if (!data.success || !data.orders || !data.orders.length) {
+                    
+                    $('histList').innerHTML = note('No order history yet.');
+                    
+                    return;
+                
+                }
+
+                $('histList').innerHTML = data.orders.map(o => {
+                    
+                    const date = new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    const branch = o.branch || 'laguna';
+                    
+                    return `<div class="hist-row">
+                        <div><span class="sub">#ORD-${esc(String(o.id).padStart(4, '0'))}</span> · <b>${date}</b> · ${esc(branch.charAt(0).toUpperCase() + branch.slice(1))}</div>
+                        <div><span class="order-status ${esc(o.status)}">${esc(o.status)}</span><span class="money">₱${parseFloat(o.total).toFixed(2)}</span></div>
+                    </div>`;
+                
+                }
+            
+                ).join('');
+            
             }
-            $('histList').innerHTML = data.orders.map(o => {
-                const date = new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                const branch = o.branch || 'laguna';
-                return `<div class="hist-row">
-                    <div><span class="sub">#ORD-${esc(String(o.id).padStart(4, '0'))}</span> · <b>${date}</b> · ${esc(branch.charAt(0).toUpperCase() + branch.slice(1))}</div>
-                    <div><span class="order-status ${esc(o.status)}">${esc(o.status)}</span><span class="money">₱${parseFloat(o.total).toFixed(2)}</span></div>
-                </div>`;
-            }).join('');
-        })
-        .catch(() => { if (currentId === id) $('histList').innerHTML = note('Failed to load history.'); });
-}
+        
+            )
 
-function closeCustomer() { $('custModal').classList.remove('show'); }
+            .catch(() => { 
+                
+                if (currentId === id) 
+                    
+                    $('histList').innerHTML = note('Failed to load history.'); 
+                
+            }
+        
+            );
 
-document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    closeCustomer();
-    document.body.classList.remove('sb-open');
-});
+    }
+
+    function closeCustomer() { 
+        
+        $('custModal').classList.remove('show'); 
+    
+    }
+
+    document.addEventListener('keydown', e => {
+        
+        if (e.key !== 'Escape') 
+            
+            return;
+        
+        closeCustomer();
+        
+        document.body.classList.remove('sb-open');
+    
+    }
+    
+    );
+    
 </script>
 </body>
 </html>
