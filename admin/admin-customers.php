@@ -400,13 +400,78 @@
     
     }
 
-#mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1}
-.topbar{position:sticky;top:0;z-index:100;height:72px;padding:0 32px;display:flex;align-items:center;gap:12px;background:rgba(12,13,12,.6);backdrop-filter:var(--blur);border-bottom:1px solid var(--border)}
-.topbar-title{font-size:26px}
-.topbar-user{margin-left:auto;font-size:12.5px;color:var(--muted)}
-.topbar-user b{color:var(--gold);font-weight:500}
-.menu-btn{display:none;width:42px;height:42px;flex:none;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--cream);font-size:20px;cursor:pointer}
-.page-body{max-width:1300px;margin:0 auto;padding:28px 32px 60px;display:flex;flex-direction:column;gap:26px}
+    #mainContent {
+        
+        margin-left:var(--sidebar-w);
+        flex:1;
+        min-width:0;
+        position:relative;
+        z-index:1
+    
+    }
+
+    .topbar {
+        
+        position:sticky;
+        top:0;
+        z-index:100;
+        height:72px;
+        padding:0 32px;
+        display:flex;
+        align-items:center;
+        gap:12px;
+        background:rgba(12,13,12,.6);
+        backdrop-filter:var(--blur);
+        border-bottom:1px solid var(--border)
+    
+    }
+
+    .topbar-title {
+        
+        font-size:26px
+    
+    }
+    
+    .topbar-user {
+        
+        margin-left:auto;
+        font-size:12.5px;
+        color:var(--muted)
+    
+    }
+
+    .topbar-user b {
+        
+        color:var(--gold);
+        font-weight:500
+    
+    }
+
+    .menu-btn {
+        
+        display:none;
+        width:42px;
+        height:42px;
+        flex:none;
+        border:1px solid var(--border);
+        border-radius:10px;
+        background:transparent;
+        color:var(--cream);
+        font-size:20px;
+        cursor:pointer
+    
+    }
+
+    .page-body {
+        
+        max-width:1300px;
+        margin:0 auto;
+        padding:28px 32px 60px;
+        display:flex;
+        flex-direction:column;
+        gap:26px
+    
+    }
 
 .stat-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .stat-card,.table-card,.detail-block,.history-list{background:var(--glass);border:1px solid var(--border);border-radius:16px}
@@ -693,7 +758,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
     }
     
     );
-    
+
 </script>
 </body>
 </html>
