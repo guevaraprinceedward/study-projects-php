@@ -212,188 +212,37 @@
 ?>
 <style>
 
-    /* ══ CASH DRAWER — glass, centered, clean ══ */
-    body {
-        
-        background-image:radial-gradient(560px 440px at 22% 12%,rgba(201,168,76,.15),transparent 70%),radial-gradient(600px 480px at 94% 38%,rgba(106,170,82,.09),transparent 70%),radial-gradient(640px 500px at 50% 96%,rgba(192,57,43,.10),transparent 70%);
-        background-attachment:fixed
-    
-    }
+/* ══ CASH DRAWER — glass, centered, clean ══ */
+body.cd-lock{overflow:hidden}
+.topbar{background:rgba(11,11,9,.55);border-bottom-color:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.page{width:100%;max-width:1240px;margin-inline:auto}
 
-    body.cd-lock {
-        
-        overflow:hidden
-    
-    }
+.cd{--g:rgba(255,255,255,.055);--line:rgba(255,255,255,.10);--shade:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);--ease:cubic-bezier(.22,1,.36,1);--cream:#f0ead8;--gold:#c9a84c;--dim:#a6a390;--green:#6aaa52;--red:#e05a5a;display:flex;flex-direction:column;gap:22px;width:100%;max-width:1120px;margin:0 auto}
+.cd *,.cd *::before,.cd *::after{box-sizing:border-box}
 
-    .topbar {
-        
-        background:rgba(11,11,9,.55);
-        border-bottom-color:rgba(255,255,255,.07);
-        -webkit-backdrop-filter:blur(20px);
-        backdrop-filter:blur(20px)
-    
-    }
+/* Header */
+.cd-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.cd-head h2{margin:0;font:700 34px/1.1 'Cormorant Garamond',serif;color:var(--cream);display:block}
+.cd-head h2::after{display:none}
+.cd-head p{margin-top:4px;font-size:12.5px;color:var(--dim)}
+.cd-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:22px;border:1px solid rgba(201,168,76,.4);background:rgba(201,168,76,.10);color:#e0c377;font:500 12.5px 'Jost',sans-serif;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .2s,transform .3s var(--ease)}
+.cd-pill:hover{background:rgba(201,168,76,.22);transform:translateY(-1px)}
+.cd-pill:focus-visible,.cd-x:focus-visible,.cd-tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-    .page {
-        
-        width:100%;
-        max-width:1240px;
-        margin-inline:auto
-    
-    }
-
-    .cd {
-        
-        --g:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
-        --line:rgba(255,255,255,.10);
-        --shade:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
-        --ease:cubic-bezier(.22,1,.36,1);
-        --cream:#f0ead8;
-        --gold:#c9a84c;
-        --dim:#a6a390;
-        --green:#6aaa52;
-        --red:#e05a5a;
-        display:flex;
-        flex-direction:column;
-        gap:22px;
-        width:100%;
-        max-width:1120px;
-        margin:0 auto
-    
-    }
-
-    .cd *,.cd *::before,.cd *::after {
-        
-        box-sizing:border-box
-    
-    }
-
-    /* Header */
-    .cd-head {
-        
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:16px;
-        flex-wrap:wrap
-    
-    }
-
-    .cd-head h2 {
-        
-        margin:0;
-        font:700 34px/1.1 'Cormorant Garamond',serif;
-        color:var(--cream);
-        display:block
-    
-    }
-
-    .cd-head h2::after {
-        
-        display:none
-    
-    }
-
-    .cd-head p {
-        
-        margin-top:4px;
-        font-size:12.5px;
-        color:var(--dim)
-    
-    }
-
-    .cd-pill {
-        
-        display:inline-flex;
-        align-items:center;
-        gap:8px;
-        padding:10px 18px;
-        border-radius:22px;
-        border:1px solid rgba(201,168,76,.4);
-        background:rgba(201,168,76,.10);
-        color:#e0c377;
-        font:500 12.5px 'Jost',sans-serif;
-        letter-spacing:.04em;
-        text-decoration:none;
-        cursor:pointer;
-        transition:background .2s,transform .3s var(--ease)
-    
-    }
-
-    .cd-pill:hover {
-        
-        background:rgba(201,168,76,.22);
-        transform:translateY(-1px)
-    
-    }
-
-    .cd-pill:focus-visible,.cd-x:focus-visible,.cd-tab:focus-visible {
-        
-        outline:2px solid var(--gold);
-        outline-offset:2px
-    
-    }
-
-    /* Glass surfaces */
-    .cd-chip,.cd-card {
-        
-        background:var(--g);
-        border:1px solid var(--line);
-        border-radius:22px;
-        box-shadow:var(--shade);
-        -webkit-backdrop-filter:blur(18px) saturate(140%);
-        backdrop-filter:blur(18px) saturate(140%)
-    
-    }
-
-    .cd-summary {
-            
-        display:grid;
-        grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-        gap:14px
-    
-    }
-
-    .cd-chip {
-        
-        display:flex;
-        align-items:center;
-        gap:14px;
-        padding:16px 18px;
-        transition:transform .25s,border-color .25s
-    
-    }
-
-    .cd-chip:hover {
-        
-        transform:translateY(-2px);
-        border-color:rgba(201,168,76,.4)
-    
-    }
-
-    .cd-ic {
-        
-        flex:none;
-        width:42px;
-        height:42px;
-        display:grid;
-        place-items:center;
-        border-radius:14px;
-        border:1px solid rgba(201,168,76,.24);
-        background:rgba(201,168,76,.11);
-        color:var(--gold)
-    
-    }
-    
-    .cd-chip small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-    .cd-chip b{display:block;margin-top:3px;font:700 26px/1 'Cormorant Garamond',serif;color:var(--cream);font-variant-numeric:lining-nums tabular-nums}
-    .cd-chip:first-child b{color:var(--gold)}
-    .cd-main{display:flex;flex-direction:column;gap:20px}
+/* Glass surfaces */
+.cd-chip,.cd-card{background:var(--g);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shade);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+.cd-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.cd-chip{display:flex;align-items:center;gap:14px;padding:16px 18px;transition:transform .25s,border-color .25s}
+.cd-chip:hover{transform:translateY(-2px);border-color:rgba(201,168,76,.4)}
+.cd-ic{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;border:1px solid rgba(201,168,76,.24);background:rgba(201,168,76,.11);color:var(--gold)}
+.cd-chip small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cd-chip b{display:block;margin-top:3px;font:700 26px/1 'Cormorant Garamond',serif;color:var(--cream);font-variant-numeric:lining-nums tabular-nums}
+.cd-chip:first-child b{color:var(--gold)}
+.cd-main{display:flex;flex-direction:column;gap:20px}
 
 /* Register card */
 .cd-card{position:relative;overflow:hidden}
-.cd-reg::before{content:'';position:absolute;left:24px;right:24px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.55}
+.cd-reg::before{content:'';position:absolute;left:24px;top:0;width:64px;height:2px;border-radius:0 0 2px 2px;background:var(--gold)}
 .cd-reg-head{display:flex;align-items:center;gap:14px;padding:20px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
 .cd-avatar{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(201,168,76,.4);background:rgba(201,168,76,.09);font:700 20px 'Cormorant Garamond',serif;color:var(--gold)}
 .cd-reg-title{min-width:0;flex:1}
@@ -473,7 +322,7 @@
 /* Slide-in panel: Open a cash drawer */
 .cd-veil{position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s linear .35s}
 .cd-veil.open{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
-.cd-sheet{position:fixed;top:0;right:0;bottom:0;z-index:300;width:min(440px,100vw);display:flex;flex-direction:column;gap:22px;padding:26px 26px 30px;overflow-y:auto;background:linear-gradient(160deg,rgba(40,38,28,.86),rgba(16,16,13,.92));border-left:1px solid rgba(255,255,255,.12);box-shadow:-30px 0 70px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%);transform:translateX(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s linear .5s}
+.cd-sheet{position:fixed;top:0;right:0;bottom:0;z-index:300;width:min(440px,100vw);display:flex;flex-direction:column;gap:22px;padding:26px 26px 30px;overflow-y:auto;background:rgba(20,20,16,.74);border-left:1px solid rgba(255,255,255,.12);box-shadow:-30px 0 70px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%);transform:translateX(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s linear .5s}
 .cd-sheet.open{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
 .cd-sheet-hd{display:flex;align-items:flex-start;gap:14px}
 .cd-sheet-hd div{flex:1;min-width:0}
@@ -501,6 +350,28 @@
     .cd-sheet{padding:20px 18px 26px}
 }
 @media(prefers-reduced-motion:reduce){.cd *,.cd *::before,.cd *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Cash animation */
+.cd-fx{position:fixed;inset:0;z-index:400;pointer-events:none;overflow:hidden}
+.cd-coin,.cd-bill{position:absolute;display:grid;place-items:center;font:700 12px 'Jost',sans-serif;border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 18px rgba(0,0,0,.35);will-change:transform,opacity}
+.cd-coin{width:24px;height:24px;border-radius:50%;background:rgba(201,168,76,.95);color:#17130a}
+.cd-bill{width:38px;height:22px;border-radius:5px;background:rgba(106,170,82,.95);color:#0d1a08}
+.cd button:active,.cd .cd-pill:active{transform:scale(.97)}
+
+/* Cash mix bar */
+.cd-mix{display:flex;height:8px;margin:16px 28px 0;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.07)}
+.cd-mix i{display:block;height:100%;transition:width .8s var(--ease)}
+.cd-mix .o,.cd-key .o::before{background:#8a6f2e}.cd-mix .s,.cd-key .s::before{background:var(--green)}.cd-mix .i,.cd-key .i::before{background:#60a5fa}
+.cd-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 28px 0;font-size:11px;color:var(--dim)}
+.cd-key span::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%}
+
+/* Sheet extras */
+.cd-quick{display:flex;flex-wrap:wrap;gap:8px}
+.cd-qa{padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font:500 12px 'Jost',sans-serif;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.cd-qa:hover{border-color:rgba(201,168,76,.5);color:#e0c377;background:rgba(201,168,76,.08)}
+.cd-sheet-ft{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;line-height:1.5;color:var(--dim);text-align:center}
+@media(max-width:600px){.cd-mix,.cd-key{margin-left:16px;margin-right:16px}}
 
 </style>
 
@@ -540,6 +411,8 @@
             $s = $d['s'];
             $m = $d['m'];
             $branchName = BRANCHES[$s['branch']] ?? ucfirst((string)$s['branch']);
+            $gross = max(0.01, (float)$s['opening'] + $m['sales'] + $m['in']);
+            $pct = fn($v) => round(max(0, (float)$v) / $gross * 100, 2);
             $types = ['in' => 'Cash received (not from orders)'] + ($ME['manager'] ? ['out' => 'Withdrawal / cash release'] : []);
 
         ?>
@@ -559,6 +432,8 @@
 
                 <div class="cd-reg-left">
                     <div class="cd-hero"><small>Expected in drawer</small><b><?= e(peso($m['expected'])) ?></b></div>
+                    <div class="cd-mix" aria-hidden="true"><i class="o" style="width:<?= $pct($s['opening']) ?>%"></i><i class="s" style="width:<?= $pct($m['sales']) ?>%"></i><i class="i" style="width:<?= $pct($m['in']) ?>%"></i></div>
+                    <div class="cd-key"><span class="o">Opening</span><span class="s">Cash sales</span><span class="i">Cash in</span></div>
                     <div class="cd-ledger">
                         <div class="cd-row"><span>Opening balance</span><i></i><b><?= e(peso($s['opening'])) ?></b></div>
                         <div class="cd-row plus"><span>+ Cash sales</span><i></i><b><?= e(peso($m['sales'])) ?></b></div>
@@ -637,6 +512,7 @@
             <button type="button" class="cd-x" id="cdClose" aria-label="Close panel">&#10005;</button>
         </div>
         <?= $openForm ?>
+        <p class="cd-sheet-ft">Your opening balance is recorded with your name and the time you open the drawer.</p>
     </aside>
     <?php endif; ?>
 
@@ -708,6 +584,68 @@
 
         });
 
+        // Cash animation sa bawat button
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const layer = document.createElement('div');
+
+        layer.className = 'cd-fx';
+        document.body.append(layer);
+
+        function burst(x, y) {
+
+            if (reduce)
+
+                return;
+
+            for (let i = 0; i < 9; i++) {
+
+                const el = document.createElement('span');
+                const dx = (Math.random() - .5) * 170, rise = 90 + Math.random() * 90, rot = (Math.random() - .5) * 160;
+
+                el.className = i % 3 === 0 ? 'cd-bill' : 'cd-coin';
+                el.textContent = '₱';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                layer.append(el);
+
+                el.animate([
+
+                    { transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 0 },
+                    { transform: `translate(calc(-50% + ${dx * .4}px),calc(-50% - ${rise * .45}px)) scale(1) rotate(${rot * .5}deg)`, opacity: 1, offset: .25 },
+                    { transform: `translate(calc(-50% + ${dx}px),calc(-50% - ${rise}px)) scale(.85) rotate(${rot}deg)`, opacity: 0 }
+
+                ], { duration: 900 + Math.random() * 350, delay: i * 35, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).onfinish = () => el.remove();
+
+            }
+
+        }
+
+        document.addEventListener('click', e => {
+
+            const b = e.target.closest('.cd button, .cd a.cd-pill');
+
+            if (!b || b.disabled)
+
+                return;
+
+            const r = b.getBoundingClientRect();
+            const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+
+            burst(x, y);
+
+            // Hintayin saglit ang animation bago i-submit ang valid na form
+            const f = b.form;
+
+            if (!reduce && b.type === 'submit' && f && !f.dataset.cdGo && !f.dataset.confirm && f.checkValidity()) {
+
+                e.preventDefault();
+                f.dataset.cdGo = '1';
+                setTimeout(() => f.requestSubmit(), 520);
+
+            }
+
+        });
+
         // Slide-in panel para sa Open a cash drawer
         const sheet = document.getElementById('cdSheet'), veil = document.getElementById('cdVeil');
 
@@ -716,6 +654,32 @@
             return;
 
         let trigger = null;
+
+        // Mabilisang amount sa opening balance
+        const opening = sheet.querySelector('input[name="opening_balance"]');
+
+        if (opening) {
+
+            const quick = document.createElement('div');
+
+            quick.className = 'cd-quick';
+            quick.innerHTML = [500, 1000, 2000, 5000].map(v => `<button type="button" class="cd-qa" data-amt="${v}">₱${v.toLocaleString('en-PH')}</button>`).join('');
+            opening.closest('label').after(quick);
+            quick.addEventListener('click', e => {
+
+                const q = e.target.closest('.cd-qa');
+
+                if (q) {
+
+                    opening.value = q.dataset.amt;
+                    opening.focus();
+
+                }
+
+            });
+
+        }
+
 
         function setSheet(on) {
 
@@ -734,37 +698,12 @@
 
         }
 
-        document.querySelectorAll('[data-open-sheet]').forEach(b => b.addEventListener('click', () => { 
-            
-            trigger = b; 
-            
-            setSheet(true); 
-        
-        }
-    
-        )
-    
-        );
-
+        document.querySelectorAll('[data-open-sheet]').forEach(b => b.addEventListener('click', () => { trigger = b; setSheet(true); }));
         document.getElementById('cdClose').addEventListener('click', () => setSheet(false));
-        
         veil.addEventListener('click', () => setSheet(false));
-        
-        document.addEventListener('keydown', e => { 
-            
-            if (e.key === 'Escape' && sheet.classList.contains('open')) 
-                
-                setSheet(false); 
-            
-        }
-    
-        );
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) setSheet(false); });
 
-    }
-
-    )
-    
-    ();
+    })();
 
 </script>
 <?php

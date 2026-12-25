@@ -1,36 +1,59 @@
 <?php
+
     include 'admin-config.php';
     requireAdmin();
 
     $currentPage = basename($_SERVER['PHP_SELF']);
     $isOwner = ($_SESSION['admin']['role'] ?? '') === 'owner';
+    
     /* Used by admin-nav.php */
     $ordOpen = in_array($currentPage, ['admin-orders.php', 'admin-delivery.php']);
     $invOpen = in_array($currentPage, ['admin-inventory.php', 'admin-products.php']);
     $attOpen = in_array($currentPage, ['admin-attendance.php', 'admin-leave-overtime.php']);
 
     function countOf($sql) {
+        
         global $conn;
-        try { return (int)$conn->query($sql)->fetch_assoc()['c']; } catch (Throwable $e) { return 0; }
+        
+        try { 
+            
+            return (int)$conn->query($sql)->fetch_assoc()['c']; 
+            
+        } catch (Throwable $e) { 
+            
+            return 0; 
+            
+        }
+
     }
 
     $pendingCount = $isOwner
         ? countOf("SELECT COUNT(*) c FROM leave_requests WHERE status='pending'") + countOf("SELECT COUNT(*) c FROM overtime_requests WHERE status='pending'")
         : 0;
+
     $dlvPendingCount = countOf("SELECT COUNT(*) c FROM orders WHERE service_type='delivery' AND status='pending'");
 
     $toConfirm = 0;
+    
     if (!$isOwner) {
-        try { $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL"); } catch (Throwable $e) {}
+        
+        try { 
+            
+            $conn->query("ALTER TABLE payroll ADD COLUMN IF NOT EXISTS received_at TIMESTAMP NULL DEFAULT NULL"); 
+            
+        } catch (Throwable $e) {}
+        
         $myId = (int)($_SESSION['admin']['id'] ?? 0);
         $toConfirm = countOf("SELECT COUNT(*) c FROM payroll p JOIN employees e ON e.id = p.employee_id
             WHERE e.admin_id = $myId AND p.status = 'paid' AND p.received_at IS NULL");
+    
     }
 
     $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending'");
     $conn->query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS branch VARCHAR(20) DEFAULT 'laguna'");
 
     $customers = $conn->query("
+        
         SELECT u.id, u.username,
             COUNT(DISTINCT o.id) AS total_orders,
             COALESCE(SUM(oi.quantity * oi.price), 0) AS total_spent,
@@ -41,9 +64,11 @@
         LEFT JOIN order_items oi ON oi.order_id = o.id
         GROUP BY u.id
         ORDER BY total_spent DESC
+    
     ")->fetch_all(MYSQLI_ASSOC);
 
     $prodAgg = $conn->query("
+        
         SELECT o.user_id, p.name, SUM(oi.quantity) AS qty
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
@@ -51,10 +76,14 @@
         WHERE o.status != 'cancelled' AND o.user_id IS NOT NULL
         GROUP BY o.user_id, p.id, p.name
         ORDER BY qty DESC
+    
     ")->fetch_all(MYSQLI_ASSOC);
 
     $favoriteByUser = [];
-    foreach ($prodAgg as $row) $favoriteByUser[$row['user_id']] ??= $row['name'];
+
+    foreach ($prodAgg as $row) 
+        
+        $favoriteByUser[$row['user_id']] ??= $row['name'];
 
     $totalCustomers  = count($customers);
     $activeCustomers = count(array_filter($customers, fn($c) => $c['total_orders'] > 0));
@@ -63,14 +92,21 @@
     $monthStart      = date('Y-m-01');
 
     $newThisMonth = countOf("
+
         SELECT COUNT(*) AS c FROM users u
         WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.created_at >= '$monthStart')
         AND NOT EXISTS (SELECT 1 FROM orders o2 WHERE o2.user_id = u.id AND o2.created_at < '$monthStart')
+    
     ");
 
     $topSpender = $customers[0]['username'] ?? '—';
 
-    function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
+    function e($v) { 
+        
+        return htmlspecialchars((string)$v, ENT_QUOTES); 
+        
+    }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -80,38 +116,116 @@
 <title>Customer Management — SIPPERÉ Café</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0c0d0c;--glass:rgba(255,255,255,.045);--border:rgba(255,255,255,.09);--gold:#c9a84c;--green-lt:#7fc466;--cream:#f6f1e3;--text:#ebe8de;--muted:#9a988a;--blur:blur(22px) saturate(140%);--edge:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -24px rgba(0,0,0,.8);--sidebar-w:240px;color-scheme:dark}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 30% 12%,rgba(201,168,76,.13),transparent 34%),radial-gradient(circle at 88% 78%,rgba(106,170,82,.08),transparent 32%)}
+    
+    *,*::before,*::after {
+        
+        box-sizing:border-box;
+        margin:0;
+        padding:0
+    
+    }
 
-#sidebar{position:fixed;top:0;left:0;height:100vh;height:100dvh;width:var(--sidebar-w);display:flex;flex-direction:column;z-index:200;overflow:hidden;background:rgba(18,19,17,.82);backdrop-filter:var(--blur);border-right:1px solid var(--border);transition:.3s}
-.sb-brand{display:flex;align-items:center;gap:12px;padding:20px 16px;border-bottom:1px solid var(--border)}
-.sb-icon{width:36px;height:36px;border:1px solid rgba(192,57,43,.4);border-radius:50%;display:grid;place-items:center}
-.sb-title,.topbar-title,.section-title,.stat-value,.profile-name{font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--cream)}
-.sb-title span{color:#e05a5a}
-.sb-sub,.sb-nav-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
-.sb-nav:hover{scrollbar-color:rgba(255,255,255,.12) transparent}
-.sb-nav>*{flex-shrink:0}
-.sb-nav-label{padding:10px 10px 4px}
-.sb-footer{padding:10px;border-top:1px solid var(--border)}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:13.5px;white-space:nowrap;transition:.2s}
-.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
-.nav-item.active{background:rgba(192,57,43,.12);color:#e05a5a}
-.nav-item.logout,.nav-group.has-active>.nav-toggle{color:#e05a5a}
-.nav-icon{width:20px;height:20px;display:grid;place-items:center;flex-shrink:0}
-.nav-badge{margin-left:auto;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
-.nav-toggle{width:100%;background:none;border:none;font-family:inherit;cursor:pointer;text-align:left}
-.nav-chevron{margin-left:auto;display:flex;transition:transform .3s}
-.nav-group.open>.nav-toggle .nav-chevron{transform:rotate(180deg)}
-.nav-group.open>.nav-toggle .nav-badge{display:none}
-.nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}
-.nav-group.open>.nav-sub{grid-template-rows:1fr}
-.nav-sub-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px;margin-left:22px;border-left:1px solid var(--border);visibility:hidden;opacity:0;transition:.35s}
-.nav-group.open>.nav-sub>.nav-sub-inner{visibility:visible;opacity:1}
-.nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
-.nav-sub .nav-icon svg{width:15px;height:15px}
+    :root {
+        
+        --bg:#0c0d0c;
+        --glass:rgba(255,255,255,.045);
+        --border:rgba(255,255,255,.09);
+        --gold:#c9a84c;
+        --green-lt:#7fc466;
+        --cream:#f6f1e3;
+        --text:#ebe8de;
+        --muted:#9a988a;
+        --blur:blur(22px) saturate(140%);
+        --edge:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -24px rgba(0,0,0,.8);
+        --sidebar-w:240px;
+        color-scheme:dark
+    
+    }
+
+    body {
+        
+        font-family:'Jost',sans-serif;
+        background:var(--bg);
+        color:var(--text);
+        min-height:100vh;
+        display:flex;
+        overflow-x:hidden
+    
+    }
+
+    body::before {
+        
+        content:'';
+        position:fixed;inset:0;
+        pointer-events:none;
+        background:radial-gradient(circle at 30% 12%,rgba(201,168,76,.13),transparent 34%),radial-gradient(circle at 88% 78%,rgba(106,170,82,.08),transparent 32%)
+    
+    }
+
+    #sidebar {
+        
+        position:fixed;
+        top:0;
+        left:0;
+        height:100vh;
+        height:100dvh;
+        width:var(--sidebar-w);
+        display:flex;
+        flex-direction:column;
+        z-index:200;
+        overflow:hidden;
+        background:rgba(18,19,17,.82);
+        backdrop-filter:var(--blur);
+        border-right:1px solid var(--border);
+        transition:.3s
+    
+    }
+
+    .sb-brand {
+        
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:20px 16px;
+        border-bottom:1px solid var(--border)
+    
+    }
+
+    .sb-icon {
+        
+        width:36px;
+        height:36px;
+        border:1px solid rgba(192,57,43,.4);
+        border-radius:50%;
+        display:grid;
+        place-items:center
+    
+    }
+    
+    .sb-title,.topbar-title,.section-title,.stat-value,.profile-name{font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--cream)}
+    .sb-title span{color:#e05a5a}
+    .sb-sub,.sb-nav-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+    .sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
+    .sb-nav:hover{scrollbar-color:rgba(255,255,255,.12) transparent}
+    .sb-nav>*{flex-shrink:0}
+    .sb-nav-label{padding:10px 10px 4px}
+    .sb-footer{padding:10px;border-top:1px solid var(--border)}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:13.5px;white-space:nowrap;transition:.2s}
+    .nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+    .nav-item.active{background:rgba(192,57,43,.12);color:#e05a5a}
+    .nav-item.logout,.nav-group.has-active>.nav-toggle{color:#e05a5a}
+    .nav-icon{width:20px;height:20px;display:grid;place-items:center;flex-shrink:0}
+    .nav-badge{margin-left:auto;background:#c0392b;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px}
+    .nav-toggle{width:100%;background:none;border:none;font-family:inherit;cursor:pointer;text-align:left}
+    .nav-chevron{margin-left:auto;display:flex;transition:transform .3s}
+    .nav-group.open>.nav-toggle .nav-chevron{transform:rotate(180deg)}
+    .nav-group.open>.nav-toggle .nav-badge{display:none}
+    .nav-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}
+    .nav-group.open>.nav-sub{grid-template-rows:1fr}
+    .nav-sub-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px;margin-left:22px;border-left:1px solid var(--border);visibility:hidden;opacity:0;transition:.35s}
+    .nav-group.open>.nav-sub>.nav-sub-inner{visibility:visible;opacity:1}
+    .nav-sub .nav-item{padding:9px 12px 9px 18px;font-size:13px}
+    .nav-sub .nav-icon svg{width:15px;height:15px}
 
 #mainContent{margin-left:var(--sidebar-w);flex:1;min-width:0;position:relative;z-index:1}
 .topbar{position:sticky;top:0;z-index:100;height:72px;padding:0 32px;display:flex;align-items:center;gap:12px;background:rgba(12,13,12,.6);backdrop-filter:var(--blur);border-bottom:1px solid var(--border)}
