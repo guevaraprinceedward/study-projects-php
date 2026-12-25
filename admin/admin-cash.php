@@ -734,12 +734,37 @@
 
         }
 
-        document.querySelectorAll('[data-open-sheet]').forEach(b => b.addEventListener('click', () => { trigger = b; setSheet(true); }));
-        document.getElementById('cdClose').addEventListener('click', () => setSheet(false));
-        veil.addEventListener('click', () => setSheet(false));
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) setSheet(false); });
+        document.querySelectorAll('[data-open-sheet]').forEach(b => b.addEventListener('click', () => { 
+            
+            trigger = b; 
+            
+            setSheet(true); 
+        
+        }
+    
+        )
+    
+        );
 
-    })();
+        document.getElementById('cdClose').addEventListener('click', () => setSheet(false));
+        
+        veil.addEventListener('click', () => setSheet(false));
+        
+        document.addEventListener('keydown', e => { 
+            
+            if (e.key === 'Escape' && sheet.classList.contains('open')) 
+                
+                setSheet(false); 
+            
+        }
+    
+        );
+
+    }
+
+    )
+    
+    ();
 
 </script>
 <?php
