@@ -1051,6 +1051,7 @@
     /* form() helper */
 
     .fb .fb-compose form {
+
         display: flex !important;
         flex-direction: column !important;
         align-items: stretch !important;
@@ -1059,16 +1060,20 @@
         max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
+    
     }
 
     .fb .fb-compose form > * {
+        
         width: 100% !important;
         max-width: none !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
+    
     }
 
     .fb .fb-compose :is(label, .field > span) {
+        
         display: block;
         margin: 0 0 7px;
         font-size: 10.5px;
@@ -1076,14 +1081,18 @@
         letter-spacing: .14em;
         text-transform: uppercase;
         color: var(--dim);
+    
     }
 
     .fb .fb-compose label.field {
+        
         margin: 0;
         width: 100%;
+    
     }
 
     .fb .fb-compose :is(select, textarea) {
+        
         display: block;
         width: 100% !important;
         padding: 12px 16px !important;
@@ -1095,26 +1104,34 @@
         letter-spacing: 0;
         text-transform: none;
         color-scheme: dark;
+    
     }
 
     .fb .fb-compose textarea {
+        
         min-height: 104px;
         resize: vertical;
         line-height: 1.6;
+    
     }
 
     .fb .fb-compose select.fb-hide {
+        
         display: none !important;
+    
     }
 
     .fb .fb-status {
+        
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
         margin-top: 2px;
+    
     }
 
     .fb .fb-status button {
+        
         height: 40px;
         border: 1px solid var(--line);
         border-radius: 99px;
@@ -1122,15 +1139,19 @@
         color: var(--dim);
         font: 500 12px var(--sans);
         cursor: pointer;
+    
     }
 
     .fb .fb-status button.on {
+        
         background: var(--goldsoft);
         border-color: var(--goldline);
         color: var(--gold);
+    
     }
 
     .fb .fb-compose form :is(button:not([type=button]), input[type=submit]) {
+        
         display: flex !important;
         align-items: center;
         justify-content: center !important;
@@ -1143,12 +1164,13 @@
         font: 600 13px var(--sans) !important;
         letter-spacing: .04em;
         cursor: pointer;
-    }
 
+    }
 
     /* ── REPORT: bento ── */
 
     .fb .fb-range {
+        
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: wrap;
@@ -1158,9 +1180,11 @@
         width: auto !important;
         margin: 0 auto !important;
         padding: 12px 16px !important;
+    
     }
 
     .fb .fb-range span {
+        
         display: flex;
         align-items: center;
         gap: 8px;
@@ -1168,9 +1192,11 @@
         letter-spacing: .12em;
         text-transform: uppercase;
         color: var(--dim);
+    
     }
 
     .fb .fb-range input[type=date] {
+
         width: 160px !important;
         height: 44px;
         padding: 0 14px !important;
@@ -1180,63 +1206,85 @@
         color: var(--text) !important;
         font: 13px var(--sans) !important;
         color-scheme: dark;
+    
     }
 
     .fb .fb-bento {
+        
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 14px;
+    
     }
 
     .fb .fb-box {
+        
         padding: 22px;
         display: flex;
         flex-direction: column;
         gap: 14px;
+    
     }
 
     .fb .b4 {
+        
         grid-column: span 4;
+    
     }
 
     .fb .b5 {
+        
         grid-column: span 5;
+    
     }
 
     .fb .b3 {
+        
         grid-column: span 3;
+    
     }
 
     .fb .b6 {
+        
         grid-column: span 6;
+    
     }
 
     .fb .fb-hero {
+        
         height: 290px;
         align-items: center;
         text-align: center;
         justify-content: space-between;
+    
     }
 
     .fb .fb-ring {
+        
         position: relative;
         width: 172px;
         height: 172px;
         flex: none;
+    
     }
 
     .fb .fb-ring svg {
+        
         width: 100%;
         height: 100%;
         transform: rotate(-90deg);
+    
     }
 
     .fb .fb-ring circle {
+        
         fill: none;
         stroke-width: 9;
+    
     }
 
     .fb .fb-ring div {
+        
         position: absolute;
         inset: 0;
         display: flex;
@@ -1245,93 +1293,121 @@
         font: 700 46px var(--serif);
         color: var(--gold);
         font-variant-numeric: lining-nums;
+
     }
 
     .fb .fb-dist {
+
         height: 290px;
         justify-content: space-between;
+
     }
 
     .fb .fb-line {
+
         display: grid;
         grid-template-columns: 34px minmax(0, 1fr) 34px;
         align-items: center;
         gap: 12px;
         font-size: 12.5px;
         color: var(--dim);
+
     }
 
     .fb .fb-track {
+
         display: block;
         height: 9px;
         border-radius: 99px;
         background: rgba(255, 255, 255, .08);
         overflow: hidden;
+
     }
 
     .fb .fb-track i {
+
         display: block;
         height: 100%;
         border-radius: 99px;
         background: var(--gold);
+
     }
 
     .fb .fb-line b {
+
         text-align: right;
         color: var(--text);
         font-weight: 500;
+
     }
 
     .fb .fb-mini {
+
         display: grid;
         grid-template-rows: repeat(3, minmax(0, 1fr));
         gap: 14px;
         height: 290px;
+
     }
 
     .fb .fb-kpi {
+
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 4px;
         text-align: center;
+
     }
 
     .fb .fb-kpi b {
+
         font: 700 28px/1 var(--serif);
         font-variant-numeric: lining-nums;
+
     }
 
     .fb .fb-kpi b.bad {
+
         color: var(--red);
+
     }
 
     .fb .fb-scroll {
+
         height: 300px;
+
     }
 
     .fb .fb-title {
+
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
+
     }
 
     .fb .fb-title h3 {
+
         font: 700 22px var(--serif);
         color: var(--text);
+
     }
 
     .fb .fb-rows {
+
         flex: 1;
         min-height: 0;
         overflow-y: auto;
         scrollbar-width: thin;
         scrollbar-color: rgba(255, 255, 255, .15) transparent;
+
     }
 
     .fb .fb-row {
+
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1341,31 +1417,40 @@
         border: 1px solid var(--line);
         border-radius: 16px;
         background: var(--glass2);
+
     }
 
     .fb .fb-row > div {
+
         flex: 1;
+
     }
 
     .fb .fb-row strong {
+
         display: block;
         font-size: 13.5px;
         font-weight: 500;
         overflow-wrap: anywhere;
+
     }
 
     .fb .fb-row small {
+
         display: block;
         margin-top: 2px;
         font-size: 11.5px;
         color: var(--dim);
+
     }
 
     .fb .fb-row em {
+
         font: 700 22px var(--serif);
         font-style: normal;
         font-variant-numeric: lining-nums;
         color: var(--gold);
+
     }
 
 
