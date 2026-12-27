@@ -1284,7 +1284,7 @@
     }
 
     .fb .fb-ring div {
-        
+
         position: absolute;
         inset: 0;
         display: flex;
@@ -1881,176 +1881,408 @@
 </div>
 
 <script>
+
 (function () {
+
     const page = document.querySelector('.fb');
 
     // Gitnang-gitna sa tabi ng sidebar, pahalang at patayo
     const set = (prop, value) => page.style.setProperty(prop, value, 'important');
+    
     function center() {
+        
         const side = document.getElementById('sidebar')?.getBoundingClientRect();
         const bar = document.querySelector('.topbar')?.getBoundingClientRect();
         const left = side && side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
         const right = document.documentElement.clientWidth;
+        
         set('width', Math.min(1120, right - left - (right - left > 700 ? 48 : 24)) + 'px');
         set('max-width', 'none');
         set('margin-left', '0px');
         set('margin-right', '0px');
+        
         const r = page.getBoundingClientRect();
+        
         set('margin-left', (left + right - r.left - r.right) / 2 + 'px');
+        
         const top = page.getBoundingClientRect().top + scrollY;
         const gap = Math.max(0, top - (bar ? bar.bottom + scrollY : 0));
+        
         set('min-height', Math.max(0, innerHeight - top - gap) + 'px');
+    
     }
+
     center();
+    
     addEventListener('resize', center);
     addEventListener('load', center);
+    
     const sidebar = document.getElementById('sidebar');
-    if (sidebar) new ResizeObserver(center).observe(sidebar);
+    
+    if (sidebar) 
+        
+        new ResizeObserver(center).observe(sidebar);
 
     // Kopyahin ang link ng form
     const copy = page.querySelector('[data-copy]');
+    
     copy.addEventListener('click', () => {
+        
         const url = new URL('customer-feedback.php', location.href).href;
-        const done = () => { copy.textContent = 'Link copied ✓'; setTimeout(() => copy.textContent = 'Copy form link', 1800); };
+        
+        const done = () => { 
+            
+            copy.textContent = 'Link copied ✓'; 
+            
+            setTimeout(() => copy.textContent = 'Copy form link', 1800); 
+        
+        };
+
         const manual = () => prompt('Copy this link:', url);
+        
         navigator.clipboard ? navigator.clipboard.writeText(url).then(done, manual) : manual();
-    });
+    }
+    
+    );
 
     // Export CSV
     page.querySelector('[data-csv]')?.addEventListener('click', e => {
-        const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+        
+        const cell = v => { 
+            
+            v = String(v); 
+            
+            if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; 
+            
+            return '"' + v.replace(/"/g, '""') + '"'; 
+        
+        };
+
         const rows = [['Type', 'Name', 'Responses', 'Overall', 'Service', 'Complaints'], ...[...page.querySelectorAll('[data-row]')].map(r => JSON.parse(r.dataset.row))];
         const a = document.createElement('a');
+        
         a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
         a.download = e.currentTarget.dataset.csv;
+        
         a.click();
+        
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    });
+    
+    }
+
+    );
 
     // Inbox: isa-isang feedback
+    
     const deck = page.querySelector('.fb-deck');
-    if (!deck) return;
+    
+    if (!deck) 
+        
+        return;
+    
     const slides = [...deck.querySelectorAll('.fb-slide')];
+    
     let found = slides.slice(), now = 0;
 
     function show(index, dir) {
+
         now = found.length ? (index + found.length) % found.length : 0;
+        
         const n = found.length;
+        
         slides.forEach(sl => {
+            
             const i = found.indexOf(sl);
             let pos = i - now;                       // paikot: pinakamalapit na distansya
-            if (pos > n / 2) pos -= n;
-            if (pos < -n / 2) pos += n;
+            
+            if (pos > n / 2) 
+                
+                pos -= n;
+            
+            if (pos < -n / 2) 
+                
+                pos += n;
+            
             sl.hidden = i < 0 || Math.abs(pos) > 2;
             sl.dataset.pos = pos;
             sl.inert = false;
+            
             [...sl.children].forEach(c => { if (c.tagName !== 'DIALOG') c.inert = pos !== 0; });
-        });
+        
+        }
+    
+        );
+
         const none = deck.querySelector('[data-nomatch]');
-        if (none) none.hidden = found.length > 0;
+        
+        if (none) 
+            
+            none.hidden = found.length > 0;
+        
         const pages = deck.querySelector('.fb-pages');
-        if (!pages) return;
+        
+        if (!pages) 
+            
+            return;
+        
         const first = Math.max(0, Math.min(now - 2, found.length - 5));
+        
         pages.replaceChildren(...found.slice(first, first + 5).map((sl, i) => {
+            
             const b = document.createElement('button');
+            
             b.type = 'button';
             b.setAttribute('aria-label', 'Feedback ' + (first + i + 1));
-            if (first + i === now) { b.className = 'on'; b.setAttribute('aria-current', 'true'); }
+            
+            if (first + i === now) { 
+                
+                b.className = 'on'; b.setAttribute('aria-current', 'true'); 
+            
+            }
+
             b.addEventListener('click', () => show(first + i, first + i >= now ? 1 : -1));
+            
             return b;
-        }));
+        
+        }
+    
+        )
+    
+        );
+
         deck.querySelector('.fb-count').textContent = found.length ? (now + 1) + ' of ' + found.length : '0 of 0';
-        if (found[now]) try { sessionStorage.setItem('fbOpen', found[now].dataset.id); } catch (x) {}
+        
+        if (found[now]) 
+            
+            try { 
+                
+                sessionStorage.setItem('fbOpen', found[now].dataset.id); 
+            
+            } catch (x) {}
+    
     }
 
     let last = null;
-    try { last = sessionStorage.getItem('fbOpen'); } catch (x) {}
-    if (slides.length) show(Math.max(0, slides.findIndex(sl => sl.dataset.id === last)), 1);
+
+    try { 
+        
+        last = sessionStorage.getItem('fbOpen'); 
+    
+    } catch (x) {}
+    
+    if (slides.length) 
+        
+        show(Math.max(0, slides.findIndex(sl => sl.dataset.id === last)), 1);
 
     deck.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => show(now + +b.dataset.step, +b.dataset.step)));
+    
     document.addEventListener('keydown', e => {
-        if (deck.querySelector('dialog[open]') || e.target.closest('input,textarea,select') || !found.length) return;
-        if (e.key === 'ArrowLeft') show(now - 1, -1);
-        if (e.key === 'ArrowRight') show(now + 1, 1);
-    });
+        
+        if (deck.querySelector('dialog[open]') || e.target.closest('input,textarea,select') || !found.length) 
+        
+            return;
+        
+        if (e.key === 'ArrowLeft') 
+            
+            show(now - 1, -1);
+
+        if (e.key === 'ArrowRight') 
+            
+            show(now + 1, 1);
+    
+    }
+
+    );
+
     const search = deck.querySelector('.fb-search');
+    
     search.addEventListener('input', () => {
+        
         const q = search.value.trim().toLowerCase();
+        
         found = slides.filter(sl => sl.dataset.find.includes(q));
-        if (slides.length) show(0, 1);
-    });
+        
+        if (slides.length) 
+            
+            show(0, 1);
+
+    }
+
+    );
 
     // Pindutin ang card sa likod para ilapit; swipe sa phone
     slides.forEach(sl => sl.addEventListener('click', () => {
+
         const pos = +sl.dataset.pos;
-        if (pos) show(now + pos, Math.sign(pos));
-    }));
+        
+        if (pos) 
+            
+            show(now + pos, Math.sign(pos));
+    
+    }
+
+    )
+
+    );
+
     const stage = deck.querySelector('.fb-stage');
+    
     let touchX = null;
+    
     stage.addEventListener('touchstart', e => touchX = e.touches[0].clientX, { passive: true });
+    
     stage.addEventListener('touchend', e => {
-        if (touchX === null || deck.querySelector('dialog[open]')) return;
+        
+        if (touchX === null || deck.querySelector('dialog[open]')) 
+            
+            return;
+
         const dx = e.changedTouches[0].clientX - touchX;
-        if (Math.abs(dx) > 50) show(now + (dx < 0 ? 1 : -1), 1);
+        
+        if (Math.abs(dx) > 50) 
+            
+            show(now + (dx < 0 ? 1 : -1), 1);
+        
         touchX = null;
-    });
+    
+    }
+
+    );
 
     // Modal
-    deck.querySelectorAll('[data-reply]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); b.closest('.fb-slide').querySelector('dialog').showModal(); }));
+    deck.querySelectorAll('[data-reply]').forEach(b => b.addEventListener('click', e => { 
+        
+        e.stopPropagation(); 
+        b.closest('.fb-slide').querySelector('dialog').showModal(); 
+    
+    }
+
+    )
+
+    );
+
     deck.querySelectorAll('dialog').forEach(d => {
+        
         let outside = false;
+        
         d.querySelector('[data-x]').addEventListener('click', () => d.close());
         d.addEventListener('pointerdown', e => outside = e.target === d);
-        d.addEventListener('click', e => { if (outside && e.target === d) d.close(); });
-    });
+        
+        d.addEventListener('click', e => { 
+            
+            if (outside && e.target === d) 
+                
+                d.close(); 
+            
+        }
+    
+        );
+
+    }
+
+    );
 
     // Ilipat ang Save sa sariling footer katabi ng Cancel
     deck.querySelectorAll('.fb-modal').forEach(d => {
+
         const form = d.querySelector('form');
         const save = form?.querySelector('button:not([type=button]),input[type=submit]');
-        if (!save) return;
+        
+        if (!save) 
+            
+            return;
+        
         const foot = document.createElement('div');
         const cancel = document.createElement('button');
+        
         foot.className = 'fb-foot';
+        
         cancel.type = 'button';
         cancel.className = 'fb-cancel';
         cancel.textContent = 'Cancel';
         cancel.addEventListener('click', () => d.close());
+        
         const wrap = save.parentElement;
+        
         save.classList.add('fb-save');
+        
         foot.append(cancel, save);
         form.append(foot);
-        if (wrap !== form && !wrap.querySelector('input,select,textarea,button')) wrap.remove();
-    });
+        
+        if (wrap !== form && !wrap.querySelector('input,select,textarea,button')) 
+            
+            wrap.remove();
+
+    }
+
+    );
 
     // Status bilang tatlong button, at quick replies
     deck.querySelectorAll('.fb-compose').forEach(box => {
+
         const sel = box.querySelector('select[name="status"]');
+        
         if (sel) {
+            
             const group = document.createElement('div');
+            
             group.className = 'fb-status';
+            
             [...sel.options].forEach(o => {
+                
                 const b = document.createElement('button');
+                
                 b.type = 'button';
                 b.textContent = o.text;
                 b.className = o.value === sel.value ? 'on' : '';
+                
                 b.addEventListener('click', () => {
+                    
                     sel.value = o.value;
                     [...group.children].forEach(c => c.classList.toggle('on', c === b));
-                });
+                
+                }
+            
+                );
+
                 group.appendChild(b);
-            });
+            
+            }
+        
+            );
+
             sel.classList.add('fb-hide');
             sel.after(group);
+        
         }
+
         box.querySelectorAll('[data-text]').forEach(b => b.addEventListener('click', () => {
+
             const t = box.querySelector('textarea[name="response"]');
-            if (!t || (t.value.trim() && t.value !== b.dataset.text && !confirm('Replace the reply you already typed?'))) return;
+            
+            if (!t || (t.value.trim() && t.value !== b.dataset.text && !confirm('Replace the reply you already typed?'))) 
+                
+                return;
+
             t.value = b.dataset.text;
             t.focus();
-        }));
-    });
-})();
+
+        }
+    
+        )
+    
+        );
+
+    }
+
+    );
+
+}
+
+)
+
+();
+
 </script>
 <?php
 
