@@ -1777,57 +1777,148 @@ adminPageStart('Sales Summary', 'Reports · Sales', $css, $topRight);
             }
             
         }
-        
+
     }
 
     document.addEventListener('click', e => {
+
         const pg = e.target.closest('[data-pg]');
+        
         if (pg && !pg.disabled) {
+            
             const [key, n] = pg.dataset.pg.split(':');
-            if (key === 'top') { topPage = +n; renderTop(); } else { page = +n; renderDaily(); }
+            
+            if (key === 'top') { 
+                
+                topPage = +n; 
+                
+                renderTop(); 
+            
+            } else { 
+                
+                page = +n; 
+                
+                renderDaily(); 
+            
+            }
+
             return;
+        
         }
 
         const tab = e.target.closest('#bdTabs button');
-        if (tab) { bd = tab.dataset.t; renderBreakdown(); return; }
+        
+        if (tab) { 
+            
+            bd = tab.dataset.t; 
+            
+            renderBreakdown(); 
+            
+            return; 
+        
+        }
 
         const mt = e.target.closest('#metricTabs button');
+        
         if (mt) {
+            
             metric = mt.dataset.m;
+            
             document.querySelectorAll('#metricTabs button').forEach(b => b.classList.toggle('on', b === mt));
+            
             renderChartMeta();
+            
             return;
+        
         }
 
         const c = e.target.closest('#rangeChips .chip');
+        
         if (c) {
+            
             const [a, b] = rangeOf(c.dataset.range);
-            F.from = a; F.to = b; page = 1; topPage = 1;
+            
+            F.from = a; 
+            F.to = b; 
+            
+            page = 1; 
+            topPage = 1;
+            
             load();
+        
         }
-    });
+    
+    }
+
+    );
 
     const changed = () => {
+
         const a = $('#fFrom').value, b = $('#fTo').value;
-        if (!a || !b) return;
-        F = {from: a, to: b, branch: $('#fBranch').value};
-        page = 1; topPage = 1;
+        
+        if (!a || !b) 
+            
+            return;
+        
+        F = {
+            
+            from: a, 
+            to: b, 
+            branch: $('#fBranch').value
+        
+        };
+
+        page = 1; 
+        topPage = 1;
+        
         load();
+    
     };
 
     ['#fFrom', '#fTo', '#fBranch'].forEach(s => $(s).addEventListener('change', changed));
 
     let lastW = 0;
+    
     new ResizeObserver(() => {
+        
         const w = $('#chartSvg').clientWidth;
-        if (w && w !== lastW) { lastW = w; requestAnimationFrame(drawChart); }
+        
+        if (w && w !== lastW) { 
+            
+            lastW = w; 
+            
+            requestAnimationFrame(drawChart); 
+        
+        }
+
     }).observe($('#chart'));
 
     renderAll();
-    setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    
+    setInterval(() => { 
+        
+        if (!document.hidden) 
+            
+            load(); 
+        
+    }, REFRESH_MS);
+    
+    document.addEventListener('visibilitychange', () => { 
+        
+        if (!document.hidden) 
+            
+            load(); 
+        
+    }
 
-})();
+    );
+
+}
+
+)
+
+();
+
 </script>
 <?php include_once __DIR__ . '/currency-converter.php'; /* currency converter button */ ?>
 </body>
