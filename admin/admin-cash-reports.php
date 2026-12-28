@@ -1043,7 +1043,25 @@
 
         };
 
-        const rows = [['Cashier', 'Branch', 'Opened', 'Closed', 'Opening', 'Cash sales', 'Cash in', 'Cash out', 'Expected', 'Counted', 'Over/short', 'Remarks', 'Closed by']]
+        const rows = [ [
+            
+            'Cashier', 
+            'Branch', 
+            'Opened', 
+            'Closed', 
+            'Opening', 
+            'Cash sales', 
+            'Cash in', 
+            'Cash out', 
+            'Expected', 
+            'Counted', 
+            'Over/short', 
+            'Remarks', 
+            'Closed by'
+        
+        ]
+    
+        ]
             .concat(shown.map(s => [s.cashier, s.branch, s.opened, s.closed, s.opening, s.sales, s.in, s.out, s.expected, s.counted, s.diff, s.remarks, s.closedBy]));
 
         const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
@@ -1052,12 +1070,19 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    });
+    }
+
+    );
 
     renderList();
     renderSlip(false);
 
-})();
+}
+
+)
+
+();
+
 </script>
 <?php
 
