@@ -818,7 +818,7 @@
         const right = document.documentElement.clientWidth;
         const put = (k, v) => root.style.setProperty(k, v, 'important');
 
-        if (side) {                              // walang sidebar na mahanap: bahala na ang margin:auto
+        if (side) { // walang sidebar na mahanap: bahala na ang margin:auto
 
             put('width', Math.min(1800, right - left - (right - left > 700 ? 56 : 24)) + 'px');
             put('max-width', 'none');
@@ -832,12 +832,15 @@
         }
 
         const space = innerHeight - (root.getBoundingClientRect().top + scrollY) - 20;
-        const fixed = right - left > 1000 && space >= 600;        // maliit na screen: normal na scroll
+        const fixed = right - left > 1000 && space >= 600;  // maliit na screen: normal na scroll
 
         root.classList.toggle('fit', fixed);
         holder.style.paddingBottom = fixed ? '0px' : holderPad;
 
-        if (fixed) put('height', space + 'px');
+        if (fixed) 
+            
+            put('height', space + 'px');
+        
         else root.style.removeProperty('height');
 
     }
@@ -868,16 +871,27 @@
                 c.hidden = !show;
                 n += show;
 
-            });
+            }
+        
+            );
 
             const none = box.querySelector('.ic-none'), count = box.parentElement.querySelector('[data-count]');
 
             none.hidden = n > 0;
-            if (on && !n) none.textContent = 'No match.';
-            else none.textContent = box.classList.contains('ic-grid') ? 'No resolved reports found.' : 'Nothing here.';
-            if (count) count.textContent = n;
 
-        });
+            if (on && !n) 
+                
+                none.textContent = 'No match.';
+            
+            else none.textContent = box.classList.contains('ic-grid') ? 'No resolved reports found.' : 'Nothing here.';
+            
+            if (count) 
+                
+                count.textContent = n;
+
+        }
+    
+        );
 
     }
 
@@ -890,13 +904,17 @@
         root.querySelectorAll('[data-sevf]').forEach(x => x.classList.toggle('on', x === b));
         filter();
 
-    }));
+    }
+
+    )
+
+    );
 
     /* ───────── modal ───────── */
     const veil = document.querySelector('#icVeil');
     let opener = null;
 
-    document.body.appendChild(veil);                 // para laging nasa ibabaw ng layout
+    document.body.appendChild(veil); // para laging nasa ibabaw ng layout
 
     function close() {
 
@@ -921,11 +939,15 @@
         dlg.hidden = false;
         dlg.querySelector('[data-close]').focus();
 
-    });
+    }
+
+    );
 
     veil.addEventListener('click', e => {
 
-        if (e.target === veil || e.target.closest('[data-close]')) return close();
+        if (e.target === veil || e.target.closest('[data-close]')) 
+            
+            return close();
 
         const tab = e.target.closest('[data-tab]');
 
@@ -962,9 +984,18 @@
         input.setCustomValidity(files.length > 3 ? 'Attach up to 3 photos.' : files.some(f => f.size > 5 * 1024 * 1024) ? 'Each photo must be 5 MB or smaller.' : '');
         input.reportValidity();
 
-    }));
+    }
 
-})();
+    )
+
+    );
+
+}
+
+)
+
+();
+
 </script>
 <?php
 
