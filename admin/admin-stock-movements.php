@@ -66,7 +66,7 @@
 
         $limit = max(1, min(5000, $limit));
         
-        $sql = "SELECT m.id, m.type, m.quantity, m.previous_stock, m.new_stock, m.reason, UNIX_TIMESTAMP(m.created_at) AS ts,
+        $sql = "SELECT m.id, m.product_id, m.type, m.quantity, m.previous_stock, m.new_stock, m.reason, UNIX_TIMESTAMP(m.created_at) AS ts,
                     p.name AS product_name, p.branch AS product_branch, a.username AS admin_username
                 FROM inventory_movements m
                 LEFT JOIN products p ON p.id = m.product_id
@@ -93,7 +93,7 @@
 
         return array_map(fn($r) => [
 
-            'id' => (int)$r['id'], 'ts' => (int)$r['ts'], 'type' => (string)$r['type'],
+            'id' => (int)$r['id'], 'pid' => (int)$r['product_id'], 'ts' => (int)$r['ts'], 'type' => (string)$r['type'],
             'prev' => (int)$r['previous_stock'], 'new' => (int)$r['new_stock'],
             'reason' => (string)($r['reason'] ?? ''), 'by' => (string)($r['admin_username'] ?? ''),
             'product' => (string)($r['product_name'] ?? ''), 'branch' => strtolower((string)($r['product_branch'] ?: 'laguna')),
@@ -274,59 +274,85 @@ $css = <<<'CSS'
 
     .sm select option { background:#1a1a16 }
 
-    .sm-head { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px }
-    .sm-head h2 { margin:0; font:700 34px/1.05 'Cormorant Garamond',serif; color:var(--ink) }
-    .sm-head p { margin:3px 0 0; font-size:12.5px; color:var(--mut) }
-    .sm-acts { display:flex; flex-wrap:wrap; gap:8px }
+    /* ── Itaas: (title + bilang) | (chart + mga button) ── */
+    .sm-top,.sm-main { display:grid; grid-template-columns:minmax(330px,32%) minmax(0,1fr); gap:16px }
 
-    /* ── Flow board ── */
-    .sm-flow { display:grid; grid-template-columns:290px minmax(0,1fr); overflow:hidden }
+    .sm-intro { display:flex; flex-direction:column; min-width:0; overflow:hidden }
+    .sm-title { padding:16px 20px 12px }
+    .sm-title h2 { margin:0; font:700 32px/1.05 'Cormorant Garamond',serif; color:var(--ink) }
+    .sm-title p { margin:3px 0 0; font-size:12.5px; color:var(--mut) }
 
-    .sm-nums { display:grid; grid-template-columns:1fr 1fr; border-right:1px solid var(--ln2) }
-    .sm-num { min-width:0; padding:18px }
+    .sm-chead { display:flex; align-items:center; justify-content:space-between; gap:10px }
+    .sm-chead > div:first-child { min-width:0 }
+    .sm-nav { display:flex; align-items:center; gap:7px }
+    .sm .sm-arrow { width:30px; height:30px; margin:0; padding:0; border-radius:10px; border:1px solid var(--ln); background:rgba(255,255,255,.05); color:var(--ink); font:400 16px/1 'Jost',sans-serif; cursor:pointer }
+    .sm .sm-arrow:hover { border-color:var(--au); background:rgba(201,168,76,.15) }
+    .sm-dots { display:flex; gap:5px }
+    .sm .sm-dots button { width:7px; height:7px; margin:0; padding:0; border:0; border-radius:7px; background:rgba(255,255,255,.24); cursor:pointer; transition:width .35s var(--ease),background .2s }
+    .sm .sm-dots button[aria-current=true] { width:20px; background:var(--au) }
+
+    /* ── Carousel ── */
+    .sm-car { flex:1; min-height:178px; overflow:hidden; border-top:1px solid var(--ln2); touch-action:pan-y }
+    .sm-track { display:flex; height:100%; transition:transform .65s var(--ease) }
+    .sm-slide { flex:0 0 100%; min-width:0; height:100%; display:flex; flex-direction:column }
+    .sm-cap { display:flex; justify-content:space-between; gap:10px; padding:8px 20px 0; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--au2) }
+    .sm-nums { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr }
+    .sm-num { display:flex; flex-direction:column; justify-content:center; min-width:0; min-height:0; padding:2px 20px }
     .sm-num:nth-child(odd) { border-right:1px solid var(--ln2) }
     .sm-num:nth-child(n+3) { border-top:1px solid var(--ln2) }
     .sm-num small { display:block; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut) }
-    .sm-num b { display:block; margin-top:6px; font:700 clamp(24px,2.4vw,32px)/1.1 'Cormorant Garamond',serif; font-variant-numeric:lining-nums tabular-nums; overflow-wrap:anywhere }
+    .sm-num b { display:block; font:700 clamp(22px,2vw,30px)/1.1 'Cormorant Garamond',serif; font-variant-numeric:lining-nums tabular-nums; overflow-wrap:anywhere }
     .sm-num.in b { color:var(--in) }
     .sm-num.out b { color:var(--out) }
     .sm-num.bad b { color:var(--bad) }
 
-    .sm-chart { min-width:0; padding:16px 18px 10px }
-    .sm-chart header { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-size:11px; color:var(--mut) }
-    .sm-chart header b { font:700 19px 'Cormorant Garamond',serif; color:var(--ink) }
-    .sm-key { display:flex; align-items:center; gap:14px }
-    .sm-key i { display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:2px }
+    .sm .sm-big { flex:1; min-height:0; display:flex; align-items:center; justify-content:space-between; gap:14px; margin:8px 14px 12px; padding:8px 16px; border-radius:16px; border:1px solid var(--ln2); background:rgba(0,0,0,.2); color:var(--ink); font:400 12px 'Jost',sans-serif; text-align:left; cursor:pointer }
+    .sm .sm-big:hover { border-color:var(--au) }
+    .sm-big span { min-width:0 }
+    .sm-big strong { display:block; font-size:15px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .sm-big small { display:block; color:var(--mut); font-size:11.5px }
+    .sm-big em { font:700 44px/1 'Cormorant Garamond',serif; font-style:normal; font-variant-numeric:lining-nums }
+    .sm-bars { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-evenly; padding:4px 20px 8px }
+    .sm-bar { display:grid; grid-template-columns:78px minmax(0,1fr) 30px; align-items:center; gap:10px; font-size:11.5px }
+    .sm-bar span:nth-child(2) { height:6px; border-radius:6px; background:rgba(255,255,255,.08); overflow:hidden }
+    .sm-bar i { display:block; height:100%; border-radius:6px; background:var(--c) }
+    .sm-bar em { font-style:normal; text-align:right; color:var(--mut) }
 
-    /* pataas = pumasok, pababa = lumabas */
-    .sm-days { display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:4px }
+    /* ── Graph ── */
+    .sm-chart { display:flex; flex-direction:column; min-width:0; padding:14px 18px 10px }
+    .sm-chart header { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; font-size:11px; color:var(--mut) }
+    .sm-chart header > b { font:700 22px 'Cormorant Garamond',serif; color:var(--ink) }
+    .sm-acts { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto }
+    .sm-seg { display:flex; gap:3px; padding:3px; border-radius:12px; border:1px solid var(--ln2); background:rgba(0,0,0,.26) }
+    .sm .sm-seg button { height:28px; margin:0; padding:0 11px; border:0; border-radius:9px; background:none; color:var(--mut); font:500 11.5px 'Jost',sans-serif; white-space:nowrap; cursor:pointer }
+    .sm .sm-seg button[aria-pressed=true] { background:rgba(201,168,76,.22); color:var(--au2) }
+    .sm-sum { display:flex; flex-wrap:wrap; gap:4px 18px; margin:9px 0 2px; font-size:12px; color:var(--mut) }
+    .sm-sum i { display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:2px }
+    .sm-sum strong { color:var(--ink); font-weight:600 }
 
-    .sm .sm-day {
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        min-width:0;
-        margin:0;
-        padding:4px 0;
-        border:1px solid transparent;
-        border-radius:10px;
-        background:none;
-        color:var(--mut);
-        font:400 10px 'Jost',sans-serif;
-        cursor:pointer
-    }
+    .sm-plot { flex:1; min-height:170px; display:grid; grid-template-columns:34px minmax(0,1fr); gap:8px }
+    .sm-axis,.sm-area { position:relative; min-height:0 }
+    .sm-axis span,.sm-gl { position:absolute; top:calc(20px + (100% - 46px) * var(--p)) }
+    .sm-axis span { right:0; transform:translateY(-50%); font-size:10px; color:var(--mut); font-variant-numeric:tabular-nums }
+    .sm-gl { left:0; right:0; border-top:1px dashed var(--ln2) }
+    .sm-gl.base { border-top:1px solid var(--ln) }
+    .sm-days { position:absolute; inset:0; display:flex; gap:4px }
 
-    .sm .sm-day:hover { background:rgba(255,255,255,.05) }
-    .sm .sm-day[aria-pressed=true] { border-color:var(--au); background:rgba(201,168,76,.13); color:var(--au2) }
-    .sm-day .up,.sm-day .dn { display:flex; justify-content:center; width:100%; height:48px }
-    .sm-day .up { align-items:flex-end; border-bottom:1px solid var(--ln) }
-    .sm-day .dn { align-items:flex-start }
-    .sm-day i { display:block; width:min(18px,70%); transition:height .5s var(--ease) }
-    .sm-day .up i { background:var(--in); border-radius:5px 5px 0 0 }
-    .sm-day .dn i { background:var(--out); border-radius:0 0 5px 5px }
+    .sm .sm-day { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; margin:0; padding:0; border:0; border-radius:10px; background:none; color:var(--mut); font:400 10px 'Jost',sans-serif; cursor:pointer }
+    .sm .sm-day:hover { background:rgba(255,255,255,.055) }
+    .sm .sm-day[aria-pressed=true] { background:rgba(201,168,76,.16); color:var(--au2) }
+    .sm-day .col { flex:1; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:3px; margin-top:20px }
+    .sm-day i { position:relative; display:block; width:min(20px,38%); border-radius:5px 5px 0 0; transition:height .5s var(--ease) }
+    .sm-day i.in { background:var(--in) }
+    .sm-day i.out { background:var(--out) }
+    .sm-day i em { position:absolute; left:50%; bottom:calc(100% + 2px); transform:translateX(-50%); font:600 10px 'Jost',sans-serif; font-style:normal; white-space:nowrap; color:var(--ink) }
+    .sm-day small { display:block; height:26px; line-height:26px; white-space:nowrap }
+    .sm-days.dense i em { display:none }
+    .sm-days.dense { gap:1px }
+    .sm-none { position:absolute; inset:0 0 26px; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--mut); pointer-events:none }
 
     /* ── Console + journal ── */
-    .sm-main { display:grid; grid-template-columns:290px minmax(0,1fr); gap:16px; height:680px }
+    .sm-main { height:680px }
 
     .sm-console { display:flex; flex-direction:column; gap:14px; min-height:0; overflow-y:auto; padding:18px; scrollbar-width:thin }
     .sm-field label { display:block; margin:0 0 5px; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut) }
@@ -343,6 +369,19 @@ $css = <<<'CSS'
     .sm-type span { flex:1 }
     .sm-type em { font-style:normal; font-size:11.5px; color:var(--mut) }
 
+    .sm-movers { flex:1; display:flex; flex-direction:column; min-height:0 }
+    .sm-movers h3 { display:flex; justify-content:space-between; margin:0 0 6px; font:400 10px 'Jost',sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--mut) }
+    .sm-mlist { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:5px; scrollbar-width:thin }
+    .sm .sm-mover { flex:none; display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:2px 10px; margin:0; padding:7px 12px; border-radius:12px; border:1px solid var(--ln2); background:rgba(0,0,0,.18); color:var(--ink); font:400 12.5px 'Jost',sans-serif; text-align:left; cursor:pointer }
+    .sm .sm-mover:hover { border-color:var(--ln); background:rgba(255,255,255,.06) }
+    .sm .sm-mover[aria-pressed=true] { border-color:var(--au); background:rgba(201,168,76,.14) }
+    .sm-mover > b { grid-row:1 / span 2; font:700 18px 'Cormorant Garamond',serif; color:var(--au2) }
+    .sm-mover > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .sm-mover > em { font-style:normal; font-size:11.5px; color:var(--mut); white-space:nowrap }
+    .sm-mover > u { grid-column:2 / span 2; height:3px; border-radius:3px; background:rgba(255,255,255,.08); text-decoration:none; overflow:hidden }
+    .sm-mover > u i { display:block; height:100%; background:var(--au) }
+    .sm-mlist p { margin:0; padding:14px; text-align:center; font-size:12px; color:var(--mut) }
+
     .t-all { --c:var(--au) }
     .t-stock_in { --c:var(--inf) }
     .t-restock { --c:var(--in) }
@@ -354,6 +393,7 @@ $css = <<<'CSS'
     .sm-jhd { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--ln2) }
     .sm-jhd input { flex:1; min-width:0 }
     .sm-jhd span { font-size:11.5px; color:var(--mut); white-space:nowrap }
+    .sm .sm-jhd select { width:150px; flex:none }
     .sm-scroll { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(201,168,76,.35) transparent }
 
     .sm-date { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:10px; padding:9px 20px; background:rgba(23,22,17,.95); border-bottom:1px solid var(--ln2); font-size:10.5px; letter-spacing:.15em; text-transform:uppercase; color:var(--au2) }
@@ -368,7 +408,8 @@ $css = <<<'CSS'
     .sm-spine::after { content:''; position:absolute; top:21px; left:5px; width:12px; height:12px; border-radius:50%; background:var(--c); box-shadow:0 0 0 4px rgba(255,255,255,.07) }
 
     .sm-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 16px; margin:8px 0; padding:12px 16px; border-radius:16px; border:1px solid var(--ln2); background:rgba(0,0,0,.2); transition:border-color .2s,transform .3s var(--ease) }
-    .sm-card:hover { border-color:var(--ln); transform:translateX(4px) }
+    .sm-card { cursor:pointer }
+    .sm-card:hover { border-color:var(--au); transform:translateX(4px) }
     .sm-entry.new .sm-card { animation:smNew 2.4s ease }
     @keyframes smNew { 0%,25% { background:rgba(124,188,100,.28); border-color:var(--in) } }
 
@@ -387,14 +428,32 @@ $css = <<<'CSS'
     .sm-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; min-height:58px; padding:10px 18px; border-top:1px solid var(--ln2); font-size:11.5px; color:var(--mut) }
     .sm-foot .pager { margin:0; padding:0 }
 
+    /* ── Fixed size: sakto sa espasyo sa ilalim ng topbar, sa loob nag-i-scroll ── */
+    .sm.fit { gap:16px }
+    .sm.fit::after { top:auto; bottom:0 }
+    .sm.fit .sm-top { flex:none; height:clamp(262px,34%,310px); grid-template-rows:minmax(0,1fr) }
+    .sm.fit .sm-title { padding:10px 18px 8px }
+    .sm.fit .sm-title h2 { font-size:clamp(23px,1.6vw,28px); white-space:nowrap }
+    .sm.fit .sm-car { min-height:0 }
+    .sm.fit .sm-chart { padding:12px 18px 6px }
+    .sm.fit .sm-plot { min-height:0 }
+    .sm.fit .sm-intro,.sm.fit .sm-chart { min-height:0 }
+    .sm.fit .sm-main { flex:1; height:auto; min-height:0; grid-template-rows:minmax(0,1fr) }
+    .sm.fit .sm-console { gap:11px; padding:14px 18px }
+    .sm.fit .sm-console > * { flex:none }
+    .sm.fit .sm-console > .sm-movers { flex:1 0 118px }
+    .sm.fit .sm-two { grid-template-columns:1fr 1fr }
+    .sm.fit .sm-types { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+    .sm.fit .sm-type { padding:8px 12px }
+        .sm.fit .sm-jhd { padding:12px 18px }
+    .sm.fit .sm-foot { flex:none; min-height:54px; padding:8px 16px }
+    .sm.fit .sm-nil { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:20px }
+
     .sm-print { display:none }
 
     @media(max-width:1020px) {
-        .sm-flow { grid-template-columns:minmax(0,1fr) }
-        .sm-nums { grid-template-columns:repeat(4,minmax(0,1fr)); border-right:0; border-bottom:1px solid var(--ln2) }
-        .sm-num:nth-child(n+3) { border-top:0 }
-        .sm-num:nth-child(2) { border-right:1px solid var(--ln2) }
-        .sm-main { grid-template-columns:minmax(0,1fr); height:auto }
+        .sm-top,.sm-main { grid-template-columns:minmax(0,1fr) }
+        .sm-main { height:auto }
         .sm-console { overflow:visible }
         .sm-two { grid-template-columns:1fr 1fr }
         .sm-types { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)) }
@@ -402,10 +461,12 @@ $css = <<<'CSS'
     }
 
     @media(max-width:620px) {
-        .sm-nums { grid-template-columns:1fr 1fr }
-        .sm-num:nth-child(n+3) { border-top:1px solid var(--ln2) }
+        .sm-acts { margin-left:0 }
         .sm-days { gap:1px }
         .sm-day small { font-size:8.5px }
+        .sm-day i em { display:none }
+        .sm .sm-jhd select { width:120px }
+        .sm-jhd > span { display:none }
         .sm-two { grid-template-columns:1fr }
         .sm-entry { grid-template-columns:22px minmax(0,1fr); padding:0 10px 0 6px }
         .sm-spine { grid-column:1; grid-row:1 / span 2 }
@@ -414,12 +475,39 @@ $css = <<<'CSS'
         .sm-card { grid-column:2; grid-row:2; margin-top:4px; padding:10px 12px }
     }
 
+    /* ── Modal ng detalye (nasa body, gitna) ── */
+    .smx { --ink:#f0ead8; --mut:#a6a390; --au:#c9a84c; --in:#7cbc64; --out:#e0952f; --bad:#e86a6a; --inf:#6fa8d6; position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(5,5,4,.66); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font-family:'Jost',sans-serif; color:var(--ink) }
+    .smx[hidden] { display:none }
+    .smx * { box-sizing:border-box }
+    .smx-box { width:min(460px,100%); max-height:100%; overflow-y:auto; padding:22px; border-radius:26px; border:1px solid rgba(255,255,255,.16); background:rgba(34,33,26,.86); box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15); -webkit-backdrop-filter:blur(30px) saturate(170%); backdrop-filter:blur(30px) saturate(170%) }
+    .smx-hd { display:flex; justify-content:space-between; align-items:flex-start; gap:12px }
+    .smx h3 { margin:0 0 6px; font:700 27px/1.1 'Cormorant Garamond',serif; color:var(--ink); overflow-wrap:anywhere }
+    .smx-badge { display:inline-block; padding:2px 11px; border-radius:20px; border:1px solid var(--c); color:var(--c); font-size:11px; font-weight:600 }
+    .smx button { margin:0; min-height:38px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:var(--ink); font:500 12.5px 'Jost',sans-serif; cursor:pointer }
+    .smx button:hover { border-color:var(--au) }
+    .smx button:disabled { opacity:.35; cursor:default }
+    .smx button.au { background:var(--au); border-color:var(--au); color:#17130a; font-weight:600 }
+    .smx :focus-visible { outline:2px solid var(--au); outline-offset:2px }
+    .smx-flow { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin:16px 0; text-align:center }
+    .smx-flow div { padding:10px; border-radius:16px; background:rgba(0,0,0,.26); border:1px solid rgba(255,255,255,.08) }
+    .smx-flow small { display:block; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut) }
+    .smx-flow b { font:700 32px/1.15 'Cormorant Garamond',serif; font-variant-numeric:lining-nums }
+    .smx-flow em { font:700 24px 'Cormorant Garamond',serif; font-style:normal }
+    .smx-flow em.pos { color:var(--in) }
+    .smx-flow em.neg { color:var(--bad) }
+    .smx dl { display:grid; grid-template-columns:100px minmax(0,1fr); gap:9px 12px; margin:0; font-size:13px }
+    .smx dt { color:var(--mut); font-weight:400 }
+    .smx dd { margin:0; overflow-wrap:anywhere }
+    .smx-ft { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px }
+    .smx-ft button.au { flex:1 }
+
     @media(prefers-reduced-motion:reduce) {
         .sm * { transition:none !important; animation:none !important }
     }
 
     @media print {
-        #sidebar,.sidebar,.topbar,.sm-screen { display:none !important }
+        .sm,.sm.fit { height:auto !important }
+        #sidebar,.sidebar,.topbar,.sm-screen,.smx { display:none !important }
         html,body,.main,.content { background:#fff !important; margin:0 !important; padding:0 !important }
         .sm { display:block; width:100% !important; max-width:none !important; margin:0 !important; color:#000 }
         .sm::before,.sm::after { display:none }
@@ -437,28 +525,56 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 ?>
 <div class="sm" id="sm">
 
-    <div class="sm-screen sm-head">
-        <div>
-            <h2>Stock Journal</h2>
-            <p id="periodTxt"></p>
-        </div>
-        <div class="sm-acts">
-            <a class="b" id="exportBtn" href="admin-stock-movements.php?export=csv">Export CSV</a>
-            <button type="button" class="b" onclick="window.print()">Print</button>
-            <a class="b au" href="admin-inventory.php">Open Inventory →</a>
-        </div>
-    </div>
+    <div class="sm-screen sm-top">
 
-    <section class="sm-screen sm-glass sm-flow">
-        <div class="sm-nums" id="nums"></div>
-        <div class="sm-chart">
+        <section class="sm-glass sm-intro">
+            <div class="sm-title sm-chead">
+                <div>
+                    <h2>Stock Journal</h2>
+                    <p id="periodTxt"></p>
+                </div>
+                <div class="sm-nav">
+                    <button type="button" class="sm-arrow" data-car="-1" aria-label="Previous card">‹</button>
+                    <div class="sm-dots" id="dots"></div>
+                    <button type="button" class="sm-arrow" data-car="1" aria-label="Next card">›</button>
+                </div>
+            </div>
+            <div class="sm-car" id="car" aria-roledescription="carousel">
+                <div class="sm-track" id="track">
+                    <div class="sm-slide"></div>
+                    <div class="sm-slide"></div>
+                    <div class="sm-slide"></div>
+                    <div class="sm-slide"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="sm-glass sm-chart">
             <header>
-                <b>Daily flow · last 14 days</b>
-                <span class="sm-key"><span><i style="background:#7cbc64"></i>Units in</span><span><i style="background:#e0952f"></i>Units out</span></span>
+                <b>Stock flow</b>
+                <div class="sm-seg" id="modes" role="group" aria-label="Graph range">
+                    <button type="button" data-mode="active">Active days</button>
+                    <button type="button" data-mode="14">14 days</button>
+                    <button type="button" data-mode="30">30 days</button>
+                </div>
+                <div class="sm-acts">
+                    <a class="b" id="exportBtn" href="admin-stock-movements.php?export=csv">Export CSV</a>
+                    <button type="button" class="b" onclick="window.print()">Print</button>
+                    <a class="b au" href="admin-inventory.php">Open Inventory →</a>
+                </div>
             </header>
-            <div class="sm-days" id="days"></div>
-        </div>
-    </section>
+            <div class="sm-sum" id="sum"></div>
+            <div class="sm-plot">
+                <div class="sm-axis" id="axis"></div>
+                <div class="sm-area" id="area">
+                    <div id="grid"></div>
+                    <div class="sm-days" id="days"></div>
+                    <div class="sm-none" id="none" hidden>No movements in this period.</div>
+                </div>
+            </div>
+        </section>
+
+    </div>
 
     <div class="sm-screen sm-main">
 
@@ -478,12 +594,21 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
                 <label>Type</label>
                 <div class="sm-types" id="types"></div>
             </div>
+            <div class="sm-movers">
+                <h3><span>Top moving products</span><span>units</span></h3>
+                <div class="sm-mlist" id="movers"></div>
+            </div>
             <button type="button" class="b" id="resetBtn">Reset filters</button>
         </aside>
 
         <section class="sm-glass sm-journal">
             <div class="sm-jhd">
                 <input type="search" id="hSearch" placeholder="Search product, reason or staff…" aria-label="Search product, reason or staff" autocomplete="off">
+                <select id="hSort" aria-label="Sort">
+                    <option value="new">Newest first</option>
+                    <option value="old">Oldest first</option>
+                    <option value="big">Biggest change</option>
+                </select>
                 <span id="histCount"></span>
             </div>
             <div class="sm-scroll" id="journal"></div>
@@ -493,6 +618,10 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
     </div>
 
     <div class="sm-print" id="printArea"></div>
+
+    <div class="smx" id="modal" hidden>
+        <div class="smx-box" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="mBox"></div>
+    </div>
 
 </div>
 <?php adminPageEnd(); ?>
@@ -508,7 +637,9 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
     let F = <?= json_encode($filters, $jsonFlags) ?>;
     let skew = S.now * 1000 - Date.now(), page = 1, busy = false, again = false, fails = 0, seenIds = new Set(S.history.map(m => m.id)), newIds = new Set();
     let chart = F.from || F.to ? [] : S.history;          // datos ng 14-day chart (walang date filter)
-    let typeCounts = {}, q = '';
+    let typeCounts = {}, q = '', sort = 'new';
+    let mode = 'active', slide = 0, carHold = false, openId = null, lastFocus = null;
+    try { mode = localStorage.getItem('smMode') || 'active'; } catch (e) {}
 
     const root = $('#sm');
     const pad = n => String(n).padStart(2, '0');
@@ -556,66 +687,236 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
     }
 
-    /* gitna ng espasyo sa tabi ng sidebar */
-    function center() {
+    /* sakto ang laki sa espasyo sa tabi ng sidebar at ilalim ng topbar */
+    const holder = root.parentElement, holderPad = holder.style.paddingBottom;
+
+    function fit() {
 
         const side = (document.getElementById('sidebar') || document.querySelector('.sidebar'))?.getBoundingClientRect();
-
-        if (!side) return;
-
-        const left = side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
+        const left = side && side.right > 0 && side.right < innerWidth / 2 ? side.right : 0;
         const right = document.documentElement.clientWidth;
         const put = (k, v) => root.style.setProperty(k, v, 'important');
 
-        put('width', Math.min(1180, right - left - (right - left > 700 ? 48 : 24)) + 'px');
-        put('max-width', 'none');
-        put('margin-left', '0px');
-        put('margin-right', '0px');
+        if (side) {                              // walang sidebar na mahanap: bahala na ang margin:auto
 
-        const r = root.getBoundingClientRect();
+            put('width', Math.min(1800, right - left - (right - left > 700 ? 56 : 24)) + 'px');
+            put('max-width', 'none');
+            put('margin-left', '0px');
+            put('margin-right', '0px');
 
-        put('margin-left', (left + right - r.left - r.right) / 2 + 'px');
+            const r = root.getBoundingClientRect();
+
+            put('margin-left', (left + right - r.left - r.right) / 2 + 'px');
+
+        }
+
+        const space = innerHeight - (root.getBoundingClientRect().top + scrollY) - 20;
+        const fixed = right - left > 1000 && space >= 600;        // maliit na screen: normal na scroll
+
+        root.classList.toggle('fit', fixed);
+        holder.style.paddingBottom = fixed ? '0px' : holderPad;
+
+        if (fixed) put('height', space + 'px');
+        else root.style.removeProperty('height');
 
     }
+
+    const diff = m => m.new - m.prev;
+    const tone = d => d > 0 ? 'var(--in)' : d < 0 ? 'var(--bad)' : 'var(--ink)';
 
     function renderNums() {
 
         const t = totals(S.history);
+        const today = S.history.filter(m => dayKey(new Date(m.ts * 1000)) === ymd(0));
+        const td = totals(today);
+        const big = S.history.reduce((a, m) => !a || Math.abs(diff(m)) > Math.abs(diff(a)) ? m : a, null);
+        const grid = cells => `<div class="sm-nums">${cells.map(([c, l, v]) => `<div class="sm-num ${c}"><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
+        const count = {};
 
-        set($('#nums'), [
+        S.history.forEach(m => count[m.type] = (count[m.type] || 0) + 1);
+
+        const top = Math.max(1, ...Object.values(count));
+        const slides = document.querySelectorAll('.sm-slide');
+
+        set(slides[0], `<div class="sm-cap"><span>Overview</span></div>` + grid([
             ['', 'Movements', num(S.history.length)],
             ['in', 'Units in', '+' + num(t.inn)],
             ['out', 'Units out', '−' + num(t.out)],
             ['bad', 'Damaged', num(t.dmg)]
-        ].map(([c, l, v]) => `<div class="sm-num ${c}"><small>${l}</small><b>${v}</b></div>`).join(''));
+        ]));
+
+        set(slides[1], `<div class="sm-cap"><span>Today</span></div>` + grid([
+            ['', 'Movements', num(today.length)],
+            ['in', 'Units in', (td.inn ? '+' : '') + num(td.inn)],
+            ['out', 'Units out', (td.out ? '−' : '') + num(td.out)],
+            ['', 'Net change', signed(td.inn - td.out)]
+        ]));
+
+        set(slides[2], `<div class="sm-cap"><span>Biggest change</span></div>` + (big ? `
+            <button type="button" class="sm-big" data-open="${big.id}">
+                <span><strong>${esc(big.product || '—')}</strong><small>${esc(TYPES[big.type] || big.type)} · ${esc(fmtDate(big.ts))}</small><small>Tap to view details</small></span>
+                <em style="color:${tone(diff(big))}">${signed(diff(big))}</em>
+            </button>` : `<div class="sm-bars"><small>No movements yet.</small></div>`));
+
+        set(slides[3], `<div class="sm-cap"><span>By type</span><span>count</span></div><div class="sm-bars">${Object.entries(TYPES).map(([k, l]) => `
+            <div class="sm-bar t-${k}"><span>${esc(l)}</span><span><i style="width:${(count[k] || 0) / top * 100}%"></i></span><em>${num(count[k] || 0)}</em></div>`).join('')}</div>`);
+
+        showSlide(slide);
 
     }
 
+    function showSlide(n) {
+
+        const slides = document.querySelectorAll('.sm-slide');
+
+        slide = (n + slides.length) % slides.length;
+        $('#track').style.transform = `translateX(-${slide * 100}%)`;
+        slides.forEach((el, i) => el.inert = i !== slide);
+        set($('#dots'), [...slides].map((_, i) => `<button type="button" data-slide="${i}" aria-label="Card ${i + 1}" aria-current="${i === slide}"></button>`).join(''));
+
+    }
+
+    function chartDays() {
+
+        const by = {};
+
+        chart.forEach(m => (by[dayKey(new Date(m.ts * 1000))] ||= []).push(m));
+
+        const keys = mode === 'active'
+            ? Object.keys(by).sort().slice(-14)
+            : Array.from({ length: +mode }, (_, i) => ymd(+mode - 1 - i));
+
+        return keys.map(key => ({ key, ...totals(by[key] || []) }));
+
+    }
+
+    /* malinis na pinakamataas na bilang sa gilid ng graph */
+    const niceMax = v => {
+
+        const p = Math.pow(10, Math.floor(Math.log10(v)));
+
+        return Math.max(2, [1, 2, 4, 5, 6, 8, 10].map(x => x * p).find(x => x >= v));
+
+    };
+
     function renderChart() {
 
-        const days = [];
-
-        for (let back = 13; back >= 0; back--) {
-
-            const key = ymd(back);
-
-            days.push({ key, date: dayAt(back), ...totals(chart.filter(m => dayKey(new Date(m.ts * 1000)) === key)) });
-
-        }
-
-        const max = Math.max(1, ...days.map(d => Math.max(d.inn, d.out)));
-        const height = v => v ? Math.max(3, v / max * 46) : 0;
+        const days = chartDays();
+        const max = niceMax(Math.max(1, ...days.map(d => Math.max(d.inn, d.out))));
+        const inn = days.reduce((a, d) => a + d.inn, 0), out = days.reduce((a, d) => a + d.out, 0);
+        const bar = (v, c) => v ? `<i class="${c}" style="height:${Math.max(3, v / max * 100)}%"><em>${num(v)}</em></i>` : '';
+        const every = days.length > 16 ? 5 : 1;
         const box = $('#days'), focused = box.contains(document.activeElement) ? document.activeElement.dataset.day : null;
 
-        set(box, days.map(d => `
-            <button type="button" class="sm-day" data-day="${d.key}" aria-pressed="${F.from === d.key && F.to === d.key}"
-                title="${fmtKey(d.key, { month: 'short', day: 'numeric' })}: +${d.inn} in, −${d.out} out" aria-label="${fmtKey(d.key, { month: 'long', day: 'numeric' })}: ${d.inn} in, ${d.out} out">
-                <span class="up"><i style="height:${height(d.inn)}px"></i></span>
-                <span class="dn"><i style="height:${height(d.out)}px"></i></span>
-                <small>${d.date.getDate()}</small>
-            </button>`).join(''));
+        set($('#axis'), [[0, max], [.5, max / 2], [1, 0]].map(([p, v]) => `<span style="--p:${p}">${num(v)}</span>`).join(''));
+        set($('#grid'), [0, .5, 1].map(p => `<div class="sm-gl ${p === 1 ? 'base' : ''}" style="--p:${p}"></div>`).join(''));
+
+        box.classList.toggle('dense', days.length > 16);
+
+        set(box, days.map((d, i) => {
+
+            const label = (days.length - 1 - i) % every ? '' : fmtKey(d.key, mode === 'active' ? { month: 'short', day: 'numeric' } : { day: 'numeric' });
+            const full = fmtKey(d.key, { month: 'long', day: 'numeric', year: 'numeric' });
+
+            return `<button type="button" class="sm-day" data-day="${d.key}" aria-pressed="${F.from === d.key && F.to === d.key}"
+                title="${full}: +${d.inn} in, −${d.out} out" aria-label="${full}: ${d.inn} in, ${d.out} out">
+                <span class="col">${bar(d.inn, 'in')}${bar(d.out, 'out')}</span>
+                <small>${label}</small>
+            </button>`;
+
+        }).join(''));
+
+        $('#none').hidden = days.some(d => d.inn || d.out);
+
+        set($('#sum'), `<span><i style="background:#7cbc64"></i>In <strong>+${num(inn)}</strong></span>
+            <span><i style="background:#e0952f"></i>Out <strong>−${num(out)}</strong></span>
+            <span>Net <strong>${signed(inn - out)}</strong></span>
+            <span>Click a day to filter</span>`);
+
+        document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
 
         if (focused) box.querySelector(`[data-day="${focused}"]`)?.focus();
+
+    }
+
+    function renderMovers() {
+
+        const by = new Map();
+
+        S.history.forEach(m => {
+
+            const x = by.get(m.pid) || { pid: m.pid, name: m.product || '—', units: 0, n: 0 };
+
+            x.units += Math.abs(diff(m));
+            x.n++;
+            by.set(m.pid, x);
+
+        });
+
+        const list = [...by.values()].sort((a, b) => b.units - a.units || b.n - a.n).slice(0, 8);
+        const max = Math.max(1, list[0]?.units || 0);
+        const box = $('#movers'), focused = box.contains(document.activeElement) ? document.activeElement.dataset.prod : null;
+
+        set(box, list.map((x, i) => `
+            <button type="button" class="sm-mover" data-prod="${x.pid}" aria-pressed="${F.product === x.pid}" title="${esc(x.name)} · ${x.n} movement${x.n > 1 ? 's' : ''}">
+                <b>${i + 1}</b><span>${esc(x.name)}</span><em>${num(x.units)}</em><u><i style="width:${x.units / max * 100}%"></i></u>
+            </button>`).join('') || '<p>No products moved yet.</p>');
+
+        if (focused) box.querySelector(`[data-prod="${focused}"]`)?.focus();
+
+    }
+
+    function renderModal() {
+
+        const list = searched(), i = list.findIndex(m => m.id === openId), m = list[i] || S.history.find(x => x.id === openId);
+
+        if (!m) return closeModal();
+
+        const d = diff(m);
+
+        set($('#mBox'), `
+            <div class="smx-hd">
+                <div><h3 id="mTitle">${esc(m.product || '—')}</h3><span class="smx-badge t-${TYPES[m.type] ? m.type : 'all'}" style="--c:${({ stock_in: 'var(--inf)', restock: 'var(--in)', stock_out: 'var(--out)', damaged: 'var(--bad)' })[m.type] || 'var(--au)'}">${esc(TYPES[m.type] || m.type)}</span></div>
+                <button type="button" data-m="close" aria-label="Close">✕</button>
+            </div>
+            <div class="smx-flow">
+                <div><small>Before</small><b>${num(m.prev)}</b></div>
+                <em class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${signed(d)} →</em>
+                <div><small>After</small><b>${num(m.new)}</b></div>
+            </div>
+            <dl>
+                <dt>Date</dt><dd>${esc(fmtDate(m.ts))}</dd>
+                <dt>Branch</dt><dd>${esc(cap(m.branch))}</dd>
+                <dt>Reason</dt><dd>${esc(m.reason || 'No reason given')}</dd>
+                <dt>Recorded by</dt><dd>${esc(m.by || '—')}</dd>
+                <dt>Movement no.</dt><dd>#${m.id}</dd>
+            </dl>
+            <div class="smx-ft">
+                <button type="button" data-m="prev" aria-label="Previous movement" ${i > 0 ? '' : 'disabled'}>‹</button>
+                <button type="button" data-m="next" aria-label="Next movement" ${i >= 0 && i < list.length - 1 ? '' : 'disabled'}>›</button>
+                <button type="button" data-m="copy">Copy details</button>
+                <button type="button" class="au" data-m="product" data-pid="${m.pid}">All moves of this product</button>
+            </div>`);
+
+    }
+
+    function openModal(id) {
+
+        if ($('#modal').hidden) lastFocus = document.activeElement;
+
+        openId = id;
+        $('#modal').hidden = false;
+        renderModal();
+        $('#mBox [data-m=close]')?.focus();
+
+    }
+
+    function closeModal() {
+
+        $('#modal').hidden = true;
+        openId = null;
+
+        if (lastFocus?.isConnected) lastFocus.focus();
 
     }
 
@@ -671,7 +972,16 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
     }
 
-    const searched = () => q ? S.history.filter(m => `${m.product} ${m.reason} ${m.by}`.toLowerCase().includes(q)) : S.history;
+    const searched = () => {
+
+        const list = q ? S.history.filter(m => `${m.product} ${m.reason} ${m.by}`.toLowerCase().includes(q)) : [...S.history];
+
+        if (sort === 'old') list.reverse();
+        if (sort === 'big') list.sort((a, b) => Math.abs(b.new - b.prev) - Math.abs(a.new - a.prev));
+
+        return list;
+
+    };
 
     function renderJournal() {
 
@@ -692,16 +1002,16 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
             const d = m.new - m.prev, key = dayKey(new Date(m.ts * 1000));
             const label = key === ymd(0) ? 'Today' : key === ymd(1) ? 'Yesterday' : fmtKey(key, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-            const head = key !== last ? `<div class="sm-date"><span>${label}</span><em>net ${signed(net[key])} units</em></div>` : '';
+            const head = sort !== 'big' && key !== last ? `<div class="sm-date"><span>${label}</span><em>net ${signed(net[key])} units</em></div>` : '';
             const type = TYPES[m.type] ? m.type : 'all';
 
             last = key;
 
             return head + `
                 <div class="sm-entry t-${type} ${newIds.has(m.id) ? 'new' : ''}">
-                    <div class="sm-time">${fmtTime(m.ts)}<small>${rel(m.ts)}</small></div>
+                    <div class="sm-time">${sort === 'big' ? fmtKey(key, { month: 'short', day: 'numeric' }) : fmtTime(m.ts)}<small>${rel(m.ts)}</small></div>
                     <div class="sm-spine"></div>
-                    <article class="sm-card">
+                    <article class="sm-card" data-open="${m.id}" tabindex="0" role="button" aria-label="View details: ${esc(m.product)}">
                         <div class="sm-name">${esc(m.product || '—')}<span class="sm-badge">${esc(TYPES[m.type] || m.type)}</span></div>
                         <div class="sm-delta"><b class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${signed(d)}</b><small>${num(m.prev)} → ${num(m.new)}</small></div>
                         <div class="sm-sub">${esc(cap(m.branch))} · ${m.reason ? esc(m.reason) : 'No reason given'} · by ${esc(m.by || '—')}</div>
@@ -727,7 +1037,10 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
         renderNums();
         renderChart();
         renderFilters();
+        renderMovers();
         renderJournal();
+
+        if (openId !== null) renderModal();
 
     }
 
@@ -752,7 +1065,7 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
             const asked = { ...F };
             const ns = await getState(asked);
-            const flow = asked.from || asked.to ? (await getState({ ...asked, from: ymd(13), to: '' })).history : ns.history;
+            const flow = asked.from || asked.to ? (await getState({ ...asked, from: ymd(29), to: '' })).history : ns.history;
 
             fails = 0;
 
@@ -828,6 +1141,62 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
     document.addEventListener('click', e => {
 
+        const act = e.target.closest('[data-m]');
+
+        if (e.target.id === 'modal' || act?.dataset.m === 'close') return closeModal();
+
+        if (act) {
+
+            const list = searched(), i = list.findIndex(m => m.id === openId), a = act.dataset.m;
+
+            if (a === 'prev' || a === 'next') {
+
+                const nx = list[i + (a === 'next' ? 1 : -1)];
+
+                if (nx) { openId = nx.id; renderModal(); }
+
+            } else if (a === 'product') {
+
+                const pid = +act.dataset.pid;
+
+                closeModal();
+                apply({ product: pid });
+
+            } else if (a === 'copy') {
+
+                const m = S.history.find(x => x.id === openId);
+                const text = `#${m.id} ${m.product} (${cap(m.branch)})\n${TYPES[m.type] || m.type}: ${m.prev} → ${m.new} (${signed(m.new - m.prev)})\n${fmtDate(m.ts)}\nReason: ${m.reason || '—'}\nBy: ${m.by || '—'}`;
+
+                navigator.clipboard?.writeText(text).then(() => AD.toast('Details copied'), () => AD.toast('Hindi ma-copy'));
+
+            }
+
+            return;
+
+        }
+
+        const open = e.target.closest('[data-open]');
+
+        if (open) return openModal(+open.dataset.open);
+
+        const car = e.target.closest('[data-car],[data-slide]');
+
+        if (car) return showSlide(car.dataset.slide !== undefined ? +car.dataset.slide : slide + +car.dataset.car);
+
+        const md = e.target.closest('[data-mode]');
+
+        if (md) {
+
+            mode = md.dataset.mode;
+            try { localStorage.setItem('smMode', mode); } catch (err) {}
+            return renderChart();
+
+        }
+
+        const prod = e.target.closest('[data-prod]');
+
+        if (prod) return apply({ product: F.product === +prod.dataset.prod ? 0 : +prod.dataset.prod });
+
         const pg = e.target.closest('[data-pg]');
 
         if (pg && !pg.disabled) {
@@ -863,11 +1232,60 @@ adminPageStart('Stock Movements', 'Reports · Inventory', $css, $topRight);
 
     });
 
-    center();
-    addEventListener('resize', center);
-    addEventListener('load', center);
+    $('#hSort').addEventListener('change', e => { sort = e.target.value; page = 1; renderJournal(); });
+
+    document.addEventListener('keydown', e => {
+
+        if (!$('#modal').hidden) {
+
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'ArrowLeft') $('#mBox [data-m=prev]')?.click();
+            if (e.key === 'ArrowRight') $('#mBox [data-m=next]')?.click();
+
+            if (e.key === 'Tab') {                              // manatili ang focus sa loob ng modal
+
+                const f = [...$('#mBox').querySelectorAll('button:not(:disabled)')], at = f.indexOf(document.activeElement);
+
+                e.preventDefault();
+                f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+
+            }
+
+            return;
+
+        }
+
+        const card = e.target.closest?.('.sm-card[data-open]');
+
+        if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openModal(+card.dataset.open); }
+
+    });
+
+    /* carousel: kusang umiikot, tumitigil kapag naka-hover o naka-focus, puwedeng i-swipe */
+    const car = $('#car'), intro = car.closest('.sm-intro');
+    let downX = null;
+
+    intro.addEventListener('mouseenter', () => carHold = true);
+    intro.addEventListener('mouseleave', () => carHold = false);
+    car.addEventListener('pointerdown', e => downX = e.clientX);
+    car.addEventListener('pointerup', e => {
+
+        if (downX !== null && Math.abs(e.clientX - downX) > 45) showSlide(slide + (e.clientX < downX ? 1 : -1));
+
+        downX = null;
+
+    });
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        setInterval(() => { if (!carHold && !intro.contains(document.activeElement) && !document.hidden && $('#modal').hidden) showSlide(slide + 1); }, 6000);
+
+    document.body.appendChild($('#modal'));                  // para laging nasa gitna at nasa ibabaw ng sidebar
 
     renderAll();
+    fit();
+    addEventListener('resize', fit);
+    addEventListener('load', fit);
+    document.fonts?.ready.then(fit);
 
     if (F.from || F.to) poll();
 
