@@ -4678,6 +4678,6 @@ function addSignature(id, btn){
 
 }
 </script>
-
+<?php include 'upgrade.php'; ?>
 </body>
 </html>
