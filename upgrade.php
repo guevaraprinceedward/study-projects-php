@@ -98,7 +98,7 @@
 </script>
 
 <style>
-  
+
   /* ── COVERFLOW ── */
 
   .cf.cf {
@@ -503,100 +503,235 @@
 </style>
 
 <script>
+
 (function(){
-var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* Realistic cup: same temple, same position */
-var cup = document.getElementById('cupArt');
-if (cup) {
-  var leaf = '';
-  for (var i = 0; i < 6; i++) {
-    var y = 16 - i*7, w = 30 - i*4;
-    leaf += '<path d="M'+(-w)+' '+(y-9)+'Q'+(-w*.6)+' '+(y+7)+' 0 '+y+'Q'+(w*.6)+' '+(y+7)+' '+w+' '+(y-9)+'Q0 '+(y+3)+' '+(-w)+' '+(y-9)+'Z"/>';
-  }
-  var g = function(id, stops, attr, type){
-    return '<'+(type||'linearGradient')+' id="'+id+'" '+(attr||'')+'>'+stops.map(function(s){ return '<stop offset="'+s[0]+'" stop-color="'+s[1]+'"/>'; }).join('')+'</'+(type||'linearGradient')+'>';
-  };
-  cup.innerHTML = '<defs>'+
-    g('cB',[[0,'#8f8573'],[.2,'#f4eee0'],[.36,'#fffdf7'],[.68,'#d8cebb'],[1,'#6f6655']])+
-    g('cS',[[0,'#fdf9ef'],[.6,'#cfc5b0'],[1,'#776d5b']],'x1="0" y1="0" x2=".3" y2="1"')+
-    g('cC',[[0,'#d9a25f'],[.55,'#a9652c'],[.85,'#6e3a16'],[1,'#3d1d09']],'cx="45%" cy="42%"','radialGradient')+
-    '</defs>'+
-    '<ellipse cx="124" cy="194" rx="112" ry="17" fill="#000" opacity=".55" filter="url(#rbBlur)"/>'+
-    '<ellipse cx="120" cy="180" rx="110" ry="24" fill="#8d836f"/><ellipse cx="120" cy="175" rx="110" ry="23" fill="url(#cS)" stroke="#c9a84c" stroke-width="1.6"/>'+
-    '<ellipse cx="120" cy="175" rx="76" ry="14" fill="#c4baa5"/><ellipse cx="120" cy="176" rx="70" ry="12" fill="#ded5c2"/>'+
-    '<ellipse cx="128" cy="174" rx="52" ry="9" fill="#2a2116" opacity=".45" filter="url(#rbBlurS)"/>'+
-    '<path d="M178 76C228 68 222 138 162 136" fill="none" stroke="#a89e8a" stroke-width="15" stroke-linecap="round"/><path d="M178 73C222 68 218 130 164 132" fill="none" stroke="#f7f2e6" stroke-width="6" stroke-linecap="round"/>'+
-    '<path d="M54 58C54 118 72 160 92 171Q120 180 148 171C168 160 186 118 186 58Z" fill="url(#cB)"/>'+
-    '<path d="M70 80C73 115 82 142 96 160" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75" filter="url(#rbBlurS)"/>'+
-    '<ellipse cx="120" cy="58" rx="66" ry="19" fill="#fbf7ec"/><ellipse cx="120" cy="59" rx="60" ry="15.5" fill="#8a7a62"/>'+
-    '<ellipse cx="120" cy="61" rx="58" ry="14" fill="url(#cC)"/>'+
-    '<g transform="translate(120 62) scale(1 .3)" fill="#f8ead0" opacity=".95">'+leaf+'<path d="M0-36c9-12 23 3 0 18-23-15-9-30 0-18z"/><path d="M-2-24h4l-1 62h-2z"/></g>'+
-    '<ellipse cx="120" cy="58" rx="66" ry="19" fill="none" stroke="#d8b65c" stroke-width="2"/>'+
-    '<g stroke="#c9a84c" stroke-linecap="round" fill="#e6c777"><path d="M40 184L86 190" stroke-width="4"/><ellipse cx="93" cy="191" rx="12" ry="5"/></g>'+
-    '<use href="#rbBean" x="196" y="166" width="14" height="19" transform="rotate(38 203 175)"/><use href="#rbBean" x="180" y="181" width="12" height="16" transform="rotate(-50 186 189)"/>';
-}
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* I-off ang lumang sideways carousel para iisa lang ang pang-scroll */
-function takeOver(track){
-  var wrap = track.closest('[data-crs]');
-  if (!wrap) return;
-  wrap.classList.add('cf-on');
-  track.classList.remove('crs-track', 'testi-track');
-  track.scrollTo = function(){};
-  track.scrollLeft = 0;
-}
+  /* Realistic cup: same temple, same position */
+  var cup = document.getElementById('cupArt');
 
-/* Coverflow carousel */
-function coverflow(box, cards, ms){
-  var n = cards.length, cur = 0, paused = false, sx = null;
-  box.classList.add('cf');
-  box.removeAttribute('data-reveal');
-  var nav = document.createElement('div');
-  nav.className = 'cf-nav';
-  function btn(cls, label, text, fn){
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = cls; b.textContent = text;
-    b.setAttribute('aria-label', label); b.onclick = fn;
-    nav.appendChild(b); return b;
+  if (cup) {
+
+    var leaf = '';
+    
+    for (var i = 0; i < 6; i++) {
+      
+      var y = 16 - i*7, w = 30 - i*4;
+      
+      leaf += '<path d="M'+(-w)+' '+(y-9)+'Q'+(-w*.6)+' '+(y+7)+' 0 '+y+'Q'+(w*.6)+' '+(y+7)+' '+w+' '+(y-9)+'Q0 '+(y+3)+' '+(-w)+' '+(y-9)+'Z"/>';
+    
+    }
+    
+    var g = function(id, stops, attr, type){
+      
+      return '<'+(type||'linearGradient')+' id="'+id+'" '+(attr||'')+'>'+stops.map(function(s){ return '<stop offset="'+s[0]+'" stop-color="'+s[1]+'"/>'; }).join('')+'</'+(type||'linearGradient')+'>';
+    
+    };
+    
+    cup.innerHTML = '<defs>'+
+      g('cB',[[0,'#8f8573'],[.2,'#f4eee0'],[.36,'#fffdf7'],[.68,'#d8cebb'],[1,'#6f6655']])+
+      g('cS',[[0,'#fdf9ef'],[.6,'#cfc5b0'],[1,'#776d5b']],'x1="0" y1="0" x2=".3" y2="1"')+
+      g('cC',[[0,'#d9a25f'],[.55,'#a9652c'],[.85,'#6e3a16'],[1,'#3d1d09']],'cx="45%" cy="42%"','radialGradient')+
+      '</defs>'+
+      '<ellipse cx="124" cy="194" rx="112" ry="17" fill="#000" opacity=".55" filter="url(#rbBlur)"/>'+
+      '<ellipse cx="120" cy="180" rx="110" ry="24" fill="#8d836f"/><ellipse cx="120" cy="175" rx="110" ry="23" fill="url(#cS)" stroke="#c9a84c" stroke-width="1.6"/>'+
+      '<ellipse cx="120" cy="175" rx="76" ry="14" fill="#c4baa5"/><ellipse cx="120" cy="176" rx="70" ry="12" fill="#ded5c2"/>'+
+      '<ellipse cx="128" cy="174" rx="52" ry="9" fill="#2a2116" opacity=".45" filter="url(#rbBlurS)"/>'+
+      '<path d="M178 76C228 68 222 138 162 136" fill="none" stroke="#a89e8a" stroke-width="15" stroke-linecap="round"/><path d="M178 73C222 68 218 130 164 132" fill="none" stroke="#f7f2e6" stroke-width="6" stroke-linecap="round"/>'+
+      '<path d="M54 58C54 118 72 160 92 171Q120 180 148 171C168 160 186 118 186 58Z" fill="url(#cB)"/>'+
+      '<path d="M70 80C73 115 82 142 96 160" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75" filter="url(#rbBlurS)"/>'+
+      '<ellipse cx="120" cy="58" rx="66" ry="19" fill="#fbf7ec"/><ellipse cx="120" cy="59" rx="60" ry="15.5" fill="#8a7a62"/>'+
+      '<ellipse cx="120" cy="61" rx="58" ry="14" fill="url(#cC)"/>'+
+      '<g transform="translate(120 62) scale(1 .3)" fill="#f8ead0" opacity=".95">'+leaf+'<path d="M0-36c9-12 23 3 0 18-23-15-9-30 0-18z"/><path d="M-2-24h4l-1 62h-2z"/></g>'+
+      '<ellipse cx="120" cy="58" rx="66" ry="19" fill="none" stroke="#d8b65c" stroke-width="2"/>'+
+      '<g stroke="#c9a84c" stroke-linecap="round" fill="#e6c777"><path d="M40 184L86 190" stroke-width="4"/><ellipse cx="93" cy="191" rx="12" ry="5"/></g>'+
+      '<use href="#rbBean" x="196" y="166" width="14" height="19" transform="rotate(38 203 175)"/><use href="#rbBean" x="180" y="181" width="12" height="16" transform="rotate(-50 186 189)"/>';
+  
   }
-  btn('arr', 'Previous', '‹', function(){ go(cur-1); });
-  var dots = cards.map(function(c, i){ return btn('pt', 'Item '+(i+1), '', function(){ go(i); }); });
-  btn('arr', 'Next', '›', function(){ go(cur+1); });
-  box.after(nav);
-  function draw(){
-    var w = cards[0].offsetWidth;
-    box.style.height = Math.max.apply(null, cards.map(function(c){ return c.offsetHeight; })) + 56 + 'px';
-    cards.forEach(function(c, i){
-      var d = ((i-cur)%n+n)%n; if (d > n/2) d -= n;
-      var a = Math.abs(d), far = a > 2;
-      var x = Math.sign(d) * [0,.66,1.18,1.5][Math.min(a,3)] * w;
-      [['--x',x+'px'],['--s',[1,.86,.72,.6][Math.min(a,3)]],['--o',far?0:1],['--b',[1,.65,.42,.3][Math.min(a,3)]],['--z',10-a]]
-        .forEach(function(p){ c.style.setProperty(p[0], p[1]); });
-      c.style.visibility = far ? 'hidden' : 'visible';
-    });
-    dots.forEach(function(d, i){ d.classList.toggle('on', i === cur); });
+
+  /* I-off ang lumang sideways carousel para iisa lang ang pang-scroll */
+  function takeOver(track){
+
+    var wrap = track.closest('[data-crs]');
+    
+    if (!wrap) 
+      
+      return;
+    
+    wrap.classList.add('cf-on');
+    
+    track.classList.remove('crs-track', 'testi-track');
+    track.scrollTo = function(){};
+    track.scrollLeft = 0;
+  
   }
-  function go(i){ cur = (i+n)%n; draw(); }
-  cards.forEach(function(c, i){
-    c.classList.add('cfc');
-    c.addEventListener('click', function(e){ if (i !== cur) { e.preventDefault(); e.stopPropagation(); go(i); } }, true);
-    c.addEventListener('focusin', function(){ go(i); });
-  });
-  box.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; paused = true; }, {passive:true});
-  box.addEventListener('touchend', function(e){
-    var dx = e.changedTouches[0].clientX - sx; paused = false;
-    if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
-  });
-  [box, nav].forEach(function(el){
-    el.addEventListener('mouseenter', function(){ paused = true; });
-    el.addEventListener('mouseleave', function(){ paused = false; });
-  });
-  addEventListener('resize', draw);
-  addEventListener('load', draw);
-  draw();
-  if (!still) setInterval(function(){ if (!paused && !document.hidden) go(cur+1); }, ms);
-}
+
+  /* Coverflow carousel */
+  function coverflow(box, cards, ms){
+    
+    var n = cards.length, cur = 0, paused = false, sx = null;
+    
+    box.classList.add('cf');
+    box.removeAttribute('data-reveal');
+    
+    var nav = document.createElement('div');
+    
+    nav.className = 'cf-nav';
+    
+    function btn(cls, label, text, fn){
+      
+      var b = document.createElement('button');
+      
+      b.type = 'button'; 
+      b.className = cls; 
+      b.textContent = text;
+      
+      b.setAttribute('aria-label', label); 
+      b.onclick = fn;
+      
+      nav.appendChild(b); 
+      
+      return b;
+    
+    }
+    
+    btn('arr', 'Previous', '‹', function(){ go(cur-1); });
+    
+    var dots = cards.map(function(c, i) { 
+      
+      return btn('pt', 'Item '+(i+1), '', function() { 
+        
+        go(i); 
+      
+      }
+    
+      ); 
+    
+    }
+  
+    );
+
+    btn('arr', 'Next', '›', function() { 
+      
+      go(cur+1); 
+    
+    }
+  
+    );
+
+    box.after(nav);
+    
+    function draw() {
+      
+      var w = cards[0].offsetWidth;
+      
+      box.style.height = Math.max.apply(null, cards.map(function(c){ return c.offsetHeight; })) + 56 + 'px';
+
+      cards.forEach(function(c, i){
+        
+        var d = ((i-cur)%n+n)%n; 
+        
+          if (d > n/2) 
+            
+            d -= n;
+        
+          var a = Math.abs(d), far = a > 2;
+        var x = Math.sign(d) * [0,.66,1.18,1.5][Math.min(a,3)] * w;
+        
+        [['--x',x+'px'],['--s',[1,.86,.72,.6][Math.min(a,3)]],['--o',far?0:1],['--b',[1,.65,.42,.3][Math.min(a,3)]],['--z',10-a]]
+          .forEach(function(p){ c.style.setProperty(p[0], p[1]); });
+        
+        c.style.visibility = far ? 'hidden' : 'visible';
+      
+      }
+    
+      );
+
+      dots.forEach(function(d, i) { 
+        
+        d.classList.toggle('on', i === cur); 
+      
+      }
+    
+      );
+
+    }
+
+    function go(i) { 
+      
+      cur = (i+n)%n; 
+      
+      draw(); 
+    
+    }
+
+    cards.forEach(function(c, i) {
+      
+      c.classList.add('cfc');
+      c.addEventListener('click', function(e) { 
+        
+        if (i !== cur) { 
+          
+          e.preventDefault(); 
+          e.stopPropagation(); 
+          go(i); } 
+        
+      }, true);
+
+      c.addEventListener('focusin', function() { 
+        
+        go(i); 
+      
+      }
+    
+      );
+
+    }
+  
+    );
+
+    box.addEventListener('touchstart', function(e) { sx = e.touches[0].clientX; paused = true; }, {passive:true});
+
+    box.addEventListener('touchend', function(e){
+      
+      var dx = e.changedTouches[0].clientX - sx; 
+      
+        paused = false;
+      
+      if (Math.abs(dx) > 40) 
+        
+          go(cur + (dx < 0 ? 1 : -1));
+    
+    }
+  
+    );
+
+    [box, nav].forEach(function(el) {
+      
+      el.addEventListener('mouseenter', function(){ paused = true; });
+      el.addEventListener('mouseleave', function(){ paused = false; });
+
+    }
+  
+    );
+
+    addEventListener('resize', draw);
+    addEventListener('load', draw);
+    
+    draw();
+    
+    if (!still) 
+      
+      setInterval(function() { 
+        
+        if (!paused && !document.hidden) 
+          
+          go(cur+1); 
+        
+      }, ms);
+      
+  }
 
 var sig = document.querySelector('.sig-grid');
 if (sig && sig.querySelector('.sig-card')) takeOver(sig), coverflow(sig, Array.from(sig.querySelectorAll('.sig-card')), 4500);
