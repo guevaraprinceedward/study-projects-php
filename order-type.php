@@ -52,24 +52,18 @@ if ($pk) $pkgCount = (int)($pk->fetch_assoc()['c'] ?? 0);
 html{scroll-behavior:smooth}
 body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body.intro-lock{overflow:hidden}
-/* black marble with faint gold veining */
+/* warm ambient light (kapareho ng index.php) */
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-    background:
-      radial-gradient(ellipse 70% 50% at 8% 0%,rgba(201,168,76,.09) 0%,transparent 55%),
-      radial-gradient(ellipse 55% 70% at 92% 100%,rgba(201,168,76,.05) 0%,transparent 55%),
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='m' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='turbulence' baseFrequency='0.0035 0.011' numOctaves='5' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .79  0 0 0 0 .66  0 0 0 0 .3  -7 0 0 0 .95'/></filter><rect width='100%25' height='100%25' filter='url(%23m)'/></svg>");
-    background-size:auto,auto,900px 900px}
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:rgba(10,9,7,.88)}
+    background:radial-gradient(ellipse 70% 50% at 8% 0%,rgba(201,168,76,.08),transparent 55%),radial-gradient(ellipse 55% 70% at 92% 100%,rgba(90,21,34,.14),transparent 55%)}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.grain{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.035;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 
 /* ── ARCHITECTURAL ORNAMENT PRIMITIVES ── */
 .meander{height:16px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M0 13H16M13 13V3H3V10H10V6' fill='none' stroke='%23c9a84c' stroke-width='1.4'/></svg>") repeat-x center;opacity:.8}
 .dentil{height:9px;background:repeating-linear-gradient(90deg,var(--gold-dim) 0 7px,transparent 7px 14px);border-top:1px solid var(--gold-dim)}
 .pilaster{position:relative;width:34px;flex:none;
     background:repeating-linear-gradient(90deg,rgba(0,0,0,.6) 0 2px,transparent 2px 6px),linear-gradient(90deg,#17120a 0%,#6f5a26 34%,#d9b95a 50%,#7a622a 66%,#17120a 100%);
-    border-left:1px solid rgba(0,0,0,.6);border-right:1px solid rgba(0,0,0,.6);transition:filter .4s var(--ease)}
+    border-left:1px solid rgba(0,0,0,.6);border-right:1px solid rgba(0,0,0,.6);}
 .pilaster::before,.pilaster::after{content:'';position:absolute;left:-6px;right:-6px;height:13px;border-radius:2px;background:linear-gradient(180deg,#f0d78e,#8a6f2e);box-shadow:0 4px 10px rgba(0,0,0,.5)}
 .pilaster::before{top:0}
 .pilaster::after{bottom:0}
@@ -124,17 +118,67 @@ body.ready .rv-mask span{transform:none}
 .top-strip i{display:inline-block;width:4px;height:4px;background:var(--gold);transform:rotate(45deg);margin:0 14px;vertical-align:middle;opacity:.7}
 @media(max-width:640px){.top-strip{letter-spacing:.2em;font-size:9.5px}.top-strip .ts-x{display:none}}
 
-/* ── HEADER ── */
-header{position:sticky;top:0;z-index:100;background:rgba(10,9,7,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
-header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.55),transparent)}
-.header-inner{max-width:1180px;margin:0 auto;padding:0 32px;height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.header-left{display:flex;align-items:center;gap:16px;min-width:0;flex:1 1 auto}
-.header-right{flex:0 0 auto;display:flex;align-items:center}
-.brand{display:flex;align-items:center;gap:13px;text-decoration:none;min-width:0;flex:0 1 auto}
-.brand-icon{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,var(--gold-bright),var(--gold-dim));box-shadow:0 4px 16px -4px rgba(201,168,76,.6),inset 0 0 0 3px var(--bg),inset 0 0 0 4px rgba(201,168,76,.55);transition:transform .4s var(--ease)}
+/* ── HEADER (kapareho ng index.php) ── */
+header{position:sticky;top:0;z-index:100;background:rgba(10,9,7,.95);border-bottom:1px solid transparent;transition:border-color .3s}
+header.scrolled,header.nav-open{border-bottom-color:var(--border)}
+.header-inner{max-width:1240px;margin:0 auto;padding:0 32px;height:76px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;min-width:0;margin-right:auto}
+.brand-icon{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,var(--gold-bright),var(--gold-dim));box-shadow:0 4px 16px -4px rgba(201,168,76,.6),inset 0 0 0 3px var(--bg),inset 0 0 0 4px rgba(201,168,76,.55);transition:transform .4s var(--ease)}
 .brand:hover .brand-icon{transform:rotate(-14deg)}
-.brand-name{display:flex;align-items:baseline;gap:.28em;white-space:nowrap;line-height:1;font-family:var(--serif);font-size:20px;font-weight:600;color:var(--cream);letter-spacing:.1em;min-width:0}
+.brand-name{display:flex;align-items:baseline;gap:.28em;white-space:nowrap;line-height:1;font-family:var(--serif);font-size:20px;font-weight:600;color:var(--cream);letter-spacing:.1em}
 .brand-name .bn-cafe{color:var(--gold);font-family:var(--disp);font-style:italic;font-weight:600;letter-spacing:.02em;font-size:23px}
+#mainNav{display:flex;align-items:center;gap:4px}
+#mainNav a,.acct-btn{position:relative;font:500 12px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:8px 14px;background:none;border:0;cursor:pointer;transition:color .2s}
+#mainNav>a::after{content:'';position:absolute;left:14px;right:14px;bottom:2px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
+#mainNav a:hover,.acct-btn:hover{color:var(--cream)}
+#mainNav>a:hover::after,#mainNav>a.active::after{transform:scaleX(1)}
+#mainNav a.active{color:var(--gold)}
+.acct{position:relative}
+.acct-btn::after{content:'';display:inline-block;width:5px;height:5px;margin-left:8px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+.acct-menu{position:absolute;right:0;top:calc(100% + 14px);min-width:210px;padding:8px;background:#14110a;border:1px solid var(--gold-deep);border-radius:14px;box-shadow:0 24px 40px -18px #000;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.acct.open .acct-menu{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+#mainNav .acct-menu a{padding:11px 12px;border-radius:8px}
+#mainNav .acct-menu a:hover{background:rgba(201,168,76,.1)}
+
+/* cart button */
+.cart-btn{display:flex;align-items:center;gap:10px;height:44px;margin-left:8px;padding:0 7px 0 18px;border:1px solid var(--gold-dim);border-radius:100px;background:rgba(201,168,76,.08);color:var(--gold-bright);font:600 12px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .25s,border-color .25s,transform .25s var(--ease)}
+.cart-btn:hover{background:rgba(201,168,76,.18);border-color:var(--gold-bright);transform:translateY(-2px)}
+.cart-btn svg{width:18px;height:18px;flex:none}
+.cart-count{display:grid;place-items:center;min-width:30px;height:30px;padding:0 7px;border-radius:15px;background:linear-gradient(180deg,#f0d78e,#b8903a);color:#1a1400;font-size:12px;letter-spacing:0;transition:transform .25s var(--ease)}
+.cart-btn.bump .cart-count{transform:scale(1.25)}
+.nav-toggle{display:none;position:relative;flex:none;width:44px;height:44px;border:1px solid var(--border);border-radius:50%;background:rgba(201,168,76,.06);cursor:pointer}
+.nav-toggle span{position:absolute;left:12px;right:12px;height:1.5px;background:var(--gold);transition:transform .3s var(--ease),opacity .2s}
+.nav-toggle span:nth-child(1){top:15px}.nav-toggle span:nth-child(2){top:21px}.nav-toggle span:nth-child(3){top:27px}
+header.nav-open .nav-toggle span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+header.nav-open .nav-toggle span:nth-child(2){opacity:0}
+header.nav-open .nav-toggle span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+/* ── CART PANEL ── */
+.cart-shade{position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.65);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.cart-panel{position:fixed;top:0;right:0;bottom:0;z-index:200;width:min(400px,100%);display:flex;flex-direction:column;background:linear-gradient(180deg,#17130c,#0c0a07);border-left:1px solid var(--gold-dim);transform:translateX(102%);visibility:hidden;transition:transform .4s var(--ease),visibility 0s .4s}
+body.cart-open{overflow:hidden}
+body.cart-open .cart-shade{opacity:1;visibility:visible;transition:opacity .3s}
+body.cart-open .cart-panel{transform:none;visibility:visible;transition:transform .4s var(--ease)}
+.cp-head{display:flex;align-items:center;justify-content:space-between;padding:24px 26px 18px}
+.cp-head h2{font:600 19px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--cream)}
+.cp-head small{display:block;margin-top:5px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.cp-close{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:none;color:var(--cream);font-size:15px;cursor:pointer}
+.cp-close:hover{border-color:var(--gold)}
+.cp-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 32px}
+.cp-seal{position:relative;width:132px;height:132px;display:grid;place-items:center;margin-bottom:24px;border-radius:50%;border:1px solid var(--gold-dim);box-shadow:inset 0 0 0 7px #100d08,inset 0 0 0 8px rgba(201,168,76,.35);color:var(--gold-bright)}
+.cp-seal svg{width:44px;height:44px}
+.cp-num{position:absolute;right:2px;top:4px;display:grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:19px;background:linear-gradient(180deg,#f0d78e,#b8903a);color:#1a1400;font-weight:700}
+.cp-num[hidden]{display:none}
+.cp-title{font:italic 600 30px/1.2 var(--disp);color:var(--gold-bright);margin-bottom:10px}
+.cp-text{font-size:14px;font-weight:300;line-height:1.8;color:var(--muted);max-width:30ch}
+.cp-foot{padding:20px 26px 26px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.cp-btn{display:flex;align-items:center;justify-content:center;height:50px;border-radius:100px;border:1px solid var(--gold-dim);color:var(--gold-bright);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;transition:background .25s,border-color .25s}
+.cp-btn:hover{border-color:var(--gold-bright);background:rgba(201,168,76,.1)}
+.cp-btn.solid{background:linear-gradient(180deg,#e6c777,#b8903a);border-color:#f0d78e;color:#1a1400}
+.cp-btn.solid:hover{background:var(--cream)}
+.cp-btn[hidden]{display:none}
+.cp-note{text-align:center;font-size:12px;color:var(--muted);margin-top:4px}
+.cp-note a{color:var(--gold)}
 
 /* ── PAGE HERO ── */
 .page-hero{position:relative;z-index:1;text-align:center;padding:70px 32px 26px;max-width:780px;margin:0 auto}
@@ -158,10 +202,11 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px
 .branch-btn.active .branch-dot{background:var(--gold-bright);box-shadow:0 0 8px rgba(230,199,119,.7)}
 
 /* ── CHOICES: two temple fronts ── */
-.choices{position:relative;z-index:1;max-width:1020px;margin:0 auto;padding:0 40px 100px;display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.choices{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 40px 120px;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(72px,9vw,128px);row-gap:80px}
 .choice{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .45s var(--ease),filter .45s var(--ease)}
-.choice:hover{transform:translateY(-8px);filter:drop-shadow(0 30px 40px rgba(0,0,0,.7))}
-.choice:hover .pilaster{filter:brightness(1.25)}
+.choice:hover{transform:translateY(-8px)}
+.choice::after{content:'';position:absolute;left:-30px;right:-30px;bottom:-34px;height:40px;background:radial-gradient(closest-side,rgba(201,168,76,.3),transparent);opacity:0;transition:opacity .4s;pointer-events:none}
+.choice:hover::after{opacity:1}
 
 /* pediment */
 .cn-pediment{position:relative;height:104px;margin:0 -10px}
@@ -198,7 +243,7 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px
 /* building-up animation for each temple (runs when gates open) */
 .choice .cn-pediment{opacity:0;transform:translateY(-22px);transition:opacity .8s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--d,0) * 1s + .35s)}
 .choice .cn-entab{opacity:0;transform:scaleX(.82);transition:opacity .7s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 1s + .22s)}
-.choice .pilaster{transform:scaleY(0);transform-origin:bottom;transition:transform 1s var(--ease),filter .4s var(--ease);transition-delay:calc(var(--d,0) * 1s + .1s)}
+.choice .pilaster{transform:scaleY(0);transform-origin:bottom;transition:transform 1s var(--ease);transition-delay:calc(var(--d,0) * 1s + .1s)}
 .choice .cn-inner{opacity:0;transition:opacity .9s var(--ease);transition-delay:calc(var(--d,0) * 1s + .5s)}
 .choice .steps i{opacity:0;transform:scaleX(.6);transition:opacity .7s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 1s)}
 body.ready .choice .cn-pediment{opacity:1;transform:none}
@@ -209,86 +254,54 @@ body.ready .choice .steps i{opacity:1;transform:none}
 /* choice wrapper itself must not be hidden by .rv — it animates its own parts */
 .choice.no-rv{opacity:1;transform:none}
 
-/* ── FOOTER ── */
-footer{position:relative;z-index:1;background:#050403;border-top:1px solid var(--gold-dim);text-align:center}
-footer .in{padding:26px 32px 28px}
-footer p{font-size:12px;color:rgba(240,234,216,.5);letter-spacing:.08em}
-footer p span{color:var(--gold)}
-footer p+p{margin-top:4px}
+/* ── FOOTER (kapareho ng index.php) ── */
+footer{position:relative;z-index:1;background:#050403;color:rgba(240,234,216,.65);border-top:1px solid var(--gold-dim)}
+.footer-main{padding:30px 32px 28px}
+.footer-inner{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px}
+.footer-brand{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.14em;color:var(--cream)}
+.footer-brand .dot{width:30px;height:30px;border-radius:50%;background:linear-gradient(155deg,var(--gold-bright),var(--gold-dim));display:flex;align-items:center;justify-content:center}
+.footer-links{display:flex;gap:26px;flex-wrap:wrap}
+.footer-links a{font-size:11.5px;color:rgba(240,234,216,.6);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:color .2s}
+.footer-links a:hover{color:var(--gold-bright)}
+.footer-bottom{max-width:1240px;margin:26px auto 0;padding-top:20px;border-top:1px solid rgba(201,168,76,.2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11.5px;color:rgba(240,234,216,.45)}
 footer a.credit{color:var(--gold);text-decoration:none}
 footer a.credit:hover{color:var(--cream);text-decoration:underline}
 
-/* ── SIDEBAR (same as menu.php) ── */
-#sidebarOverlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:199;pointer-events:none;transition:background .4s}
-#sidebarOverlay.active{background:rgba(0,0,0,.6);pointer-events:all}
-#sidebar{position:fixed;top:0;left:0;width:min(var(--sidebar-w),86vw);height:100vh;height:100dvh;background:linear-gradient(180deg,#131310,#0e0e0b);border-right:1px solid var(--border);z-index:200;display:flex;flex-direction:column;transform:translateX(-105%);visibility:hidden;transition:transform .42s cubic-bezier(.4,0,.2,1),visibility 0s linear .42s}
-#sidebar.open{transform:translateX(0);visibility:visible;box-shadow:6px 0 40px rgba(0,0,0,.7);transition:transform .42s cubic-bezier(.4,0,.2,1),visibility 0s}
-.sb-header{padding:26px 22px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:relative}
-.sb-header::after{content:'';position:absolute;left:22px;right:22px;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
-.sb-brand{display:flex;align-items:center;gap:11px;min-width:0}
-.sb-brand-icon{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,var(--gold-bright),var(--gold-dim))}
-.sb-brand-name{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--cream);line-height:1.2;white-space:nowrap}
-.sb-brand-name span{display:block;font-size:10px;font-weight:400;font-family:'Jost',sans-serif;color:var(--gold);letter-spacing:.18em;text-transform:uppercase;margin-top:3px}
-.sb-close{flex:none;width:32px;height:32px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.sb-close:hover{color:var(--cream);border-color:var(--gold-dim)}
-.sb-nav{flex:1;padding:18px 14px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
-.sb-nav-label{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim);padding:4px 10px 9px;margin-top:6px}
-.sb-link{display:flex;align-items:center;gap:13px;padding:10px 14px;border-radius:5px;text-decoration:none;color:var(--muted);font-size:13.5px;border:1px solid transparent;transition:all .2s}
-.sb-link:hover{color:var(--cream);background:rgba(255,255,255,.04);padding-left:18px}
-.sb-link.active{color:var(--gold);background:rgba(201,168,76,.08);border-color:rgba(201,168,76,.14)}
-.sb-badge{margin-left:auto;background:var(--gold);color:#1a1400;font-size:10px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
-.sb-divider{height:1px;background:var(--border);margin:8px 0}
-.sb-footer{padding:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
-.sb-logout,.sb-login,.sb-register{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:6px;text-decoration:none;font-size:13.5px;border:1px solid transparent}
-.sb-logout{color:#c0574a}.sb-logout:hover{background:rgba(192,87,74,.08)}
-.sb-login{color:var(--green-lt)}.sb-login:hover{background:rgba(74,122,58,.12)}
-.sb-register{color:var(--gold)}.sb-register:hover{background:rgba(201,168,76,.1)}
-#sidebarToggle{flex:0 0 auto;width:42px;height:42px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;-webkit-tap-highlight-color:transparent}
-#sidebarToggle:hover{color:var(--gold);border-color:var(--gold-dim)}
-.hb{display:flex;flex-direction:column;gap:5px;width:18px}
-.hb span{display:block;height:1.5px;background:currentColor;border-radius:2px;transition:transform .3s,opacity .3s,width .3s;transform-origin:center}
-.hb span:nth-child(3){width:12px}
-#sidebarToggle.open .hb span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
-#sidebarToggle.open .hb span:nth-child(2){opacity:0;transform:scaleX(0)}
-#sidebarToggle.open .hb span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);width:18px}
-/* cart pill */
-.header-cart-pill{position:relative;display:flex;align-items:center;gap:9px;padding:0 8px 0 16px;height:42px;border:1px solid var(--gold-dim);border-radius:100px;background:rgba(201,168,76,.07);color:var(--gold);text-decoration:none;transition:all .2s;-webkit-tap-highlight-color:transparent}
-.header-cart-pill .cart-label{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
-.header-cart-pill:hover{background:rgba(201,168,76,.16);border-color:var(--gold);color:var(--cream)}
-.header-cart-count{background:var(--gold);color:#1a1400;font-size:11.5px;font-weight:700;min-width:26px;height:26px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;transition:transform .25s}
-.header-cart-pill.bump .header-cart-count{transform:scale(1.35)}
-/* top strip + header responsive */
 .top-strip{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
-.top-strip>*{flex:0 0 auto}
 html{overflow-x:clip}body{overflow-x:clip}
-@media(max-width:640px){
-    .header-inner{padding:0 14px;height:64px}
-    .header-left{gap:12px}.brand{gap:10px}
-    .brand-name{font-size:16.5px;letter-spacing:.07em}.brand-name .bn-cafe{font-size:19px}
-    .header-cart-pill{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
-    .header-cart-pill .cart-label{display:none}
-    .header-cart-count{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;font-size:10.5px;padding:0 5px;border:2px solid var(--bg)}
+@media(max-width:900px){
+    .header-inner{padding:0 16px;height:68px;gap:10px}
+    .nav-toggle{display:block}
+    #mainNav{position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 18px;background:#0a0907;border-bottom:1px solid var(--border);max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+    header.nav-open #mainNav{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}
+    #mainNav>a{padding:15px 6px;border-bottom:1px solid rgba(201,168,76,.12)}
+    #mainNav>a::after{display:none}
+    .acct-btn{display:none}
+    .acct-menu{position:static;opacity:1;visibility:inherit;transform:none;background:none;border:0;box-shadow:none;padding:0;transition:none}
+    .acct.open .acct-menu{visibility:inherit;transition:none}
+    #mainNav .acct-menu a{padding:15px 6px;border-radius:0;border-bottom:1px solid rgba(201,168,76,.12)}
+    .choices{grid-template-columns:minmax(0,1fr);max-width:560px;padding:0 30px 90px;row-gap:72px}
 }
-@media(max-width:420px){
-    .header-inner{padding:0 12px;height:60px;gap:8px}
-    .header-left{gap:10px}#sidebarToggle{width:38px;height:38px}
-    .brand-icon{width:32px;height:32px}.brand-icon svg{width:15px;height:15px}
-    .brand-name{font-size:14px;letter-spacing:.05em}.brand-name .bn-cafe{font-size:16.5px}
-    .header-cart-pill{width:40px;height:40px}
-    .top-strip{letter-spacing:.2em;font-size:9px}
-}
-@media(max-width:350px){.brand-name{font-size:12.5px}.brand-name .bn-cafe{font-size:14.5px}.brand-icon{width:28px;height:28px}}
-
-@media(max-width:820px){
-    .header-inner{padding:0 16px}
-    .choices{grid-template-columns:1fr;padding:0 22px 70px;gap:54px}
-    .page-hero{padding:52px 20px 20px}
+@media(max-width:560px){
+    .header-inner{padding:0 12px;height:62px;gap:8px}
+    #mainNav{max-height:calc(100dvh - 62px)}
+    .brand{gap:9px}.brand-icon{width:34px;height:34px}
+    .brand-name{font-size:15px;letter-spacing:.06em}.brand-name .bn-cafe{font-size:17px}
+    .cart-btn{width:40px;height:40px;margin:0;padding:0;justify-content:center;position:relative}
+    .cart-label{display:none}
+    .cart-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;font-size:10.5px;padding:0 5px}
+    .nav-toggle{width:40px;height:40px}
+    .nav-toggle span:nth-child(1){top:13px}.nav-toggle span:nth-child(2){top:19px}.nav-toggle span:nth-child(3){top:25px}
+    .page-hero{padding:46px 18px 18px}
+    .choices{padding:0 20px 70px}
     .cn-inner{padding:30px 16px 26px}
-    .pilaster{width:26px}
-    .steps i:nth-child(2){margin:0 -8px}
-    .steps i:nth-child(3){margin:0 -16px}
-    .cn-pediment,.cn-entab{margin:0 -8px}
+    .pilaster{width:22px}
+    .steps i:nth-child(2){margin:0 -6px}.steps i:nth-child(3){margin:0 -12px}
+    .cn-pediment,.cn-entab{margin:0 -6px}
+    .footer-main{padding:28px 18px}
 }
+@media(max-width:560px){.branch-bar{padding-left:16px;padding-right:16px}.branch-bar .lbl{flex-basis:100%;text-align:center;margin:0 0 4px}.choice-cta{letter-spacing:.07em;padding:14px 10px;gap:8px;font-size:12px}}
+@media(max-width:360px){.brand-name .bn-cafe{display:none}}
 @media (prefers-reduced-motion: reduce){
     *{transition-duration:.01ms !important;animation-duration:.01ms !important;transition-delay:0s !important}
     .intro{display:none !important}
@@ -316,61 +329,62 @@ html{overflow-x:clip}body{overflow-x:clip}
         <div class="intro-line"><span></span></div>
     </div>
 </div>
-<div id="sidebarOverlay"></div>
-<aside id="sidebar" role="navigation" aria-label="Main navigation" aria-hidden="true">
-    <div class="sb-header">
-        <div class="sb-brand">
-            <div class="sb-brand-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
-            <div class="sb-brand-name">SIPPERÉ Café<span>Est. 2026</span></div>
-        </div>
-        <button class="sb-close" id="sidebarClose" aria-label="Close sidebar">✕</button>
-    </div>
-    <nav class="sb-nav">
-        <div class="sb-nav-label">Navigation</div>
-        <a href="index.php" class="sb-link">Home</a>
-        <a href="order-type.php" class="sb-link active">Change Order Type</a>
-        <a href="menu.php" class="sb-link">Serve Menu</a>
-        <a href="reservation-menu.php" class="sb-link">Reservation Menu</a>
-        <a href="testimonial.php" class="sb-link">Testimonials</a>
-        <a href="includes/about-us.php" class="sb-link">About Us</a>
-        <div class="sb-divider"></div>
-        <div class="sb-nav-label">Branch</div>
-        <a href="?branch=laguna" class="sb-link <?= $branch === 'laguna' ? 'active' : '' ?>">Laguna Branch</a>
-        <a href="?branch=manila" class="sb-link <?= $branch === 'manila' ? 'active' : '' ?>">Manila Branch</a>
-        <div class="sb-divider"></div>
-        <div class="sb-nav-label"><?= $isLoggedIn ? 'Account' : 'Orders' ?></div>
-        <?php if ($isLoggedIn): ?>
-        <a href="profile.php" class="sb-link">Profile</a>
-        <a href="orders.php" class="sb-link">My Orders</a>
-        <a href="my-reservations.php" class="sb-link">My Reservations</a>
-        <?php endif; ?>
-        <a href="cart.php" class="sb-link">Cart <span class="sb-badge" id="sidebarCartCount">0</span></a>
-    </nav>
-    <div class="sb-footer">
-        <?php if ($isLoggedIn): ?><a href="log-out.php" class="sb-logout">Logout</a>
-        <?php else: ?><a href="log-in.php" class="sb-login">Login</a><a href="register.php" class="sb-register">Sign Up</a><?php endif; ?>
-    </div>
-</aside>
-
 <div class="veil" id="veil"></div>
-<div class="grain"></div>
 
 <div class="top-strip">Laguna<i></i>Manila<i class="ts-x"></i><span class="ts-x">Anno MMXXVI</span></div>
 
-<header>
+<header id="acnHeader">
     <div class="header-inner">
-        <div class="header-left">
-            <button id="sidebarToggle" aria-label="Open sidebar" aria-expanded="false" aria-controls="sidebar"><div class="hb"><span></span><span></span><span></span></div></button>
-            <a href="index.php" class="brand">
-                <div class="brand-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
-                <span class="brand-name"><span class="bn-main">SIPPERÉ</span><span class="bn-cafe">Café</span></span>
-            </a>
-        </div>
-        <div class="header-right">
-            <a href="cart.php" class="header-cart-pill" aria-label="View cart"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="cart-label">Cart</span><span class="header-cart-count" id="cartCount">0</span></a>
-        </div>
+        <a href="index.php" class="brand">
+            <div class="brand-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+            <span class="brand-name"><span class="bn-main">SIPPERÉ</span><span class="bn-cafe">Café</span></span>
+        </a>
+
+        <nav id="mainNav">
+            <a href="index.php">Home</a>
+            <a href="order-type.php" class="active">Menu</a>
+            <a href="testimonial.php">Testimonials</a>
+            <a href="includes/about-us.php">About Us</a>
+            <?php if ($isLoggedIn): ?>
+            <div class="acct" id="acct">
+                <button type="button" class="acct-btn" id="acctBtn" aria-expanded="false">Account</button>
+                <div class="acct-menu">
+                    <a href="profile.php">Profile</a>
+                    <a href="orders.php">My Orders</a>
+                    <a href="my-reservations.php">My Reservations</a>
+                    <a href="log-out.php">Logout</a>
+                </div>
+            </div>
+            <?php else: ?>
+            <a href="log-in.php">Login</a>
+            <?php endif; ?>
+        </nav>
+
+        <button type="button" class="cart-btn" id="cartOpen" aria-haspopup="dialog" aria-controls="cartPanel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.2 13H4.8L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="cart-label">Cart</span><span class="cart-count" id="cartCount">0</span>
+        </button>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-controls="mainNav" aria-expanded="false"><span></span><span></span><span></span></button>
     </div>
 </header>
+
+<div class="cart-shade" id="cartShade"></div>
+<aside class="cart-panel" id="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cpHeading">
+    <div class="cp-head">
+        <div><h2 id="cpHeading">Your Cart</h2><small><?= ucfirst($branch) ?> branch</small></div>
+        <button type="button" class="cp-close" id="cartClose" aria-label="Close cart">✕</button>
+    </div>
+    <div class="cp-body" aria-live="polite">
+        <div class="cp-seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.2 13H4.8L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="cp-num" id="cpNum" hidden></span></div>
+        <div class="cp-title" id="cpTitle">Checking your cart…</div>
+        <p class="cp-text" id="cpText"></p>
+    </div>
+    <div class="cp-foot">
+        <a href="cart.php" class="cp-btn solid" id="cpView" hidden>View Cart &amp; Checkout</a>
+        <a href="menu.php" class="cp-btn">Order Now</a>
+        <a href="reservation-menu.php" class="cp-btn">Make a Reservation</a>
+        <?php if (!$isLoggedIn): ?><p class="cp-note">New here? <a href="register.php">Create an account</a></p><?php endif; ?>
+    </div>
+</aside>
 
 <section class="page-hero">
     <div class="page-eyebrow rv" style="--d:.05">Choose Your Path</div>
@@ -429,7 +443,7 @@ html{overflow-x:clip}body{overflow-x:clip}
                 <p>Reserve your items for a date and time you choose, then pay now or pay later.</p>
                 <ul>
                     <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Your items are held for you until you arrive</li>
-                    <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Includes <?= $pkgCount ?> Packages Combo at <?= ucfirst($branch) ?></li>
+                    <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><?= $pkgCount > 0 ? 'Includes ' . $pkgCount . ' Packages Combo at ' . ucfirst($branch) : 'Pick the date and time that suits you' ?></li>
                 </ul>
                 <span class="choice-cta">Make a Reservation <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
             </div>
@@ -441,9 +455,20 @@ html{overflow-x:clip}body{overflow-x:clip}
 
 <footer>
     <div class="frieze"><div class="dentil"></div><div class="meander"></div></div>
-    <div class="in">
-        <p>© 2026 <span>SIPPERÉ Café</span> — All rights reserved.</p>
-        <p>Developed by: <a class="credit" href="https://www.instagram.com/_theprnx.gvara/" target="_blank" rel="noopener noreferrer">Prince Edward Guevara</a></p>
+    <div class="footer-main">
+        <div class="footer-inner">
+            <div class="footer-brand"><div class="dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0b0b09" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></div>SIPPERÉ Café</div>
+            <div class="footer-links">
+                <a href="index.php">Home</a>
+                <a href="menu.php">Menu</a>
+                <a href="testimonial.php">Testimonials</a>
+                <a href="includes/about-us.php">About Us</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 SIPPERÉ Café. All rights reserved.</span>
+            <span>Developed by <a class="credit" href="https://www.instagram.com/_theprnx.gvara/" target="_blank" rel="noopener noreferrer">Prince Edward Guevara</a></span>
+        </div>
     </div>
 </footer>
 
@@ -534,16 +559,64 @@ html{overflow-x:clip}body{overflow-x:clip}
     });
 })();
 
-/* Sidebar + cart badge */
+/* Header: scroll border, mobile menu, account menu */
 (function(){
-    var sidebar=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay'),tg=document.getElementById('sidebarToggle'),cl=document.getElementById('sidebarClose');
-    function openS(){sidebar.classList.add('open');sidebar.setAttribute('aria-hidden','false');ov.classList.add('active');tg.classList.add('open');tg.setAttribute('aria-expanded','true');document.body.style.overflow='hidden'}
-    function closeS(){sidebar.classList.remove('open');sidebar.setAttribute('aria-hidden','true');ov.classList.remove('active');tg.classList.remove('open');tg.setAttribute('aria-expanded','false');document.body.style.overflow=''}
-    tg.addEventListener('click',function(){sidebar.classList.contains('open')?closeS():openS()});
-    cl.addEventListener('click',closeS);ov.addEventListener('click',closeS);
-    document.addEventListener('keydown',function(e){if(e.key==='Escape')closeS()});
-    function setCount(c){var cc=document.getElementById('cartCount'),sb=document.getElementById('sidebarCartCount');if(cc.textContent!=String(c)){var p=cc.closest('.header-cart-pill');p.classList.add('bump');setTimeout(function(){p.classList.remove('bump')},300)}cc.textContent=c;if(sb)sb.textContent=c}
-    fetch('cart_handler.php?count=1',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){setCount(d.count||0)}).catch(function(){});
+    var header=document.getElementById('acnHeader'), tg=document.getElementById('navToggle'), acct=document.getElementById('acct'), ab=document.getElementById('acctBtn');
+    function setNav(o){ header.classList.toggle('nav-open',o); tg.setAttribute('aria-expanded',String(o)); }
+    function setAcct(o){ if(!acct) return; acct.classList.toggle('open',o); ab.setAttribute('aria-expanded',String(o)); }
+    tg.addEventListener('click',function(){ setNav(!header.classList.contains('nav-open')); });
+    if(ab) ab.addEventListener('click',function(){ setAcct(!acct.classList.contains('open')); });
+    document.addEventListener('click',function(e){
+        if(!header.contains(e.target)) setNav(false);
+        if(acct && !acct.contains(e.target)) setAcct(false);
+    });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ setNav(false); setAcct(false); } });
+    window.addEventListener('resize',function(){ if(window.innerWidth>900) setNav(false); },{passive:true});
+    window.addEventListener('scroll',function(){ header.classList.toggle('scrolled',window.scrollY>30); },{passive:true});
+})();
+
+/* Cart button + panel */
+(function(){
+    var body=document.body, open=document.getElementById('cartOpen'), close=document.getElementById('cartClose'), panel=document.getElementById('cartPanel');
+    var badge=document.getElementById('cartCount'), num=document.getElementById('cpNum'), title=document.getElementById('cpTitle'), text=document.getElementById('cpText'), view=document.getElementById('cpView');
+
+    function show(c){
+        if(badge.textContent!==String(c)){ open.classList.add('bump'); setTimeout(function(){ open.classList.remove('bump'); },300); }
+        badge.textContent=c;
+        open.setAttribute('aria-label','Cart, '+c+(c===1?' item':' items'));
+        num.textContent=c; num.hidden=c<1; view.hidden=c<1;
+        title.textContent=c<1?'Your cart is empty':c+(c===1?' item':' items')+' waiting';
+        text.textContent=c<1?'Start an order now, or reserve ahead for a date that works for you.':'Review your picks and check out when you are ready.';
+    }
+    function load(){
+        fetch('cart_handler.php?count=1',{credentials:'same-origin'})
+            .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+            .then(function(d){ show(Number(d.count)||0); })
+            .catch(function(){
+                num.hidden=true; view.hidden=false;
+                title.textContent='Cart unavailable';
+                text.textContent='We could not check your cart just now. You can still open it below.';
+            });
+    }
+    function set(o){
+        body.classList.toggle('cart-open',o);
+        if(o){ load(); close.focus(); } else open.focus();
+    }
+    open.addEventListener('click',function(){ set(true); });
+    close.addEventListener('click',function(){ set(false); });
+    document.getElementById('cartShade').addEventListener('click',function(){ set(false); });
+    document.addEventListener('keydown',function(e){
+        if(!body.classList.contains('cart-open')) return;
+        if(e.key==='Escape') set(false);
+        if(e.key==='Tab'){   /* panatilihin ang focus sa loob ng panel */
+            var f=Array.prototype.filter.call(panel.querySelectorAll('a,button'),function(x){ return !x.hidden; });
+            var first=f[0], last=f[f.length-1];
+            if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+            else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+        }
+    });
+    window.addEventListener('pageshow',function(e){ if(e.persisted){ body.classList.remove('cart-open'); load(); } });
+    load();
 })();
 </script>
 
