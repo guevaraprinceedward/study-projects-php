@@ -733,54 +733,125 @@
       
   }
 
-var sig = document.querySelector('.sig-grid');
-if (sig && sig.querySelector('.sig-card')) takeOver(sig), coverflow(sig, Array.from(sig.querySelectorAll('.sig-card')), 4500);
+    var sig = document.querySelector('.sig-grid');
 
-var first = document.querySelector('.testi-page');
-var track = document.querySelector('.testi-track');
+    if (sig && sig.querySelector('.sig-card')) 
+        
+        takeOver(sig), 
+        coverflow(sig, Array.from(sig.querySelectorAll('.sig-card')), 4500);
 
-/* Card na malinaw na halimbawa lang, hindi totoong customer */
-function sampleCard(c, n){
-  c.className = 'testi-card sample';
-  c.innerHTML = '<span class="testi-tag">Sample</span><div class="testi-msg">Sample card only. A real customer comment will appear here once it is submitted and approved.</div>' +
-    '<div class="testi-who"><div class="testi-name">Sample Customer ' + n + '</div></div>';
-  return c;
+    var first = document.querySelector('.testi-page');
+    var track = document.querySelector('.testi-track');
+
+    /* Card na malinaw na halimbawa lang, hindi totoong customer */
+    function sampleCard(c, n){
+
+        c.className = 'testi-card sample';
+        c.innerHTML = '<span class="testi-tag">Sample</span><div class="testi-msg">Sample card only. A real customer comment will appear here once it is submitted and approved.</div>' +
+            '<div class="testi-who"><div class="testi-name">Sample Customer ' + n + '</div></div>';
+    
+        return c;
+    
+    }
+
+    /* Ang tatlong imbentong review sa lumang fallback ay ginagawang Sample */
+    var invented = { 
+        
+        'Isabelle Tan':'Every cup feels considered', 
+        'Miguel Santos':'From the crema to the last sip', 
+        'Patricia Lim':'It is the kind of coffee shop' 
+    
+    };
+
+    function honest(cards) {
+    
+        cards.forEach(function(c, i) {
+
+            var nm = c.querySelector('.testi-name'), msg = c.querySelector('.testi-msg');
+            var k = nm && nm.textContent.trim();
+            
+            if (invented[k] && msg && msg.textContent.indexOf(invented[k]) !== -1) 
+                
+                sampleCard(c, i+1);
+        
+        }
+    
+        );
+
+        while (cards.length < 6) 
+            
+            cards.push(sampleCard(document.createElement('div'), cards.length+1));
+        
+        return cards;
+    
+    }
+
+    if (first) {
+
+        var wrap = first.parentNode, box = document.createElement('div');
+        var cards = honest(Array.from(wrap.querySelectorAll('.testi-card')));
+
+        cards.forEach(function(c) { 
+            
+            box.appendChild(c); 
+        
+        }
+    
+        );
+
+        wrap.querySelectorAll('.testi-page, #testiPager').forEach(function(e) { 
+            
+            e.remove(); 
+        
+        }
+    
+        );
+
+        wrap.appendChild(box);
+
+        coverflow(box, cards, 5500);
+    
+    } else if (track) {
+
+        var list = honest(Array.from(track.querySelectorAll('.testi-card')));
+
+        list.forEach(function(c) { 
+            
+            track.appendChild(c); 
+        
+        }
+    
+        );
+
+        takeOver(track);
+        coverflow(track, list, 5500);
+    
+    }
+
+    /* Glass cards: light follows the pointer */
+    document.querySelectorAll('.prop-card').forEach(function(c) {
+
+        c.addEventListener('pointermove', function(e) {
+
+            var r = c.getBoundingClientRect();
+            
+            c.style.setProperty('--mx', (e.clientX-r.left)+'px');
+            c.style.setProperty('--my', (e.clientY-r.top)+'px');
+        
+        }
+    
+        );
+
+    }
+
+    );
+
 }
-/* Ang tatlong imbentong review sa lumang fallback ay ginagawang Sample */
-var invented = { 'Isabelle Tan':'Every cup feels considered', 'Miguel Santos':'From the crema to the last sip', 'Patricia Lim':'It is the kind of coffee shop' };
-function honest(cards){
-  cards.forEach(function(c, i){
-    var nm = c.querySelector('.testi-name'), msg = c.querySelector('.testi-msg');
-    var k = nm && nm.textContent.trim();
-    if (invented[k] && msg && msg.textContent.indexOf(invented[k]) !== -1) sampleCard(c, i+1);
-  });
-  while (cards.length < 6) cards.push(sampleCard(document.createElement('div'), cards.length+1));
-  return cards;
-}
 
-if (first) {
-  var wrap = first.parentNode, box = document.createElement('div');
-  var cards = honest(Array.from(wrap.querySelectorAll('.testi-card')));
-  cards.forEach(function(c){ box.appendChild(c); });
-  wrap.querySelectorAll('.testi-page, #testiPager').forEach(function(e){ e.remove(); });
-  wrap.appendChild(box);
-  coverflow(box, cards, 5500);
-} else if (track) {
-  var list = honest(Array.from(track.querySelectorAll('.testi-card')));
-  list.forEach(function(c){ track.appendChild(c); });
-  takeOver(track);
-  coverflow(track, list, 5500);
-}
+)
 
-/* Glass cards: light follows the pointer */
-document.querySelectorAll('.prop-card').forEach(function(c){
-  c.addEventListener('pointermove', function(e){
-    var r = c.getBoundingClientRect();
-    c.style.setProperty('--mx', (e.clientX-r.left)+'px');
-    c.style.setProperty('--my', (e.clientY-r.top)+'px');
-  });
-});
-})();
+();
+
 </script>
 
 <?php
