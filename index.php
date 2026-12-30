@@ -57,7 +57,7 @@
           WHERE p.branch = '$branchEsc'
           GROUP BY p.id
           ORDER BY units_sold DESC, p.id DESC
-          LIMIT 3
+          LIMIT 10
     
     ");
 
@@ -124,7 +124,7 @@
           FROM testimonials 
           WHERE is_approved = 1 
           ORDER BY created_at 
-          DESC LIMIT 9"
+          DESC LIMIT 24"
           
     );
 
@@ -136,19 +136,14 @@
             
     }
 
-    if (empty($teaser)) {
-        
-        $teaser = [
+    // Kapag kulang pa sa 6 ang approved reviews, pupunan ng malinaw na naka-label na "Sample" cards
+    // (kusa silang mawawala habang dumarami ang totoong reviews).
+    for ($n = count($teaser) + 1; $n <= 6; $n++) {
 
-            ['name' => 'Isabelle Tan', 'branch' => 'manila', 'rating' => 5, 'avatar_url' => null, 'message' => 'Every cup feels considered. This is the coffee shop I recommend to everyone who asks where to find real quality in the city.'],
-            ['name' => 'Miguel Santos', 'branch' => 'laguna', 'rating' => 5, 'avatar_url' => null, 'message' => 'From the crema to the last sip — consistent, unhurried, exactly what specialty coffee should feel like.'],
-            ['name' => 'Patricia Lim', 'branch' => 'manila', 'rating' => 5, 'avatar_url' => null, 'message' => 'It is the kind of coffee shop that feels like it was designed for people who actually care about what they drink.'],
-        
-        ];
+        $teaser[] = ['name' => 'Sample Customer ' . $n, 'branch' => $n % 2 ? 'laguna' : 'manila', 'rating' => 5, 'avatar_url' => null,
+                     'message' => 'Sample card only. A real customer comment will appear here once it is submitted and approved.', 'sample' => true];
 
     }
-
-    $testiPages = array_chunk($teaser, 3);
 
 ?>
 
@@ -3444,6 +3439,180 @@
     
     }
 
+    /* ═══════════════ v3 UPGRADE (walang gradient) ═══════════════ */
+
+    /* ── HERO: kaliwa ── */
+    .hero { grid-template-columns:minmax(0,1fr) minmax(0,1.04fr); gap:40px; padding-top:52px }
+    .hx { display:grid; grid-template-columns:34px minmax(0,1fr); gap:26px }
+    .hx-rail { display:flex; flex-direction:column; align-items:center; gap:14px }
+    .hx-rail::before,.hx-rail::after { content:''; width:1px; flex:1; background:rgba(201,168,76,.4) }
+    .hx-rail span { writing-mode:vertical-rl; rotate:180deg; white-space:nowrap; font:500 10px var(--serif); letter-spacing:.42em; text-transform:uppercase; color:var(--gold) }
+    .hx-pill { display:inline-flex; align-items:center; gap:10px; padding:8px 16px 8px 13px; border:1px solid rgba(201,168,76,.35); border-radius:40px; background:rgba(201,168,76,.07); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--cream); margin-bottom:22px }
+    .hx-pill i { width:7px; height:7px; border-radius:50%; background:#8fc66e; box-shadow:0 0 0 0 rgba(143,198,110,.6); animation:hxPing 2.2s infinite }
+    @keyframes hxPing { 70% { box-shadow:0 0 0 8px rgba(143,198,110,0) } 100% { box-shadow:0 0 0 0 rgba(143,198,110,0) } }
+    .hx h1 { font-family:var(--serif); font-weight:600; color:var(--cream); line-height:1; margin:0 0 24px }
+    .hx h1 .l { display:block; overflow:hidden; padding:.04em 0 }
+    .hx h1 .l > span { display:block; transform:translateY(110%); transition:transform 1.1s var(--ease) }
+    body.loaded .hx h1 .l > span { transform:none }
+    .hx h1 .l1 { font-size:clamp(17px,2.1vw,28px); letter-spacing:.3em; text-transform:uppercase; color:var(--muted); font-weight:500; margin-bottom:6px }
+    .hx h1 .l2 { font:italic 600 clamp(56px,7.6vw,108px)/1 var(--disp); color:var(--gold-bright) }
+    .hx h1 .l2 > span { transition-delay:.1s; padding-bottom:.08em }
+    .hx h1 .l3 { font-size:clamp(44px,5.6vw,80px); letter-spacing:.08em; text-transform:uppercase }
+    .hx h1 .l3 > span { transition-delay:.2s }
+    .hx .lede { font-size:15px; font-weight:300; line-height:1.85; color:#a89d80; max-width:470px; margin-bottom:28px }
+    .hx-btns { display:flex; flex-wrap:wrap; gap:12px }
+    .hbtn { display:inline-flex; align-items:center; gap:16px; min-height:56px; padding:6px 26px; border-radius:40px; border:1px solid rgba(240,234,216,.2); font-size:13px; font-weight:500; letter-spacing:.04em; text-decoration:none; color:var(--cream); transition:background .3s,border-color .3s,color .3s,translate .3s var(--ease) }
+    .hbtn b { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:#17130c; color:var(--gold-bright); transition:rotate .35s var(--ease) }
+    .hbtn:hover { translate:0 -3px; border-color:var(--gold) }
+    .hbtn.solid { padding:6px 6px 6px 26px; background:var(--gold-bright); border-color:var(--gold-bright); color:#1a1405; font-weight:600 }
+    .hbtn.solid:hover { background:var(--cream); border-color:var(--cream) }
+    .hbtn.solid:hover b { rotate:-45deg }
+    .hx-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:34px }
+    .hx-stats > div { padding:16px; border:1px solid var(--border); border-radius:16px; background:rgba(28,23,14,.66); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:border-color .3s,translate .3s var(--ease) }
+    .hx-stats > div:hover { border-color:var(--gold-dim); translate:0 -4px }
+    .hx-stats svg { width:19px; height:19px; color:var(--gold); display:block; margin-bottom:8px }
+    .hx-stats .hstat-num { font-size:28px; line-height:1.1 }
+    .hx-stats .hstat-label { font-size:9.5px }
+
+    /* ── HERO: artwork ── */
+    .art { position:relative; width:100%; max-width:600px; margin:0 auto; aspect-ratio:1200/1260; opacity:0; scale:.94; transition:opacity 1.2s var(--ease) .2s, scale 1.4s var(--ease) .2s }
+    body.loaded .art { opacity:1; scale:1 }
+    .art-halo { position:absolute; left:16%; right:16%; top:18%; bottom:28%; border-radius:50%; background:#c9a84c; opacity:.13; filter:blur(70px); animation:halo 6s ease-in-out infinite }
+    @keyframes halo { 50% { opacity:.22; scale:1.07 } }
+    .art-move { position:absolute; inset:0; transition:transform .5s var(--ease) }
+    .art-move img { display:block; width:100%; height:100% }
+    .art-steam { position:absolute; left:39%; width:22%; bottom:var(--sb); height:24%; overflow:visible; pointer-events:none }
+    .art-steam path { fill:none; stroke:#f6efdd; stroke-width:5; stroke-linecap:round; filter:blur(4px); opacity:0; animation:wisp 4.6s ease-in-out infinite }
+    .art-steam path:nth-child(2) { animation-delay:1.5s; stroke-width:7 }
+    .art-steam path:nth-child(3) { animation-delay:3s }
+    @keyframes wisp { 0% { opacity:0; translate:0 18px } 35% { opacity:.34 } 100% { opacity:0; translate:6px -34px } }
+    .art-tag { position:absolute; display:flex; align-items:center; gap:11px; padding:10px 18px 10px 10px; border:1px solid rgba(230,199,119,.38); border-radius:40px; background:rgba(18,15,9,.82); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 18px 34px -16px #000; animation:bob 6s ease-in-out infinite; white-space:nowrap }
+    .art-tag i { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--gold-bright); color:#1a1405; font:700 14px var(--serif); font-style:normal }
+    .art-tag small { display:block; font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted) }
+    .art-tag strong { display:block; font-size:12.5px; font-weight:500; color:var(--cream) }
+    .art-tag.t1 { left:-2%; top:6% }
+    .art-tag.t2 { right:-1%; bottom:7%; animation-delay:-3s }
+    @keyframes bob { 50% { translate:0 -9px } }
+    .art .hero-badge { top:0; right:0 }
+
+    /* ── CAROUSEL (signature + testimonials) ── */
+    .crs-track { display:flex !important; gap:28px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:12px 6px 38px; margin:0 -6px; scroll-padding-inline:6px; max-width:none !important }
+    .crs-track::-webkit-scrollbar { display:none }
+    .crs-track > * { flex:0 0 calc((100% - 56px)/3); scroll-snap-align:start; min-width:0 }
+    .sig-grid.crs-track > .sig-card { display:flex; flex-direction:column }
+    .sig-grid.crs-track .sig-body { flex:1; display:flex; flex-direction:column }
+    .sig-grid.crs-track .sig-foot { margin-top:auto }
+    .crs-track > .sig-empty { flex:1 0 calc(100% - 12px) }
+    .crs-nav { display:flex; align-items:center; justify-content:center; gap:18px; margin-top:4px }
+    .crs-nav[hidden] { display:none }
+    .crs-arrow { width:46px; height:46px; border-radius:50%; border:1px solid var(--gold-dim); background:transparent; color:var(--gold-bright); cursor:pointer; display:grid; place-items:center; transition:background .3s,color .3s,translate .3s var(--ease) }
+    .crs-arrow:hover { background:var(--gold-bright); color:#1a1405; translate:0 -2px }
+    .crs-dots { display:flex; gap:8px; align-items:center }
+    .crs-dots button { width:8px; height:8px; border:0; border-radius:8px; background:#4a3d1f; cursor:pointer; transition:width .4s var(--ease),background .3s }
+    .crs-dots button.on { width:28px; background:var(--gold-bright) }
+
+    /* ── TESTIMONIALS: fixed-size cards ── */
+    .testi-track .testi-card { height:320px; display:flex; flex-direction:column }
+    .testi-track .testi-msg { min-height:0; margin-bottom:auto; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
+    .testi-track .testi-card.sample { border-style:dashed }
+    .testi-tag { position:absolute; top:12px; left:50%; translate:-50% 0; font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:#1a1405; background:var(--gold); border-radius:20px; padding:3px 10px }
+
+    /* ── STORY: portico ── */
+    .portico { position:relative; max-width:500px; width:100%; margin:0 auto }
+    .portico .lintel { background:#17120a; border-block:3px solid var(--gold); padding:4px 0; box-shadow:0 14px 26px -12px #000 }
+    .portico .lintel .meander { height:18px; opacity:1 }
+    .portico .cornice { height:9px; margin:0 14px; background:#8a6f2e; border-top:2px solid #f0d78e }
+    .portico .story-fig { padding:0; align-items:flex-end; margin:0; max-width:none }
+    .portico .pcol { flex:none; width:19%; height:auto; align-self:stretch; object-fit:fill; filter:drop-shadow(0 18px 18px rgba(0,0,0,.7)) }
+    .portico .story-media { margin:30px 8px 34px; aspect-ratio:3/5 }
+    .portico .story-media img { transition:scale 6s var(--ease) }
+    .portico:hover .story-media img { scale:1.08 }
+    .portico .steps i:nth-child(1) { margin:0 }
+    .portico .steps i:nth-child(2) { margin:0 -10px }
+    .portico .steps i:nth-child(3) { margin:0 -20px }
+    .portico .steps i { background:#3a2c12 }
+    .journey { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 26px }
+    .journey li { padding:14px; border:1px solid rgba(201,168,76,.25); border-radius:14px; background:#1a0b10; transition:translate .3s var(--ease),border-color .3s }
+    .journey li:hover { translate:0 -4px; border-color:var(--gold) }
+    .journey b { display:block; font:600 20px var(--serif); color:var(--gold-bright) }
+    .journey span { display:block; font-size:12px; color:#b7a893; line-height:1.55; margin-top:4px }
+    .journey strong { display:block; font:600 12px var(--serif); letter-spacing:.14em; text-transform:uppercase; color:var(--cream) }
+
+    /* ── BUILT ON THE DETAILS: cards ── */
+    .dgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:26px }
+    .dc { position:relative; overflow:hidden; padding:40px 30px 30px; border:1px solid var(--border); border-radius:120px 120px 18px 18px; background:#15110a; text-align:center; box-shadow:inset 0 0 0 5px #0e0b07,inset 0 0 0 6px rgba(201,168,76,.2),0 30px 50px -34px #000 }
+    .dgrid[data-reveal="stagger"].in-view > .dc { transition:opacity .7s var(--ease),transform .7s var(--ease),translate .4s var(--ease),border-color .3s,background .4s }
+    .dgrid .dc:hover { translate:0 -10px; border-color:var(--gold); background:#1f0d13 }
+    .dc-ico { position:relative; width:104px; height:104px; margin:0 auto 22px; display:grid; place-items:center; color:#1a1405 }
+    .dc-ico > svg.lw { position:absolute; inset:0; width:100%; height:100%; transition:rotate .8s var(--ease) }
+    .dc-ico > span { width:58px; height:58px; border-radius:50%; background:var(--gold-bright); display:grid; place-items:center; box-shadow:0 0 0 5px #15110a,0 0 0 6px var(--gold-dim) }
+    .dc:hover .lw { rotate:14deg }
+    .dc h4 { font:600 17px var(--serif); letter-spacing:.1em; text-transform:uppercase; color:var(--cream); margin-bottom:12px }
+    .dc p { font-size:13.5px; font-weight:300; line-height:1.8; color:#a2977a; min-height:5.4em }
+    .dc ul { list-style:none; margin-top:20px; padding-top:18px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:9px; text-align:left }
+    .dc li { display:flex; align-items:center; gap:10px; font-size:12.5px; color:#cfc4a8 }
+    .dc li::before { content:''; flex:none; width:6px; height:6px; background:var(--gold); rotate:45deg }
+    .dc-num { position:absolute; top:12px; left:0; right:0; font:500 11px var(--serif); letter-spacing:.3em; color:var(--gold-dim) }
+    .dc::after { content:''; position:absolute; left:50%; bottom:0; width:0; height:3px; translate:-50% 0; background:var(--gold-bright); transition:width .5s var(--ease) }
+    .dc:hover::after { width:70% }
+
+    .section-hd h2.hd-mask { display:block }
+    @media(min-width:961px) and (max-height:860px) {
+        .hero { padding-top:24px; padding-bottom:40px }
+        .art { max-width:min(600px, calc((100vh - 150px) * .95)) }
+        .hx-pill { margin-bottom:12px }
+        .hx h1 { margin-bottom:12px }
+        .hx h1 .l1 { font-size:18px }
+        .hx h1 .l2 { font-size:clamp(56px,10.5vh,86px) }
+        .hx h1 .l3 { font-size:clamp(42px,7.6vh,62px) }
+        .hx .lede { font-size:13.5px; line-height:1.65; margin-bottom:16px }
+        .hbtn { min-height:48px }
+        .hbtn b { width:36px; height:36px }
+        .hx-stats { margin-top:16px }
+        .hx-stats > div { display:grid; grid-template-columns:auto 1fr; column-gap:10px; align-items:center; padding:10px 14px }
+        .hx-stats svg { grid-row:span 2; margin:0 }
+        .hx-stats .hstat-num { font-size:21px }
+        .hx-stats .hstat-label { margin-top:0 }
+    }
+    @media(max-width:1100px) { .art-tag.t1 { left:0 } .art-tag.t2 { right:0 } }
+    @media(max-width:960px) {
+        .hero { grid-template-columns:minmax(0,1fr) }
+        .hx { grid-template-columns:minmax(0,1fr); text-align:center }
+        .hx-rail { display:none }
+        .hx .lede { margin-inline:auto }
+        .hx-btns { justify-content:center }
+        .hx-stats svg { margin-inline:auto }
+        .hx-stats .hstat-label { margin-inline:auto }
+        .dgrid { grid-template-columns:minmax(0,1fr); max-width:420px; margin:0 auto }
+        .dc p { min-height:0 }
+        .crs-track > * { flex-basis:calc((100% - 28px)/2) }
+    }
+    @media(max-width:640px) {
+        .crs-track > * { flex-basis:100% }
+        .art-tag { padding:6px 12px 6px 6px; gap:8px }
+        .art-tag i { width:26px; height:26px; font-size:12px }
+        .art-tag strong { font-size:11px }
+        .art-tag small { font-size:8px }
+        .art-tag.t1 { top:0 }
+        .art-tag.t2 { bottom:-2% }
+        .journey { grid-template-columns:minmax(0,1fr) }
+    }
+    @media(max-width:480px) {
+        .hx-stats { gap:8px }
+        .hx-stats > div { padding:12px 6px }
+        .hx-stats .hstat-num { font-size:22px }
+        .hx-stats .hstat-label { font-size:8.5px; letter-spacing:.08em }
+        .hbtn { width:100%; justify-content:center }
+        .hbtn.solid { justify-content:space-between }
+        .crs-nav { gap:10px }
+        .crs-dots { gap:5px }
+        .crs-dots button.on { width:18px }
+    }
+    @media(prefers-reduced-motion:reduce) {
+        .art,.hx h1 .l > span { opacity:1 !important; transform:none !important; scale:1 !important }
+        .art-steam { display:none }
+    }
+
 </style>
 </head>
 <body>
@@ -3753,142 +3922,64 @@
 <!-- HERO -->
 <section class="hero">
 
-    <div>
-        <div class="hero-eyebrow reveal-el d1">Est. MMXXVI &middot; Laguna &amp; Manila</div>
-        
-        <h1 class="reveal-mask"><span>The Pursuit of</span></h1>
-        <h1 class="reveal-mask" style="margin-top:-8px;margin-bottom:22px"><span><em>Exceptional Coffee.</em></span></h1>
-        
-        <p class="lede reveal-el d3">
-            A specialty coffee house built on discipline, not shortcuts. Every bean is chosen with intent, every shot pulled to order, every cup held to the same uncompromising standard — across both branches, every single day.
-        </p>
-        
-        <div class="hero-ctas reveal-el d4">
+    <div class="hx">
 
-            <a href="menu.php" class="btn-primary magnetic">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                View Full Menu
-            </a>
+        <div class="hx-rail reveal-el d1" aria-hidden="true"><span>Est. MMXXVI &middot; Laguna &amp; Manila</span></div>
 
-            <a href="#branches" class="btn-ghost magnetic">Our Branches</a>
+        <div>
+            <div class="hx-pill reveal-el d1"><i></i>Now brewing &middot; <?= ucfirst($branch) ?> branch</div>
 
-        </div>
+            <h1>
+                <span class="l l1"><span>The Pursuit of</span></span>
+                <span class="l l2"><span>Exceptional</span></span>
+                <span class="l l3"><span>Coffee.</span></span>
+            </h1>
 
-        <div class="hero-stats reveal-el d5">
+            <p class="lede reveal-el d3">
+                A specialty coffee house built on discipline, not shortcuts. Every bean is chosen with intent, every shot pulled to order, every cup held to the same uncompromising standard — across both branches, every single day.
+            </p>
 
-            <div><div class="hstat-num" data-count="<?= $totalMenuItems ?>">0</div><div class="hstat-label">Premium Coffee Selection</div></div>
-            <div><div class="hstat-num" data-count="6250">0</div><div class="hstat-label">Satisfied Customers</div></div>
-            <div><div class="hstat-num" data-count="7">0</div><div class="hstat-label">Years of Craftsmanship</div></div>
+            <div class="hx-btns reveal-el d4">
 
+                <a href="menu.php" class="hbtn solid">
+                    View Full Menu
+                    <b><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></b>
+                </a>
+
+                <a href="#branches" class="hbtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Our Branches
+                </a>
+
+            </div>
+
+            <div class="hx-stats reveal-el d5">
+
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg><div class="hstat-num" data-count="<?= $totalMenuItems ?>">0</div><div class="hstat-label">Premium Coffee Selection</div></div>
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7M18 15a7 7 0 0 1 4 6"/></svg><div class="hstat-num" data-count="6250">0</div><div class="hstat-label">Satisfied Customers</div></div>
+                <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg><div class="hstat-num" data-count="7">0</div><div class="hstat-label">Years of Craftsmanship</div></div>
+
+            </div>
         </div>
     </div>
 
-    <div class="cup-stage" aria-hidden="true" id="heroCupStage">
+    <div class="art" id="heroArt">
 
-        <div class="hero-badge">
-            <svg class="badge-ring-svg" viewBox="0 0 200 200">
-                <defs><path id="badgeCirclePath" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
-                <text font-size="11.5" letter-spacing="4">
-                    <textPath href="#badgeCirclePath" startOffset="0%">FRESHLY BREWED &#8226; LAGUNA &amp; MANILA &#8226; FRESHLY BREWED &#8226; LAGUNA &amp; MANILA &#8226;</textPath>
-                </text>
+        <div class="art-halo"></div>
+
+        <div class="art-move" id="artMove">
+            <img src="hero-coffee.webp" width="1200" height="1260" alt="A SIPPERÉ latte on a black marble pedestal between two golden columns">
+            <svg class="art-steam" style="--sb:52%" viewBox="0 0 120 160" aria-hidden="true">
+                <path d="M38 155C16 128 58 108 38 80S52 36 42 14"/>
+                <path d="M62 158C86 126 40 108 64 76S50 30 66 6"/>
+                <path d="M86 155C68 130 104 106 84 82S96 42 84 22"/>
             </svg>
-            <div class="hero-badge-center">
-                <svg viewBox="-17 -17 34 34"><g data-wreath="12" data-pairs="6"></g></svg>
-            </div>
         </div>
 
-        <div class="temple-wrap">
-            <!-- Greek temple front: pediment · entablature · fluted Ionic columns · arched niche · pedestal · stylobate -->
-            <svg class="temple-svg" viewBox="0 0 460 470" width="460" height="470" aria-hidden="true">
-
-                <ellipse cx="230" cy="300" rx="215" ry="175" fill="url(#tGlow)"/>
-
-                <!-- steps -->
-                <rect x="6" y="446" width="448" height="14" fill="url(#tStone)" stroke="#8a6f2e" stroke-width=".8"/>
-                <rect x="6" y="446" width="448" height="2" fill="#e6c777" opacity=".5"/>
-                <rect x="18" y="435" width="424" height="11" fill="url(#tStone)" stroke="#8a6f2e" stroke-width=".8"/>
-                <rect x="18" y="435" width="424" height="2" fill="#e6c777" opacity=".55"/>
-                <rect x="30" y="424" width="400" height="11" fill="url(#tStone)" stroke="#8a6f2e" stroke-width=".8"/>
-                <rect x="30" y="424" width="400" height="2" fill="#e6c777" opacity=".65"/>
-
-                <!-- back wall + arched niche -->
-                <rect x="30" y="152" width="400" height="272" fill="#0b0805"/>
-
-                <path d="M104,424 V278 A126,126 0 0 1 356,278 V424 Z" fill="#0c0905" stroke="#8a6f2e" stroke-width="1.5"/>
-                <path d="M112,424 V278 A118,118 0 0 1 348,278 V424 Z" fill="url(#tGlow)" stroke="#e6c777" stroke-width=".6" opacity=".95"/>
-                <path d="M122,424 V280 A108,108 0 0 1 338,280 V424" fill="none" stroke="#8a6f2e" stroke-width=".8" stroke-dasharray="2 4" opacity=".7"/>
-                <path d="M230,152 l7,9 l-7,9 l-7,-9 Z" fill="url(#tGold)"/>
-
-                <!-- pedestal for the cup -->
-                <rect x="112" y="412" width="236" height="12" fill="url(#tGoldDim)" stroke="#e6c777" stroke-width=".5"/>
-                <rect x="124" y="398" width="212" height="14" fill="url(#tStone)" stroke="#8a6f2e" stroke-width=".8"/>
-                <rect x="116" y="392" width="228" height="6" fill="url(#tGold)"/>
-
-                <!-- columns -->
-                <use href="#tCol" x="60" y="0"/>
-                <use href="#tCol" transform="translate(460 0) scale(-1 1)" x="60" y="0"/>
-
-                <!-- entablature -->
-                <rect x="14" y="142" width="432" height="10" fill="url(#tGold)"/>
-                <rect x="14" y="120" width="432" height="22" fill="#0d0a05"/>
-                <rect x="14" y="120" width="432" height="22" fill="url(#tMeander)"/>
-                <rect x="14" y="112" width="432" height="8" fill="#14100a"/>
-                <rect x="14" y="112" width="432" height="8" fill="url(#tDentil)"/>
-                <rect x="8" y="104" width="444" height="8" fill="url(#tGold)"/>
-
-                <!-- pediment -->
-                <polygon points="8,104 230,12 452,104" fill="url(#tGoldDim)" stroke="#e6c777" stroke-width=".8"/>
-                <polygon points="46,98 230,30 414,98" fill="#0d0a05" stroke="#e6c777" stroke-width=".7"/>
-                <polygon points="60,94 230,38 400,94" fill="none" stroke="#8a6f2e" stroke-width=".6" stroke-dasharray="2 3"/>
-
-                <g data-wreath="21" data-pairs="8" transform="translate(230,74)"></g>
-
-                <path d="M230,22 l-9,-10 q9,-9 18,0 z" fill="url(#tGold)"/>
-                <path d="M10,104 l-6,-8 q9,-4 14,6z M450,104 l6,-8 q-9,-4 -14,6z" fill="url(#tGold)"/>
-
-            </svg>
-
-            <div class="bean-field">
-
-                <svg class="cb cb1" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-                <svg class="cb cb2 far" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-                <svg class="cb cb3" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-                <svg class="cb cb4" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-                <svg class="cb cb5 far" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-                <svg class="cb cb6 far" viewBox="0 0 60 84">
-                    <use href="#rbBean"/>
-                </svg>
-
-            </div>
-
-            <div class="cup3d">
-
-                <svg class="cup-svg" viewBox="0 0 240 220" width="240" height="220" aria-hidden="true">
-                    <use href="#cupArt"/>
-                </svg>
-
-                <div class="steam"><span></span></div>
-                <div class="steam s2"><span></span></div>
-                <div class="steam s3"><span></span></div>
-
-            </div>
-        
-        </div>
+        <?php if (!empty($signature) && (int)$signature[0]['units_sold'] > 0): ?>
+        <div class="art-tag t1"><i>1</i><div><small><?= ucfirst($branch) ?> best seller</small><strong><?= htmlspecialchars($signature[0]['name']) ?> &middot; ₱<?= number_format((float)$signature[0]['price'], 2) ?></strong></div></div>
+        <?php endif; ?>
+        <div class="art-tag t2"><i>✓</i><div><small>Made to order</small><strong>Pulled fresh for you</strong></div></div>
 
     </div>
 
@@ -3920,13 +4011,15 @@
 
         <h2 class="hd-mask"><span>Our <em>Signature</em> Coffee</span></h2>
 
-        <p>The three most-ordered pieces from the <?= ucfirst($branch) ?> branch — ranked by what our regulars actually order, not by guesswork.</p>
+        <p>The most-ordered pieces from the <?= ucfirst($branch) ?> branch — ranked by what our regulars actually order, not by guesswork.</p>
 
         <div class="orn"><span></span><svg viewBox="-17 -17 34 34"><g data-wreath="12" data-pairs="6"></g></svg><span></span></div>
 
     </div>
 
-    <div class="sig-grid" data-reveal="stagger">
+    <div class="crs" data-crs>
+
+    <div class="sig-grid crs-track" data-reveal="stagger">
 
         <?php if (empty($signature)): ?>
 
@@ -3939,7 +4032,7 @@
             <div class="sig-media">
 
                 <span class="sig-keystone"></span>
-                <span class="sig-rank">No. <?= $i + 1 ?> Best Seller</span>
+                <span class="sig-rank"><?= (int)$p['units_sold'] > 0 ? 'No. ' . ($i + 1) . ' Best Seller' : 'House Pick' ?></span>
                 <span class="sig-cat"><?= htmlspecialchars(ucfirst($p['category'] ?? 'coffee')) ?></span>
 
                 <?php if (!empty($p['image'])): ?>
@@ -3965,6 +4058,14 @@
         </article>
 
         <?php endforeach; endif; ?>
+
+    </div>
+
+    <div class="crs-nav">
+        <button type="button" class="crs-arrow" data-dir="-1" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 5 8 12 15 19"/></svg></button>
+        <div class="crs-dots"></div>
+        <button type="button" class="crs-arrow" data-dir="1" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 5 16 12 9 19"/></svg></button>
+    </div>
 
     </div>
 
@@ -4049,15 +4150,24 @@
 
         <div class="story-grid">
 
-            <div class="story-fig" data-reveal>
+            <div class="portico" data-reveal>
 
-                <div class="pilaster"></div>
+                <div class="cornice"></div>
+                <div class="lintel"><div class="meander"></div></div>
 
-                <div class="story-media">
-                    <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?q=80&w=900&auto=format&fit=crop" alt="Coffee beans" loading="lazy">
+                <div class="story-fig">
+
+                    <img class="pcol" src="column.webp" alt="" aria-hidden="true">
+
+                    <div class="story-media">
+                        <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?q=80&w=900&auto=format&fit=crop" alt="Coffee beans" loading="lazy">
+                    </div>
+
+                    <img class="pcol" src="column.webp" alt="" aria-hidden="true">
+
                 </div>
 
-                <div class="pilaster"></div>
+                <div class="steps"><i></i><i></i><i></i></div>
 
             </div>
 
@@ -4070,6 +4180,12 @@
                 <p>Every barista at SIPPERÉ Café is trained to read a shot the way a sommelier reads a glass of wine — adjusting grind, dose, and time until the cup in front of you tastes the way it was meant to.</p>
                 <p>That discipline is the same across both branches, on every order, every single day. It's not a slogan. It's the standard we hold ourselves to.</p>
                 
+                <ol class="journey">
+                    <li><b>I</b><strong>Source</strong><span>Beans chosen for character.</span></li>
+                    <li><b>II</b><strong>Roast</strong><span>Small batches, then rested.</span></li>
+                    <li><b>III</b><strong>Pull</strong><span>Right pressure, right temperature.</span></li>
+                </ol>
+
                 <a href="includes/about-us.php" class="btn-ghost magnetic" style="margin-top:6px">Read Our Story</a>
 
             </div>
@@ -4089,37 +4205,28 @@
         <h2 class="hd-mask"><span>Built on the <em>Details</em></span></h2>
         <div class="orn"><span></span><svg viewBox="-17 -17 34 34"><g data-wreath="12" data-pairs="6"></g></svg><span></span></div>
     </div>
-    <div class="colonnade">
-        <div class="cn-pediment">
-            <svg class="tri" viewBox="0 0 1000 96" preserveAspectRatio="none"><polygon points="0,96 500,6 1000,96" fill="#120f08" stroke="#c9a84c" stroke-width="1.5" vector-effect="non-scaling-stroke"/><polygon points="60,92 500,22 940,92" fill="none" stroke="#8a6f2e" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/></svg>
-            <svg class="cn-wreath" viewBox="-40 -40 80 80"><g data-wreath="30" data-pairs="9"></g><path d="M0,-6 l5,6 l-5,6 l-5,-6 Z" fill="url(#tGold)"/></svg>
-        </div>
-        <div class="cn-entab"><div class="dentil"></div><div class="meander"></div></div>
-        <div class="cn-body">
-            <div class="pilaster"></div>
-            <div class="props-grid" data-reveal="stagger">
-                <div class="prop-card">
-                    <div class="prop-num">I</div>
-                    <div class="prop-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
-                    <h4>Made to Order</h4>
-                    <p>Every drink is pulled fresh the moment you order — nothing sits waiting on a shelf.</p>
-                </div>
-                <div class="prop-card">
-                    <div class="prop-num">II</div>
-                    <div class="prop-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-                    <h4>Two Locations</h4>
-                    <p>Laguna and Manila branches, each with a menu tuned to its own neighborhood.</p>
-                </div>
-                <div class="prop-card">
-                    <div class="prop-num">III</div>
-                    <div class="prop-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-                    <h4>Consistent Quality</h4>
-                    <p>The same recipe, the same standard, every single visit — no surprises, just good coffee.</p>
-                </div>
-            </div>
-            <div class="pilaster"></div>
-        </div>
-        <div class="steps"><i></i><i></i><i></i></div>
+    <div class="dgrid" data-reveal="stagger">
+        <article class="dc">
+            <div class="dc-num">I</div>
+            <div class="dc-ico" style="margin-top:14px"><svg class="lw" viewBox="-40 -40 80 80" aria-hidden="true"><g data-wreath="32" data-pairs="10"></g></svg><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></span></div>
+            <h4>Made to Order</h4>
+            <p>Every drink is pulled fresh the moment you order — nothing sits waiting on a shelf.</p>
+            <ul><li>Shots pulled per order</li><li>Nothing pre-poured</li><li>Prepared when you check out</li></ul>
+        </article>
+        <article class="dc">
+            <div class="dc-num">II</div>
+            <div class="dc-ico" style="margin-top:14px"><svg class="lw" viewBox="-40 -40 80 80" aria-hidden="true"><g data-wreath="32" data-pairs="10"></g></svg><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span></div>
+            <h4>Two Locations</h4>
+            <p>Laguna and Manila branches, each with a menu tuned to its own neighborhood.</p>
+            <ul><li>Laguna: mains, sides and desserts</li><li>Manila: coffee, meals and champagne</li><li>Choose your branch before ordering</li></ul>
+        </article>
+        <article class="dc">
+            <div class="dc-num">III</div>
+            <div class="dc-ico" style="margin-top:14px"><svg class="lw" viewBox="-40 -40 80 80" aria-hidden="true"><g data-wreath="32" data-pairs="10"></g></svg><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg></span></div>
+            <h4>Consistent Quality</h4>
+            <p>The same recipe, the same standard, every single visit — no surprises, just good coffee.</p>
+            <ul><li>Same recipes at both branches</li><li>Baristas trained to read a shot</li><li>Grind, dose and time adjusted</li></ul>
+        </article>
     </div>
 </section>
 
@@ -4131,13 +4238,14 @@
         <div class="orn"><span></span><svg viewBox="-17 -17 34 34"><g data-wreath="12" data-pairs="6"></g></svg><span></span></div>
     </div>
     <div data-reveal>
-        <?php foreach ($testiPages as $pi => $page): ?>
-        <div class="testi-page <?= $pi === 0 ? 'active' : '' ?>" data-page="<?= $pi ?>">
-            <?php foreach ($page as $t):
+        <div class="crs" data-crs>
+        <div class="crs-track testi-track">
+            <?php foreach ($teaser as $t):
                 $rating = (int)$t['rating'];
-                $initials = strtoupper(substr(trim($t['name']), 0, 1));
+                $initials = htmlspecialchars(mb_strtoupper(mb_substr(trim($t['name']), 0, 1)));
             ?>
-            <div class="testi-card">
+            <div class="testi-card <?= !empty($t['sample']) ? 'sample' : '' ?>">
+                <?php if (!empty($t['sample'])): ?><span class="testi-tag">Sample</span><?php endif; ?>
                 <div class="testi-stars">
                     <?php for ($s=1;$s<=5;$s++): ?>
                     <svg viewBox="0 0 24 24" fill="<?= $s<=$rating?'currentColor':'none' ?>" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -4158,15 +4266,13 @@
             </div>
             <?php endforeach; ?>
         </div>
-        <?php endforeach; ?>
 
-        <?php if (count($testiPages) > 1): ?>
-        <div class="testi-pager" id="testiPager">
-            <?php foreach ($testiPages as $pi => $page): ?>
-            <button class="testi-dot <?= $pi === 0 ? 'active' : '' ?>" data-goto="<?= $pi ?>" aria-label="Page <?= $pi+1 ?>"></button>
-            <?php endforeach; ?>
+    <div class="crs-nav">
+        <button type="button" class="crs-arrow" data-dir="-1" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 5 8 12 15 19"/></svg></button>
+        <div class="crs-dots"></div>
+        <button type="button" class="crs-arrow" data-dir="1" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 5 16 12 9 19"/></svg></button>
+    </div>
         </div>
-        <?php endif; ?>
     </div>
 </section>
 
@@ -4596,35 +4702,55 @@
     
     }
     
-    /* Testimonial pagination */
-    var pages = Array.from(document.querySelectorAll('.testi-page'));
-    var dots = Array.from(document.querySelectorAll('.testi-dot'));
-    
-    function gotoPage(i){
-        
-        pages.forEach(function(p,pi){
-            
-            p.classList.toggle('active', pi===i);
-        
-        });
-        
-        dots.forEach(function(d,di){
-            
-            d.classList.toggle('active', di===i);
-        
-        });
-    
-    }
-    
-    dots.forEach(function(d){
-        
-        d.addEventListener('click', function(){
-            
-            gotoPage(parseInt(d.dataset.goto,10));
-        
-        });
-    
+    /* Carousels: signature + testimonials */
+    document.querySelectorAll('[data-crs]').forEach(function(box){
+
+        var track = box.querySelector('.crs-track'), dots = box.querySelector('.crs-dots'), nav = box.querySelector('.crs-nav');
+        var hold = false, seen = false, pages = 1;
+
+        function step(){ var c = track.firstElementChild; return c ? c.offsetWidth + 28 : 1; }
+        function per(){ return Math.max(1, Math.round((track.clientWidth - 12 + 28) / step())); }
+        function index(){ return Math.round(track.scrollLeft / step()); }
+        function go(i){
+            if (i >= pages) i = 0; else if (i < 0) i = pages - 1;
+            track.scrollTo({ left: i * step(), behavior: reduced ? 'auto' : 'smooth' });
+        }
+        function mark(){ var n = index(); Array.from(dots.children).forEach(function(d,k){ d.classList.toggle('on', k === n); }); }
+        function build(){
+            pages = Math.max(1, track.children.length - per() + 1);
+            nav.hidden = pages < 2;
+            dots.innerHTML = '';
+            for (var k = 0; k < pages; k++) {
+                var d = document.createElement('button');
+                d.type = 'button';
+                d.setAttribute('aria-label', 'Slide ' + (k + 1));
+                d.onclick = (function(k){ return function(){ go(k); }; })(k);
+                dots.appendChild(d);
+            }
+            mark();
+        }
+
+        nav.querySelectorAll('.crs-arrow').forEach(function(a){ a.onclick = function(){ go(index() + Number(a.dataset.dir)); }; });
+        track.addEventListener('scroll', mark, {passive:true});
+        ['pointerenter','focusin','touchstart'].forEach(function(e){ box.addEventListener(e, function(){ hold = true; }, {passive:true}); });
+        ['pointerleave','focusout','touchend'].forEach(function(e){ box.addEventListener(e, function(){ hold = false; }, {passive:true}); });
+        window.addEventListener('resize', build);
+        new IntersectionObserver(function(en){ seen = en[0].isIntersecting; }, {threshold:.4}).observe(box);
+        build();
+
+        if (!reduced) setInterval(function(){ if (seen && !hold && !document.hidden) go(index() + 1); }, 4500);
+
     });
+
+    /* Artwork parallax */
+    var artMove = document.getElementById('artMove'), heroEl = document.querySelector('.hero');
+    if (!reduced && fine && artMove && heroEl) {
+        heroEl.addEventListener('mousemove', function(e){
+            var r = heroEl.getBoundingClientRect(), x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+            artMove.style.transform = 'translate(' + (x*16).toFixed(1) + 'px,' + (y*12).toFixed(1) + 'px)';
+        });
+        heroEl.addEventListener('mouseleave', function(){ artMove.style.transform = ''; });
+    }
 
 })();
 
@@ -4679,5 +4805,6 @@ function addSignature(id, btn){
 }
 </script>
 <?php include 'upgrade.php'; ?>
+<?php include 'premium.php'; ?>
 </body>
 </html>
