@@ -174,3 +174,47 @@ $pin = $ico('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle c
     });});
 })();
 </script>
+<!-- ═══ PERFORMANCE LAYER: dapat ito ang huli para ma-override ang mga naunang style ═══ -->
+<style>
+/* 1. Full-screen effects na nagpapabigat sa bawat frame */
+.grain{display:none}
+body::before{background:radial-gradient(ellipse 70% 50% at 8% 0%,rgba(201,168,76,.08),transparent 55%),radial-gradient(ellipse 55% 70% at 92% 100%,rgba(90,21,34,.14),transparent 55%)}
+
+/* 2. Walang live blur; mas solid na background ang kapalit */
+header,nav,.nav-toggle,.btn-primary,.btn-ghost,.nav-cta,nav a.nav-cta,.sig-add,.cf-nav .arr,.sig-rank,
+.hx-stats>div,.art-tag,.pc-panel,.pc-float,.pc-btn,.bd-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header,header.scrolled{background:rgba(10,9,7,.95)}
+.hx-stats>div{background:rgba(28,23,14,.92)}
+.art-tag{background:rgba(18,15,9,.94)}
+.pc-panel,.pc-float{background:rgba(28,18,11,.88)}
+.bd-glass{background:linear-gradient(150deg,rgba(70,58,42,.9),rgba(24,16,10,.92))}
+
+/* 3. Scroll bar sa taas: transform imbes na width */
+.scroll-progress{width:100%;transform:scaleX(0);transform-origin:left}
+
+/* 4. Malambot na glow at usok na walang blur filter */
+.art-halo{filter:none;animation:none;background:radial-gradient(closest-side,#c9a84c,transparent);left:6%;right:6%;top:8%;bottom:18%;opacity:.18}
+.art-steam path,.pc-steam path{display:none}
+.art-steam,.pc-steam{
+    background:radial-gradient(ellipse 22% 48% at 38% 55%,rgba(246,239,221,.28),transparent 100%),radial-gradient(ellipse 20% 42% at 62% 45%,rgba(246,239,221,.22),transparent 100%);
+    opacity:0;animation:steamSoft 4.8s ease-in-out infinite}
+@keyframes steamSoft{0%{opacity:0;transform:translateY(18px)}40%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+.steam,.cb.far,.pc-btn::after{filter:none}
+
+/* 5. box-shadow animation -> opacity */
+.hx-pill i{animation:pcBlink 2s ease-in-out infinite}
+
+/* 6. Pahinga ang animation ng section na wala sa screen */
+.offscreen,.offscreen *,.offscreen *::before,.offscreen *::after{animation-play-state:paused!important}
+
+@media(prefers-reduced-motion:reduce){.art-steam,.pc-steam{display:none}}
+</style>
+<script>
+(function(){
+    if(!('IntersectionObserver' in window)) return;
+    var io=new IntersectionObserver(function(list){
+        list.forEach(function(e){ e.target.classList.toggle('offscreen',!e.isIntersecting); });
+    },{rootMargin:'100px'});
+    document.querySelectorAll('.hero,.band-dark,.pc').forEach(function(el){ io.observe(el); });
+})();
+</script>

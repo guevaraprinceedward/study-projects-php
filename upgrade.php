@@ -36,7 +36,7 @@
         <span class="sig-rank">No. <?= $rank++ ?> Best Seller</span>
         <span class="sig-cat"><?= htmlspecialchars(ucfirst($p['category'] ?? 'coffee')) ?></span>
         <?php if (!empty($p['image'])): ?>
-        <img src="<?= htmlspecialchars($p['image']) ?>" alt="<?= htmlspecialchars($p['name']) ?>" onerror="this.style.display='none'">
+        <img src="<?= htmlspecialchars($p['image']) ?>" alt="<?= htmlspecialchars($p['name']) ?>" onerror="this.style.display='none'" decoding="async">
         <?php endif; ?>
     </div>
 
@@ -122,11 +122,27 @@
       transform:translateX(calc(-50% + var(--x))) scale(var(--s))!important;
       opacity:var(--o)!important;
       z-index:var(--z);
-      filter:brightness(var(--b));
-      transition:transform .7s var(--ease),opacity .7s,filter .7s!important;
+      transition:transform .5s var(--ease),opacity .5s,visibility 0s linear var(--vd,0s)!important;
+      will-change:transform;
+      transform-style:flat;
       transition-delay:0s!important
 
   }
+
+  /* Pampadilim ng gilid na cards: opacity lang (mas magaan kaysa filter) */
+  .cf>.cfc::after {
+      content:'';
+      position:absolute;
+      inset:0;
+      border-radius:inherit;
+      background:#000;
+      opacity:var(--dim,0);
+      transition:opacity .5s;
+      pointer-events:none;
+      z-index:10
+  }
+
+  .cf>.cfc .sig-body { transform:none }
 
   .testi-card.cfc {
 
@@ -621,116 +637,102 @@
     );
 
     box.after(nav);
-    
-    function draw() {
-      
-      var w = cards[0].offsetWidth;
-      
+
+    var w = 0, seen = !('IntersectionObserver' in window), timer = null;
+
+    /* Sukatin lang kapag nag-load o nag-resize, hindi sa bawat lipat */
+    function measure() {
+      w = cards[0].offsetWidth;
       box.style.height = Math.max.apply(null, cards.map(function(c){ return c.offsetHeight; })) + 56 + 'px';
+      draw();
+    }
+
+    function draw() {
 
       cards.forEach(function(c, i){
-        
-        var d = ((i-cur)%n+n)%n; 
-        
-          if (d > n/2) 
-            
-            d -= n;
-        
-          var a = Math.abs(d), far = a > 2;
-        var x = Math.sign(d) * [0,.66,1.18,1.5][Math.min(a,3)] * w;
-        
-        [['--x',x+'px'],['--s',[1,.86,.72,.6][Math.min(a,3)]],['--o',far?0:1],['--b',[1,.65,.42,.3][Math.min(a,3)]],['--z',10-a]]
-          .forEach(function(p){ c.style.setProperty(p[0], p[1]); });
-        
-        c.style.visibility = far ? 'hidden' : 'visible';
-      
-      }
-    
-      );
 
-      dots.forEach(function(d, i) { 
-        
-        d.classList.toggle('on', i === cur); 
-      
-      }
-    
-      );
+        var d = ((i-cur)%n+n)%n;
+        if (d > n/2) d -= n;
+
+        var a = Math.abs(d), k = Math.min(a,3), far = a > 2;
+        var x = Math.sign(d) * [0,.66,1.18,1.5][k] * w;
+
+        c.style.setProperty('--x', x+'px');
+        c.style.setProperty('--s', [1,.86,.72,.6][k]);
+        c.style.setProperty('--o', far?0:1);
+        c.style.setProperty('--dim', [0,.35,.58,.7][k]);
+        c.style.setProperty('--z', 10-a);
+        /* mag-fade muna bago itago, at huwag nang galawin ang mga nakatago */
+        c.style.setProperty('--vd', far ? '.5s' : '0s');
+        c.style.visibility = far ? 'hidden' : 'visible';
+
+      });
+
+      dots.forEach(function(d, i) { d.classList.toggle('on', i === cur); });
 
     }
 
-    function go(i) { 
-      
-      cur = (i+n)%n; 
-      
-      draw(); 
-    
+    /* Auto-slide: tumatakbo lang kapag nakikita sa screen */
+    function schedule() {
+      clearTimeout(timer);
+      if (still || !seen) return;
+      timer = setTimeout(function() {
+        if (!paused && !document.hidden) go(cur+1);
+        else schedule();
+      }, ms);
+    }
+
+    function go(i) {
+      cur = (i+n)%n;
+      draw();
+      schedule();
     }
 
     cards.forEach(function(c, i) {
-      
+
       c.classList.add('cfc');
-      c.addEventListener('click', function(e) { 
-        
-        if (i !== cur) { 
-          
-          e.preventDefault(); 
-          e.stopPropagation(); 
-          go(i); } 
-        
+      c.addEventListener('click', function(e) {
+        if (i !== cur) {
+          e.preventDefault();
+          e.stopPropagation();
+          go(i);
+        }
       }, true);
 
-      c.addEventListener('focusin', function() { 
-        
-        go(i); 
-      
-      }
-    
-      );
+      c.addEventListener('focusin', function() { if (i !== cur) go(i); });
 
-    }
-  
-    );
+    });
 
     box.addEventListener('touchstart', function(e) { sx = e.touches[0].clientX; paused = true; }, {passive:true});
 
     box.addEventListener('touchend', function(e){
-      
-      var dx = e.changedTouches[0].clientX - sx; 
-      
-        paused = false;
-      
-      if (Math.abs(dx) > 40) 
-        
-          go(cur + (dx < 0 ? 1 : -1));
-    
-    }
-  
-    );
+      var dx = e.changedTouches[0].clientX - sx;
+      paused = false;
+      if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
+    }, {passive:true});
+
+    box.addEventListener('touchcancel', function(){ paused = false; }, {passive:true});
 
     [box, nav].forEach(function(el) {
-      
       el.addEventListener('mouseenter', function(){ paused = true; });
       el.addEventListener('mouseleave', function(){ paused = false; });
+    });
 
-    }
-  
-    );
+    var resizeQueued = false;
+    addEventListener('resize', function(){
+      if (resizeQueued) return;
+      resizeQueued = true;
+      requestAnimationFrame(function(){ resizeQueued = false; measure(); });
+    }, {passive:true});
+    addEventListener('load', measure);
 
-    addEventListener('resize', draw);
-    addEventListener('load', draw);
-    
-    draw();
-    
-    if (!still) 
-      
-      setInterval(function() { 
-        
-        if (!paused && !document.hidden) 
-          
-          go(cur+1); 
-        
-      }, ms);
-      
+    measure();
+
+    if (!seen)
+      new IntersectionObserver(function(en){ seen = en[0].isIntersecting; schedule(); }, {threshold:.25}).observe(box);
+    else
+      schedule();
+
   }
 
     var sig = document.querySelector('.sig-grid');
@@ -977,11 +979,19 @@ $pcTop    = (!empty($signature) && (int)($signature[0]['units_sold'] ?? 0) > 0) 
 
     var move = box.querySelector('.pc-move');
     if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+        var queued = false, last = null;
         box.addEventListener('pointermove', function(e){
-            var r = box.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
-            move.style.transform = 'translate('+(-x*10).toFixed(1)+'px,'+(-y*6).toFixed(1)+'px)';
+            last = e;
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(function(){
+                queued = false;
+                if (!last) return;
+                var r = box.getBoundingClientRect(), x = (last.clientX-r.left)/r.width-.5, y = (last.clientY-r.top)/r.height-.5;
+                move.style.transform = 'translate3d('+(-x*10).toFixed(1)+'px,'+(-y*6).toFixed(1)+'px,0)';
+            });
         });
-        box.addEventListener('pointerleave', function(){ move.style.transform = ''; });
+        box.addEventListener('pointerleave', function(){ last = null; move.style.transform = ''; });
     }
     if (location.hash === '#perfect-cup') box.scrollIntoView();
 })();
