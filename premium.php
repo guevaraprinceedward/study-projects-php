@@ -539,7 +539,7 @@
       }
 
   }
-  
+
 </style>
 
 <template id="bdTpl">
@@ -589,22 +589,66 @@
 </div>
 </template>
 <script>
-(function(){
-    var grid=document.querySelector('.props-grid');
-    if(!grid) return;
-    var box=document.getElementById('bdTpl').content.firstElementChild;
-    grid.closest('.colonnade').replaceWith(box);
-    var cards=box.querySelectorAll('.bd-card'), dots=box.querySelectorAll('.bd-nav button');
-    function pick(i){
-        cards.forEach(function(c,n){c.classList.toggle('on',n===i);});
-        dots.forEach(function(d,n){d.classList.toggle('on',n===i);});
-    }
-    cards.forEach(function(c,i){c.addEventListener('mouseenter',function(){pick(i);});});
-    dots.forEach(function(d,i){d.addEventListener('click',function(){
-        pick(i);
-        if(innerWidth<1216) cards[i].scrollIntoView({behavior:'smooth',block:'center'});
-    });});
-})();
+
+  (function(){
+      
+      var grid=document.querySelector('.props-grid');
+
+      if(!grid) 
+        
+          return;
+      
+          var box=document.getElementById('bdTpl').content.firstElementChild;
+      
+          grid.closest('.colonnade').replaceWith(box);
+      
+          var cards=box.querySelectorAll('.bd-card'), dots=box.querySelectorAll('.bd-nav button');
+      
+          function pick(i) {
+            
+              cards.forEach(function(c,n){c.classList.toggle('on',n===i);});
+              dots.forEach(function(d,n){d.classList.toggle('on',n===i);});
+      
+          }
+          
+          cards.forEach(function(c,i) {
+            
+              c.addEventListener('mouseenter',function() {
+                
+                  pick(i);
+                
+              }
+            
+              );
+            
+          }
+        
+          );
+
+          dots.forEach(function(d,i) {
+            
+              d.addEventListener('click',function() {
+                
+                  pick(i);
+
+              if(innerWidth<1216) 
+                
+                  cards[i].scrollIntoView({behavior:'smooth',block:'center'});
+
+              }
+        
+              );
+            
+          }
+        
+          );
+
+  }
+  
+  )
+  
+  ();
+  
 </script>
 <!-- ═══ PERFORMANCE LAYER: dapat ito ang huli para ma-override ang mga naunang style ═══ -->
 <style>
