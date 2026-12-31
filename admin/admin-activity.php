@@ -1225,8 +1225,9 @@ layout_start('Activity Log');
         margin-top:18px
     
     }
-    
+
     .alx button {
+
         width:auto;
         margin:0;
         min-height:38px;
@@ -1237,74 +1238,118 @@ layout_start('Activity Log');
         color:#f0ead8;
         font:500 12.5px 'Jost',sans-serif;
         cursor:pointer
+    
     }
+
     .alx button:hover {
+        
         border-color:#c9a84c
+    
     }
+
     .alx button:disabled {
+        
         opacity:.35;
         cursor:default
+    
     }
+
     .alx button.au {
+        
         flex:1;
         background:#c9a84c;
         border-color:#c9a84c;
         color:#17130a;
         font-weight:600
+    
     }
 
     .al-print {
+        
         display:none
+    
     }
 
     @media(prefers-reduced-motion:reduce) {
+
         .al * {
+            
             transition:none !important
+        
         }
+
     }
 
     @media print {
+        
         #sidebar,.sidebar,.topbar,.al-screen,.alx {
+            
             display:none !important
+        
         }
+
         html,body,.main,.content {
+            
             background:#fff !important;
             margin:0 !important;
             padding:0 !important
+        
         }
+
         .al,.al.fit {
+            
             display:block;
             width:100% !important;
             max-width:none !important;
             height:auto !important;
             margin:0 !important;
             color:#000
+        
         }
+
         .al::before,.al::after {
+            
             display:none
+        
         }
+
         .al-print {
+            
             display:block
+        
         }
+
         .al-print h1 {
+            
             margin:0 0 8px;
             font:700 20px 'Cormorant Garamond',serif;
             color:#000
+        
         }
+
         .al-print table {
+            
             width:100%;
             border-collapse:collapse;
             font-size:10.5px
+        
         }
+
         .al-print th,.al-print td {
+            
             border:1px solid #999;
             padding:4px 6px;
             text-align:left;
             color:#000
+        
         }
+
         .al-print tr {
+            
             break-inside:avoid
+        
         }
+        
     }
 
 </style>

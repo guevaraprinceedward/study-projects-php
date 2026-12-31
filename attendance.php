@@ -1,206 +1,375 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-if (!isset($_SESSION["user"])) { header("Location: log-in.php"); exit(); }
-include 'config.php';
 
-// Session validation
-$uid   = (int)($_SESSION["user"]["id"] ?? 0);
-$uname = $conn->real_escape_string($_SESSION["user"]["username"] ?? '');
-$chk   = $conn->query("SELECT id, role FROM users WHERE id = $uid AND username = '$uname' LIMIT 1");
-if (!$chk || $chk->num_rows === 0) {
-    session_unset(); session_destroy();
-    header("Location: log-in.php"); exit();
-}
-$userRow = $chk->fetch_assoc();
-$isAdmin = (($userRow['role'] ?? '') === 'admin');
+    if (session_status() === PHP_SESSION_NONE) 
+        
+        session_start();
 
-// Ensure tables exist
-$conn->query("
-    CREATE TABLE IF NOT EXISTS attendance (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT DEFAULT NULL,
-        admin_id INT DEFAULT NULL,
-        type ENUM('user','admin') NOT NULL DEFAULT 'user',
-        clock_in DATETIME DEFAULT NULL,
-        clock_out DATETIME DEFAULT NULL,
-        date DATE NOT NULL,
-        photo_in TEXT DEFAULT NULL,
-        photo_out TEXT DEFAULT NULL,
-        status VARCHAR(20) DEFAULT 'present',
-        punctuality VARCHAR(20) DEFAULT NULL,
-        minutes_late INT DEFAULT 0,
-        upload_mode TINYINT(1) DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS punctuality VARCHAR(20) DEFAULT NULL");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS minutes_late INT DEFAULT 0");
-$conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS upload_mode TINYINT(1) DEFAULT 0");
-$conn->query("
-    CREATE TABLE IF NOT EXISTS face_descriptors (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT DEFAULT NULL,
-        admin_id INT DEFAULT NULL,
-        type ENUM('user','admin') NOT NULL DEFAULT 'user',
-        descriptor TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )
-");
-
-// Constants
-define('SHIFT_START_HOUR', 8);
-define('SHIFT_START_MIN', 0);
-
-function getPunctuality($clockInTime) {
-    $clockIn = new DateTime($clockInTime);
-    $shiftStart = new DateTime($clockIn->format('Y-m-d') . ' 08:00:00');
-    if ($clockIn <= $shiftStart) {
-        return ['status' => 'on_time', 'minutes_late' => 0];
+    if (!isset($_SESSION["user"])) { 
+            
+        header("Location: log-in.php"); 
+        
+        exit(); 
+        
     }
-    $diff = $shiftStart->diff($clockIn);
-    $minsLate = ($diff->h * 60) + $diff->i;
-    return ['status' => 'late', 'minutes_late' => $minsLate];
-}
 
-// ── HANDLE AJAX ACTIONS ───────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    header('Content-Type: application/json');
-    $action = $_POST['action'];
+    include 'config.php';
 
-    if ($action === 'register_face') {
-        $descriptor = trim($_POST['descriptor'] ?? '');zzz
-        if (empty($descriptor)) { echo json_encode(['success'=>false,'message'=>'No face descriptor provided.']); exit(); }
-        $existing = $conn->query("SELECT id FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
-        if ($existing && $existing->num_rows > 0) {
-            $conn->query("UPDATE face_descriptors SET descriptor = '$descriptor', updated_at = NOW() WHERE user_id = $uid AND type = 'user'");
-        } else {
-            $conn->query("INSERT INTO face_descriptors (user_id, type, descriptor) VALUES ($uid, 'user', '$descriptor')");
-        }
-        echo json_encode(['success'=>true,'message'=>'Face registered successfully!']);
+    // Session validation
+    $uid   = (int)($_SESSION["user"]["id"] ?? 0);
+    $uname = $conn->real_escape_string($_SESSION["user"]["username"] ?? '');
+    $chk   = $conn->query("SELECT id, role FROM users WHERE id = $uid AND username = '$uname' LIMIT 1");
+
+    if (!$chk || $chk->num_rows === 0) {
+        
+        session_unset(); 
+        session_destroy();
+        
+        header("Location: log-in.php"); 
+        
         exit();
+
     }
 
-    if ($action === 'clock_in') {
-        $descriptor  = trim($_POST['descriptor'] ?? '');
-        $photo       = $_POST['photo'] ?? '';
-        $uploadMode  = isset($_POST['upload_mode']) ? 1 : 0;
-        $today       = date('Y-m-d');
+    $userRow = $chk->fetch_assoc();
+    $isAdmin = (($userRow['role'] ?? '') === 'admin');
 
-        $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' LIMIT 1");
-        if ($existing && $existing->num_rows > 0) {
-            $row = $existing->fetch_assoc();
-            if ($row['clock_in']) { echo json_encode(['success'=>false,'message'=>'Already clocked in today at '.date('h:i A',strtotime($row['clock_in']))]); exit(); }
-        }
+    // Ensure tables exist
+    $conn->query("
 
-        // Face check only required if NOT upload mode
-        if (!$uploadMode) {
-            $faceRec = $conn->query("SELECT descriptor FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
-            if (!$faceRec || $faceRec->num_rows === 0) { echo json_encode(['success'=>false,'message'=>'No registered face found. Please register your face first.']); exit(); }
-        }
+        CREATE TABLE IF NOT EXISTS attendance (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
+            admin_id INT DEFAULT NULL,
+            type ENUM('user','admin') NOT NULL DEFAULT 'user',
+            clock_in DATETIME DEFAULT NULL,
+            clock_out DATETIME DEFAULT NULL,
+            date DATE NOT NULL,
+            photo_in TEXT DEFAULT NULL,
+            photo_out TEXT DEFAULT NULL,
+            status VARCHAR(20) DEFAULT 'present',
+            punctuality VARCHAR(20) DEFAULT NULL,
+            minutes_late INT DEFAULT 0,
+            upload_mode TINYINT(1) DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
 
-        $now        = date('Y-m-d H:i:s');
-        $punct      = getPunctuality($now);
-        $pStatus    = $punct['status'];
-        $minsLate   = $punct['minutes_late'];
-        $photoEsc   = $conn->real_escape_string(substr($photo, 0, 65535));
-
-        $conn->query("INSERT INTO attendance (user_id, type, clock_in, date, photo_in, status, punctuality, minutes_late, upload_mode)
-                      VALUES ($uid, 'user', '$now', '$today', '$photoEsc', 'present', '$pStatus', $minsLate, $uploadMode)");
-
-        $modeLabel = $uploadMode ? ' (Photo Upload)' : '';
-        $msg = $pStatus === 'late'
-            ? 'Clocked In at '.date('h:i A').' — You are '.$minsLate.' minute(s) late.'.$modeLabel
-            : 'Clocked In at '.date('h:i A').' — On Time! Great job!'.$modeLabel;
-
-        echo json_encode(['success'=>true,'message'=>$msg,'time'=>date('h:i A'),'punctuality'=>$pStatus,'minutes_late'=>$minsLate,'upload_mode'=>$uploadMode]);
-        exit();
-    }
-
-    if ($action === 'clock_out') {
-        $photo      = $_POST['photo'] ?? '';
-        $uploadMode = isset($_POST['upload_mode']) ? 1 : 0;
-        $today      = date('Y-m-d');
-
-        $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' AND clock_out IS NULL LIMIT 1");
-        if (!$existing || $existing->num_rows === 0) { echo json_encode(['success'=>false,'message'=>'No active clock-in found for today.']); exit(); }
-        $row      = $existing->fetch_assoc();
-        $attId    = (int)$row['id'];
-        $now      = date('Y-m-d H:i:s');
-        $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
-        $clockIn  = new DateTime($row['clock_in']);
-        $clockOut = new DateTime($now);
-        $diff     = $clockIn->diff($clockOut);
-        $hours    = $diff->h + ($diff->days * 24);
-        $mins     = $diff->i;
-        $conn->query("UPDATE attendance SET clock_out = '$now', photo_out = '$photoEsc' WHERE id = $attId");
-        echo json_encode(['success'=>true,'message'=>'Clock Out recorded at '.date('h:i A'),'time'=>date('h:i A'),'duration'=>$hours.'h '.$mins.'m']);
-        exit();
-    }
-
-    echo json_encode(['success'=>false,'message'=>'Unknown action.']);
-    exit();
-}
-
-// ── TODAY STATUS ──────────────────────────────────────────────────────────
-$today       = date('Y-m-d');
-$todayRecord = null;
-$res = $conn->query("SELECT * FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' LIMIT 1");
-if ($res && $res->num_rows > 0) $todayRecord = $res->fetch_assoc();
-
-// ── FACE REGISTERED ───────────────────────────────────────────────────────
-$faceRegistered = false;
-$storedDescriptor = null;
-$faceRes = $conn->query("SELECT descriptor FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
-if ($faceRes && $faceRes->num_rows > 0) {
-    $faceRegistered   = true;
-    $storedDescriptor = $faceRes->fetch_assoc()['descriptor'];
-}
-
-// ── ATTENDANCE HISTORY (user) ─────────────────────────────────────────────
-$history = $conn->query("
-    SELECT * FROM attendance
-    WHERE user_id = $uid AND type = 'user'
-    ORDER BY date DESC, clock_in DESC
-    LIMIT 30
-")->fetch_all(MYSQLI_ASSOC);
-
-// ── ADMIN: ALL STAFF ATTENDANCE ───────────────────────────────────────────
-$adminStats = [];
-$adminHistory = [];
-if ($isAdmin) {
-    $aSummary = $conn->query("
-        SELECT a.*, u.username, u.email
-        FROM attendance a
-        LEFT JOIN users u ON u.id = a.user_id
-        WHERE a.date = '$today' AND a.type = 'user'
-        ORDER BY a.clock_in ASC
     ");
-    if ($aSummary) $adminStats = $aSummary->fetch_all(MYSQLI_ASSOC);
 
-    $aHistory = $conn->query("
-        SELECT a.*, u.username
-        FROM attendance a
-        LEFT JOIN users u ON u.id = a.user_id
-        WHERE a.type = 'user' AND a.date >= DATE_SUB('$today', INTERVAL 7 DAY)
-        ORDER BY a.date DESC, a.clock_in ASC
-        LIMIT 100
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS punctuality VARCHAR(20) DEFAULT NULL");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS minutes_late INT DEFAULT 0");
+    $conn->query("ALTER TABLE attendance ADD COLUMN IF NOT EXISTS upload_mode TINYINT(1) DEFAULT 0");
+
+    $conn->query("
+
+        CREATE TABLE IF NOT EXISTS face_descriptors (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
+            admin_id INT DEFAULT NULL,
+            type ENUM('user','admin') NOT NULL DEFAULT 'user',
+            descriptor TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    
     ");
-    if ($aHistory) $adminHistory = $aHistory->fetch_all(MYSQLI_ASSOC);
 
-    $totalStaff  = count($adminStats);
-    $onTimeCount = count(array_filter($adminStats, fn($r) => $r['punctuality'] === 'on_time'));
-    $lateCount   = count(array_filter($adminStats, fn($r) => $r['punctuality'] === 'late'));
-}
+    // Constants
+    define('SHIFT_START_HOUR', 8);
+    define('SHIFT_START_MIN', 0);
 
-// ── NOTIFICATION HINT ─────────────────────────────────────────────────────
-$now = new DateTime();
-$shiftStart = new DateTime(date('Y-m-d').' 08:00:00');
-$minutesToShift = (int)(($shiftStart->getTimestamp() - $now->getTimestamp()) / 60);
-$showHint  = !$todayRecord && $minutesToShift <= 30 && $minutesToShift > 0;
-$isLateNow = !$todayRecord && $now > $shiftStart;
+    function getPunctuality($clockInTime) {
 
-$username = htmlspecialchars($_SESSION['user']['username'] ?? 'User');
+        $clockIn = new DateTime($clockInTime);
+        $shiftStart = new DateTime($clockIn->format('Y-m-d') . ' 08:00:00');
+        
+        if ($clockIn <= $shiftStart) {
+            
+            return [
+                
+                'status' => 'on_time', 
+                'minutes_late' => 0
+                
+            ];
+
+        }
+
+        $diff = $shiftStart->diff($clockIn);
+        $minsLate = ($diff->h * 60) + $diff->i;
+        
+        return [
+            
+            'status' => 'late', 
+            'minutes_late' => $minsLate
+            
+        ];
+
+    }
+
+    // ── HANDLE AJAX ACTIONS ───────────────────────────────────────────────────
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+
+        header('Content-Type: application/json');
+        $action = $_POST['action'];
+
+        if ($action === 'register_face') {
+            
+            $descriptor = trim($_POST['descriptor'] ?? '');zzz
+            
+            if (empty($descriptor)) { 
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'No face descriptor provided.'
+                    
+                ]
+                
+                ); 
+                
+                exit(); 
+                
+            }
+
+            $existing = $conn->query("SELECT id FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
+
+            if ($existing && $existing->num_rows > 0) {
+                
+                $conn->query("UPDATE face_descriptors SET descriptor = '$descriptor', updated_at = NOW() WHERE user_id = $uid AND type = 'user'");
+
+            } else {
+
+                $conn->query("INSERT INTO face_descriptors (user_id, type, descriptor) VALUES ($uid, 'user', '$descriptor')");
+            
+            }
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Face registered successfully!'
+                
+            ]
+            
+            );
+
+            exit();
+        
+        }
+
+        if ($action === 'clock_in') {
+
+            $descriptor  = trim($_POST['descriptor'] ?? '');
+            $photo       = $_POST['photo'] ?? '';
+            $uploadMode  = isset($_POST['upload_mode']) ? 1 : 0;
+            $today       = date('Y-m-d');
+
+            $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' LIMIT 1");
+
+            if ($existing && $existing->num_rows > 0) {
+
+                $row = $existing->fetch_assoc();
+                
+                if ($row['clock_in']) { 
+                    
+                    echo json_encode( ['success'=>false,'message'=>'Already clocked in today at '.date('h:i A',strtotime($row['clock_in']))]); 
+                    
+                    exit(); 
+                    
+                }
+
+            }
+
+            // Face check only required if NOT upload mode
+            if (!$uploadMode) {
+
+                $faceRec = $conn->query("SELECT descriptor FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
+                
+                if (!$faceRec || $faceRec->num_rows === 0) { 
+                    
+                    echo json_encode(['success'=>false,'message'=>'No registered face found. Please register your face first.']); 
+                    
+                    exit(); 
+                    
+                }
+
+            }
+
+            $now        = date('Y-m-d H:i:s');
+            $punct      = getPunctuality($now);
+            $pStatus    = $punct['status'];
+            $minsLate   = $punct['minutes_late'];
+            $photoEsc   = $conn->real_escape_string(substr($photo, 0, 65535));
+
+            $conn->query("INSERT INTO attendance (user_id, type, clock_in, date, photo_in, status, punctuality, minutes_late, upload_mode)
+                        VALUES ($uid, 'user', '$now', '$today', '$photoEsc', 'present', '$pStatus', $minsLate, $uploadMode)");
+
+            $modeLabel = $uploadMode ? ' (Photo Upload)' : '';
+            $msg = $pStatus === 'late'
+                ? 'Clocked In at '.date('h:i A').' — You are '.$minsLate.' minute(s) late.'.$modeLabel
+                : 'Clocked In at '.date('h:i A').' — On Time! Great job!'.$modeLabel;
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>$msg,
+                'time'=>date('h:i A'),
+                'punctuality'=>$pStatus,
+                'minutes_late'=>$minsLate,
+                'upload_mode'=>$uploadMode
+                
+            ]
+            
+            );
+
+            exit();
+        
+        }
+
+        if ($action === 'clock_out') {
+
+            $photo      = $_POST['photo'] ?? '';
+            $uploadMode = isset($_POST['upload_mode']) ? 1 : 0;
+            $today      = date('Y-m-d');
+
+            $existing = $conn->query("SELECT id, clock_in FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' AND clock_out IS NULL LIMIT 1");
+
+            if (!$existing || $existing->num_rows === 0) { 
+                
+                echo json_encode( [
+                    
+                    'success'=>false,
+                    'message'=>'No active clock-in found for today.'
+                    
+                ]
+                
+                ); 
+                
+                exit(); 
+                
+            }
+
+            $row      = $existing->fetch_assoc();
+            $attId    = (int)$row['id'];
+            $now      = date('Y-m-d H:i:s');
+            $photoEsc = $conn->real_escape_string(substr($photo, 0, 65535));
+            $clockIn  = new DateTime($row['clock_in']);
+            $clockOut = new DateTime($now);
+            $diff     = $clockIn->diff($clockOut);
+            $hours    = $diff->h + ($diff->days * 24);
+            $mins     = $diff->i;
+
+            $conn->query("UPDATE attendance SET clock_out = '$now', photo_out = '$photoEsc' WHERE id = $attId");
+
+            echo json_encode( [
+                
+                'success'=>true,
+                'message'=>'Clock Out recorded at '.date('h:i A'),
+                'time'=>date('h:i A'),
+                'duration'=>$hours.'h '.$mins.'m'
+                
+            ]
+            
+            );
+
+            exit();
+
+        }
+
+        echo json_encode( [
+            
+            'success'=>false,
+            'message'=>'Unknown action.'
+            
+        ]
+        
+        );
+
+        exit();
+    
+    }
+
+    // ── TODAY STATUS ──────────────────────────────────────────────────────────
+    $today       = date('Y-m-d');
+    $todayRecord = null;
+
+    $res = $conn->query("SELECT * FROM attendance WHERE user_id = $uid AND date = '$today' AND type = 'user' LIMIT 1");
+
+    if ($res && $res->num_rows > 0) 
+        
+        $todayRecord = $res->fetch_assoc();
+
+    // ── FACE REGISTERED ───────────────────────────────────────────────────────
+    $faceRegistered = false;
+    $storedDescriptor = null;
+    
+    $faceRes = $conn->query("SELECT descriptor FROM face_descriptors WHERE user_id = $uid AND type = 'user' LIMIT 1");
+    
+    if ($faceRes && $faceRes->num_rows > 0) {
+        
+        $faceRegistered   = true;
+        $storedDescriptor = $faceRes->fetch_assoc()['descriptor'];
+    
+    }
+
+    // ── ATTENDANCE HISTORY (user) ─────────────────────────────────────────────
+    $history = $conn->query("
+
+        SELECT * FROM attendance
+        WHERE user_id = $uid AND type = 'user'
+        ORDER BY date DESC, clock_in DESC
+        LIMIT 30
+    
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    // ── ADMIN: ALL STAFF ATTENDANCE ───────────────────────────────────────────
+    $adminStats = [];
+    $adminHistory = [];
+
+    if ($isAdmin) {
+        
+        $aSummary = $conn->query("
+            
+            SELECT a.*, u.username, u.email
+            FROM attendance a
+            LEFT JOIN users u ON u.id = a.user_id
+            WHERE a.date = '$today' AND a.type = 'user'
+            ORDER BY a.clock_in ASC
+        
+        ");
+        
+        if ($aSummary) 
+            
+            $adminStats = $aSummary->fetch_all(MYSQLI_ASSOC);
+
+        $aHistory = $conn->query("
+            
+            SELECT a.*, u.username
+            FROM attendance a
+            LEFT JOIN users u ON u.id = a.user_id
+            WHERE a.type = 'user' AND a.date >= DATE_SUB('$today', INTERVAL 7 DAY)
+            ORDER BY a.date DESC, a.clock_in ASC
+            LIMIT 100
+        
+        ");
+        
+        if ($aHistory) 
+            
+            $adminHistory = $aHistory->fetch_all(MYSQLI_ASSOC);
+
+        $totalStaff  = count($adminStats);
+        $onTimeCount = count(array_filter($adminStats, fn($r) => $r['punctuality'] === 'on_time'));
+        $lateCount   = count(array_filter($adminStats, fn($r) => $r['punctuality'] === 'late'));
+    
+    }
+
+    // ── NOTIFICATION HINT ─────────────────────────────────────────────────────
+    $now = new DateTime();
+    $shiftStart = new DateTime(date('Y-m-d').' 08:00:00');
+    $minutesToShift = (int)(($shiftStart->getTimestamp() - $now->getTimestamp()) / 60);
+    $showHint  = !$todayRecord && $minutesToShift <= 30 && $minutesToShift > 0;
+    $isLateNow = !$todayRecord && $now > $shiftStart;
+
+    $username = htmlspecialchars($_SESSION['user']['username'] ?? 'User');
+
 ?>
 
 <!DOCTYPE html>
@@ -211,40 +380,176 @@ $username = htmlspecialchars($_SESSION['user']['username'] ?? 'User');
 <title>Attendance — AyosCoffeeNegosyo</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-    --bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;
-    --gold:#c9a84c;--gold-dim:#8a6f2e;--green:#4a7a3a;--green-lt:#6aaa52;
-    --cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;
-    --red:#c0392b;--red-pale:rgba(192,57,43,0.1);--amber:#d4820a;
-}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(201,168,76,0.06) 0%,transparent 55%),radial-gradient(ellipse 50% 70% at 90% 100%,rgba(74,122,58,0.07) 0%,transparent 55%);pointer-events:none;z-index:0}
 
-header{position:sticky;top:0;z-index:100;background:rgba(11,11,9,0.88);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
-.header-inner{max-width:1100px;margin:0 auto;padding:0 32px;height:68px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-.brand-icon{width:36px;height:36px;border:1px solid var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center}
-.brand-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--cream);letter-spacing:0.04em}
-.brand-name span{color:var(--gold)}
-.header-right{display:flex;align-items:center;gap:10px}
-.back-btn{display:flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid var(--border);border-radius:3px;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:all 0.2s}
-.back-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+    *,*::before,*::after {
+        
+        box-sizing:border-box;
+        margin:0;
+        padding:0
+    
+    }
 
-/* NOTIFICATION BANNER */
-.notif-banner{position:relative;z-index:10;max-width:1100px;margin:20px auto 0;padding:0 32px}
-.notif-card{border-radius:6px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:13.5px;animation:slideIn 0.4s ease}
-.notif-card.warn{background:rgba(212,130,10,0.1);border:1px solid rgba(212,130,10,0.35);color:var(--amber)}
-.notif-card.danger{background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.35);color:#e05a5a}
-.notif-card.success{background:rgba(74,122,58,0.1);border:1px solid rgba(74,122,58,0.3);color:var(--green-lt)}
-.notif-pulse{width:10px;height:10px;border-radius:50%;flex-shrink:0;animation:pulse 1.5s ease infinite}
-.notif-card.warn .notif-pulse{background:var(--amber);box-shadow:0 0 0 0 rgba(212,130,10,0.5)}
-.notif-card.danger .notif-pulse{background:#e05a5a;box-shadow:0 0 0 0 rgba(192,57,43,0.5)}
-.notif-card.success .notif-pulse{background:var(--green-lt);box-shadow:0 0 0 0 rgba(106,170,82,0.5)}
-.notif-text strong{font-weight:600}
-@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:0.7}}
-@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    :root {
+        
+        --bg:#0b0b09;
+        --surface:#131310;
+        --card:#1a1a16;
+        --border:#2c2c24;
+        --gold:#c9a84c;
+        --gold-dim:#8a6f2e;
+        --green:#4a7a3a;
+        --green-lt:#6aaa52;
+        --cream:#f0ead8;
+        --muted:#6b6b58;
+        --text:#e8e4d8;
+        --red:#c0392b;
+        --red-pale:rgba(192,57,43,0.1);
+        --amber:#d4820a;
+    
+    }
+
+    html {
+        
+        scroll-behavior:smooth
+    
+    }
+
+    body {
+        
+        font-family:'Jost',sans-serif;
+        background:var(--bg);
+        color:var(--text);
+        min-height:100vh;
+        overflow-x:hidden
+    
+    }
+
+    body::before {
+        
+        content:'';
+        position:fixed;
+        inset:0;
+        background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(201,168,76,0.06) 0%,transparent 55%),radial-gradient(ellipse 50% 70% at 90% 100%,rgba(74,122,58,0.07) 0%,transparent 55%);pointer-events:none;
+        z-index:0
+    
+    }
+
+    header {
+        
+        position:sticky;
+        top:0;
+        z-index:100;
+        background:rgba(11,11,9,0.88);
+        backdrop-filter:blur(18px);
+        border-bottom:1px solid var(--border)
+    
+    }
+    
+    .header-inner {
+        
+        max-width:1100px;
+        margin:0 auto;
+        padding:0 32px;
+        height:68px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between
+    
+    }
+
+    .brand {
+        
+        display:flex;
+        align-items:center;
+        gap:12px;
+        text-decoration:none
+    
+    }
+
+    .brand-icon {
+        
+        width:36px;
+        height:36px;
+        border:1px solid var(--gold-dim);
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center
+    
+    }
+
+    .brand-name {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:22px;
+        font-weight:600;
+        color:var(--cream);
+        letter-spacing:0.04em
+    
+    }
+
+    .brand-name span {
+        
+        color:var(--gold)
+    
+    }
+
+    .header-right {
+        
+        display:flex;
+        align-items:center;
+        gap:10px
+    
+    }
+
+    .back-btn {
+        
+        display:flex;
+        align-items:center;
+        gap:8px;
+        padding:8px 16px;
+        border:1px solid var(--border);
+        border-radius:3px;
+        font-family:'Jost',sans-serif;
+        font-size:12px;
+        font-weight:500;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        color:var(--muted);
+        text-decoration:none;
+        transition:all 0.2s
+    
+    }
+
+    .back-btn:hover {
+        
+        border-color:var(--gold-dim);
+        color:var(--gold)
+    
+    }
+
+    /* NOTIFICATION BANNER */
+    .notif-banner {
+        
+        position:relative;
+        z-index:10;
+        max-width:1100px;
+        margin:20px auto 0;
+        padding:0 32px
+    
+    }
+    
+    .notif-card{border-radius:6px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:13.5px;animation:slideIn 0.4s ease}
+    .notif-card.warn{background:rgba(212,130,10,0.1);border:1px solid rgba(212,130,10,0.35);color:var(--amber)}
+    .notif-card.danger{background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.35);color:#e05a5a}
+    .notif-card.success{background:rgba(74,122,58,0.1);border:1px solid rgba(74,122,58,0.3);color:var(--green-lt)}
+    .notif-pulse{width:10px;height:10px;border-radius:50%;flex-shrink:0;animation:pulse 1.5s ease infinite}
+    .notif-card.warn .notif-pulse{background:var(--amber);box-shadow:0 0 0 0 rgba(212,130,10,0.5)}
+    .notif-card.danger .notif-pulse{background:#e05a5a;box-shadow:0 0 0 0 rgba(192,57,43,0.5)}
+    .notif-card.success .notif-pulse{background:var(--green-lt);box-shadow:0 0 0 0 rgba(106,170,82,0.5)}
+    .notif-text strong{font-weight:600}
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:0.7}}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 
 .page-body{max-width:1100px;margin:0 auto;padding:28px 32px 60px;display:flex;flex-direction:column;gap:24px;position:relative;z-index:1}
 .page-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:700;color:var(--cream)}
