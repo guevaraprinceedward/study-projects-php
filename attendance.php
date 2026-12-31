@@ -1069,25 +1069,151 @@
         color:var(--muted)
     
     }
+
+    .upload-zone-text {
+        
+        font-size:13px;
+        color:var(--muted);
+        line-height:1.6;
+        text-align:center
     
-    .upload-zone-text{font-size:13px;color:var(--muted);line-height:1.6;text-align:center}
-    .upload-zone-text strong{color:var(--cream);display:block;font-size:14px;margin-bottom:2px}
-    #upload-preview{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
-    .upload-mode-note{background:rgba(212,130,10,0.06);border:1px solid rgba(212,130,10,0.2);border-radius:3px;padding:10px 14px;font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
-    .upload-mode-note strong{color:var(--amber)}
-    .upload-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;background:rgba(212,130,10,0.1);color:var(--amber);margin-left:6px}
+    }
 
-/* CAMERA + CONTROLS */
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
-.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.panel-title{font-size:14px;font-weight:500;color:var(--cream)}
-.panel-body{padding:20px}
+    .upload-zone-text strong {
+        
+        color:var(--cream);
+        display:block;
+        font-size:14px;
+        margin-bottom:2px
+    
+    }
 
-#video-wrap{position:relative;border-radius:4px;overflow:hidden;background:#000;aspect-ratio:4/3}
-#att-video{width:100%;height:100%;object-fit:cover;display:block}
-#face-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
-#att-preview{width:100%;border-radius:4px;display:none}
+    #upload-preview {
+        
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        display:block;
+        border-radius:2px
+    
+    }
+
+    .upload-mode-note {
+        
+        background:rgba(212,130,10,0.06);
+        border:1px solid rgba(212,130,10,0.2);
+        border-radius:3px;
+        padding:10px 14px;
+        font-size:11.5px;
+        color:var(--muted);
+        line-height:1.6;
+        margin-top:10px
+    
+    }
+
+    .upload-mode-note strong {
+        
+        color:var(--amber)
+    
+    }
+
+    .upload-badge {
+        
+        display:inline-flex;
+        align-items:center;
+        gap:4px;
+        padding:2px 8px;
+        border-radius:3px;
+        font-size:10px;
+        font-weight:700;
+        letter-spacing:0.08em;
+        text-transform:uppercase;
+        background:rgba(212,130,10,0.1);
+        color:var(--amber);
+        margin-left:6px
+    
+    }
+
+    /* CAMERA + CONTROLS */
+    .two-col {
+        
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:20px;
+        align-items:start
+    
+    }
+
+    .panel {
+        
+        background:var(--card);
+        border:1px solid var(--border);
+        border-radius:6px;
+        overflow:hidden
+    
+    }
+
+    .panel-header {
+        
+        padding:16px 20px;
+        border-bottom:1px solid var(--border);
+        display:flex;
+        align-items:center;
+        gap:10px
+    
+    }
+
+    .panel-title {
+        
+        font-size:14px;
+        font-weight:500;
+        color:var(--cream)
+    
+    }
+
+    .panel-body {
+        
+        padding:20px
+    
+    }
+
+    #video-wrap {
+        
+        position:relative;
+        border-radius:4px;
+        overflow:hidden;
+        background:#000;
+        aspect-ratio:4/3
+    
+    }
+
+    #att-video {
+        
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        display:block
+    
+    }
+    
+    #face-overlay {
+        
+        position:absolute;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        pointer-events:none
+    
+    }
+
+    #att-preview {
+            
+        width:100%;
+        border-radius:4px;
+        display:none
+    
+    }
 
 .cam-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:3px;font-family:'Jost',sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;border:none}
