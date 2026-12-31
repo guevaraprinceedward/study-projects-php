@@ -1812,24 +1812,131 @@
     
     }
         
-    #reg-preview{width:100%;border-radius:4px;display:none;margin-bottom:12px}
-    .modal-close{position:absolute;top:12px;right:12px;width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
-    .modal-close:hover{border-color:var(--gold-dim);color:var(--cream)}
+    #reg-preview {
+        
+        width:100%;
+        border-radius:4px;
+        display:none;
+        margin-bottom:12px
+    
+    }
 
-/* NOTIF PERMISSION STRIP */
-.notif-perm-strip{background:rgba(201,168,76,0.06);border:1px solid var(--gold-dim);border-radius:4px;padding:10px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.notif-perm-strip button{margin-left:auto;background:transparent;border:1px solid var(--gold-dim);color:var(--gold);border-radius:3px;padding:5px 12px;font-size:11px;font-family:'Jost',sans-serif;cursor:pointer;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap}
-.notif-perm-strip button:hover{background:rgba(201,168,76,0.1)}
-#notifPermStrip{display:none}
+    .modal-close {
+        
+        position:absolute;
+        top:12px;
+        right:12px;
+        width:28px;
+        height:28px;
+        border:1px solid var(--border);
+        border-radius:50%;
+        background:transparent;
+        color:var(--muted);
+        cursor:pointer;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        transition:all 0.2s
+    
+    }
 
-@media(max-width:768px){
-    .page-body{padding:20px 16px 48px}
-    .header-inner{padding:0 16px}
-    .two-col{grid-template-columns:1fr}
-    .status-row,.admin-stat-row{grid-template-columns:1fr 1fr}
-    .notif-banner{padding:0 16px}
-}
-@media(max-width:480px){.status-row,.admin-stat-row{grid-template-columns:1fr}}
+    .modal-close:hover {
+        
+        border-color:var(--gold-dim);
+        color:var(--cream)
+    
+    }
+
+    /* NOTIF PERMISSION STRIP */
+    .notif-perm-strip {
+        
+        background:rgba(201,168,76,0.06);
+        border:1px solid var(--gold-dim);
+        border-radius:4px;
+        padding:10px 14px;
+        font-size:12px;
+        color:var(--muted);
+        display:flex;
+        align-items:center;
+        gap:10px;
+        margin-bottom:16px
+    
+    }
+
+    .notif-perm-strip button {
+        
+        margin-left:auto;
+        background:transparent;
+        border:1px solid var(--gold-dim);
+        color:var(--gold);
+        border-radius:3px;
+        padding:5px 12px;
+        font-size:11px;
+        font-family:'Jost',sans-serif;
+        cursor:pointer;
+        font-weight:500;
+        letter-spacing:0.06em;
+        text-transform:uppercase;
+        white-space:nowrap
+    
+    }
+
+    .notif-perm-strip button:hover {
+        
+        background:rgba(201,168,76,0.1)
+    
+    }
+
+    #notifPermStrip {
+        
+        display:none
+    
+    }
+
+    @media(max-width:768px) {
+
+        .page-body {
+            
+            padding:20px 16px 48px
+        
+        }
+
+        .header-inner {
+            
+            padding:0 16px
+        
+        }
+
+        .two-col {
+            
+            grid-template-columns:1fr
+        
+        }
+
+        .status-row,.admin-stat-row {
+            
+            grid-template-columns:1fr 1fr
+        
+        }
+
+        .notif-banner {
+            
+            padding:0 16px
+        
+        }
+
+    }
+
+    @media(max-width:480px) {
+        
+        .status-row,.admin-stat-row {
+            
+            grid-template-columns:1fr
+            
+        }
+        
+    }
+
 </style>
 </head>
 <body>
@@ -2377,123 +2484,201 @@
 
 <script src="https://cdn.jsdelivr.net/npm/face-api.js/dist/face-api.min.js"></script>
 <script>
-const FACE_THRESHOLD = 0.5;
-const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
-const storedDescriptor = <?= $storedDescriptor ? $storedDescriptor : 'null' ?>;
-const faceRegistered = <?= $faceRegistered ? 'true' : 'false' ?>;
-const isAdmin = <?= $isAdmin ? 'true' : 'false' ?>;
 
-// ── LIVE CLOCK ──────────────────────────────────────────────────────────────
-function updateClock() {
-    const now = new Date();
-    let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    document.getElementById('liveClock').textContent =
-        String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + ' ' + ampm;
-    const shiftEl = document.querySelector('.shift-hint');
-    if (shiftEl) {
-        const shift = new Date(); shift.setHours(8,0,0,0);
-        const diffMs = shift - now;
-        const diffMin = Math.floor(diffMs / 60000);
-        if (diffMin > 0 && diffMin <= 30) {
-            shiftEl.innerHTML = `⚠️ Shift starts in <strong>${diffMin} min</strong> — get ready!`;
-            shiftEl.style.color = 'var(--amber)';
-        } else if (diffMs < 0 && diffMs > -3600000) {
-            const lateMin = Math.abs(diffMin);
-            shiftEl.innerHTML = `🔴 You are <strong>${lateMin} min late</strong> — clock in now!`;
-            shiftEl.style.color = '#e05a5a';
-        } else {
-            shiftEl.innerHTML = 'Shift starts at <strong>8:00 AM</strong> sharp';
-            shiftEl.style.color = 'var(--muted)';
+    const FACE_THRESHOLD = 0.5;
+    const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+    const storedDescriptor = <?= $storedDescriptor ? $storedDescriptor : 'null' ?>;
+    const faceRegistered = <?= $faceRegistered ? 'true' : 'false' ?>;
+    const isAdmin = <?= $isAdmin ? 'true' : 'false' ?>;
+
+    // ── LIVE CLOCK ──────────────────────────────────────────────────────────────
+    function updateClock() {
+
+        const now = new Date();
+        
+        let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+        
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        
+        document.getElementById('liveClock').textContent =
+            String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + ' ' + ampm;
+        
+        const shiftEl = document.querySelector('.shift-hint');
+        
+        if (shiftEl) {
+            
+            const shift = new Date(); 
+            
+                shift.setHours(8,0,0,0);
+            
+            const diffMs = shift - now;
+            const diffMin = Math.floor(diffMs / 60000);
+
+            if (diffMin > 0 && diffMin <= 30) {
+
+                shiftEl.innerHTML = `⚠️ Shift starts in <strong>${diffMin} min</strong> — get ready!`;
+                shiftEl.style.color = 'var(--amber)';
+
+            } else if (diffMs < 0 && diffMs > -3600000) {
+
+                const lateMin = Math.abs(diffMin);
+
+                shiftEl.innerHTML = `🔴 You are <strong>${lateMin} min late</strong> — clock in now!`;
+                shiftEl.style.color = '#e05a5a';
+
+            } else {
+
+                shiftEl.innerHTML = 'Shift starts at <strong>8:00 AM</strong> sharp';
+                shiftEl.style.color = 'var(--muted)';
+            
+            }
+
         }
+
     }
-}
-setInterval(updateClock, 1000);
-updateClock();
 
-// ── TAB SWITCHER ────────────────────────────────────────────────────────────
-function switchTab(tab) {
-    document.getElementById('tabMyContent').style.display = tab === 'my' ? '' : 'none';
-    if (isAdmin) document.getElementById('tabAdminContent').style.display = tab === 'admin' ? '' : 'none';
-    document.getElementById('tabMyAtt').classList.toggle('active', tab === 'my');
-    document.getElementById('tabAdminAtt')?.classList.toggle('active', tab === 'admin');
-}
 
-// ── CAMERA / UPLOAD MODE SWITCHER ───────────────────────────────────────────
-let uploadState = { photo: null, ready: false };
 
-function switchCamMode(mode) {
-    const isCamera = mode === 'camera';
-    document.getElementById('camera-mode-section').style.display = isCamera ? '' : 'none';
-    document.getElementById('upload-mode-section').style.display = isCamera ? 'none' : '';
-    document.getElementById('mode-cam-btn').classList.toggle('active', isCamera);
-    document.getElementById('mode-upload-btn').classList.toggle('active', !isCamera);
+    // ── TAB SWITCHER ────────────────────────────────────────────────────────────
+    function switchTab(tab) {
 
-    if (!isCamera) {
-        // Switching to upload: stop camera stream if running
-        if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
-        setReady('r-camera', false, 'Upload mode active');
-        setReady('r-face', uploadState.ready, uploadState.ready ? 'Photo uploaded — ready' : 'No photo uploaded yet');
-    } else {
-        // Switching back to camera
-        clearUpload();
-        setReady('r-camera', false, 'Camera not started');
-        setReady('r-face', faceRegistered, faceRegistered ? 'Face registered ✓' : 'Face not registered');
-        // Reset camera UI
-        document.getElementById('att-preview').style.display = 'none';
-        document.getElementById('video-wrap').style.display = 'block';
-        document.getElementById('start-cam-btn').style.display = '';
-        document.getElementById('start-cam-btn').disabled = false;
-        document.getElementById('capture-btn').disabled = true;
-        document.getElementById('retake-btn').disabled = true;
-        document.getElementById('face-status').innerHTML = '';
-        state.captured = false; state.faceMatched = false; state.capturedDescriptor = null; state.capturedPhoto = null;
+        document.getElementById('tabMyContent').style.display = tab === 'my' ? '' : 'none';
+
+        if (isAdmin) 
+            
+            document.getElementById('tabAdminContent').style.display = tab === 'admin' ? '' : 'none';
+
+        document.getElementById('tabMyAtt').classList.toggle('active', tab === 'my');
+        document.getElementById('tabAdminAtt')?.classList.toggle('active', tab === 'admin');
+
     }
-}
 
-function handleImageUpload(input) {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-        showToast('File Too Large', 'Maximum 5MB lang ang pwedeng i-upload.', 'error');
-        input.value = '';
-        return;
-    }
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const dataUrl = e.target.result;
-        uploadState.photo = dataUrl;
-        uploadState.ready = true;
-
-        const preview = document.getElementById('upload-preview');
-        preview.src = dataUrl;
-        preview.style.display = 'block';
-        document.getElementById('upload-zone-inner').style.display = 'none';
-        document.getElementById('upload-zone').classList.add('has-image');
-        document.getElementById('upload-retake-btn').style.display = '';
-        document.getElementById('upload-face-status').innerHTML =
-            '<div class="fs-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Photo ready — proceed to clock in/out below</div>';
-        setReady('r-face', true, 'Photo uploaded — manual reference mode');
+    // ── CAMERA / UPLOAD MODE SWITCHER ───────────────────────────────────────────
+    let uploadState = { 
+        
+        photo: null, 
+        ready: false 
+    
     };
-    reader.readAsDataURL(file);
-}
 
-function clearUpload() {
-    uploadState = { photo: null, ready: false };
-    const preview = document.getElementById('upload-preview');
-    if (preview) { preview.style.display = 'none'; preview.src = ''; }
-    const inner = document.getElementById('upload-zone-inner');
-    if (inner) inner.style.display = '';
-    const zone = document.getElementById('upload-zone');
-    if (zone) zone.classList.remove('has-image');
-    const retakeBtn = document.getElementById('upload-retake-btn');
-    if (retakeBtn) retakeBtn.style.display = 'none';
-    const statusEl = document.getElementById('upload-face-status');
-    if (statusEl) statusEl.innerHTML = '';
-    const inputEl = document.getElementById('att-upload-input');
-    if (inputEl) inputEl.value = '';
-}
+    function switchCamMode(mode) {
+
+        const isCamera = mode === 'camera';
+        
+        document.getElementById('camera-mode-section').style.display = isCamera ? '' : 'none';
+        document.getElementById('upload-mode-section').style.display = isCamera ? 'none' : '';
+        document.getElementById('mode-cam-btn').classList.toggle('active', isCamera);
+        document.getElementById('mode-upload-btn').classList.toggle('active', !isCamera);
+
+        if (!isCamera) {
+
+            // Switching to upload: stop camera stream if running
+            if (state.stream) { 
+                
+                state.stream.getTracks().forEach(t => t.stop()); 
+                state.stream = null; 
+            
+            }
+
+            setReady('r-camera', false, 'Upload mode active');
+            setReady('r-face', uploadState.ready, uploadState.ready ? 'Photo uploaded — ready' : 'No photo uploaded yet');
+
+        } else {
+
+            // Switching back to camera
+            clearUpload();
+
+            setReady('r-camera', false, 'Camera not started');
+            setReady('r-face', faceRegistered, faceRegistered ? 'Face registered ✓' : 'Face not registered');
+
+            // Reset camera UI
+            document.getElementById('att-preview').style.display = 'none';
+            document.getElementById('video-wrap').style.display = 'block';
+            document.getElementById('start-cam-btn').style.display = '';
+            document.getElementById('start-cam-btn').disabled = false;
+            document.getElementById('capture-btn').disabled = true;
+            document.getElementById('retake-btn').disabled = true;
+            document.getElementById('face-status').innerHTML = '';
+
+            state.captured = false; 
+            state.faceMatched = false; 
+            
+            state.capturedDescriptor = null; 
+            state.capturedPhoto = null;
+        
+        }
+        
+    }
+
+    function handleImageUpload(input) {
+
+        const file = input.files[0];
+        
+        if (!file) 
+            
+            return;
+        
+        if (file.size > 5 * 1024 * 1024) {
+            
+            showToast('File Too Large', 'Maximum 5MB lang ang pwedeng i-upload.', 'error');
+            
+            input.value = '';
+            
+            return;
+        
+        }
+
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            
+            const dataUrl = e.target.result;
+            
+            uploadState.photo = dataUrl;
+            uploadState.ready = true;
+
+            const preview = document.getElementById('upload-preview');
+            
+            preview.src = dataUrl;
+            preview.style.display = 'block';
+            
+            document.getElementById('upload-zone-inner').style.display = 'none';
+            document.getElementById('upload-zone').classList.add('has-image');
+            document.getElementById('upload-retake-btn').style.display = '';
+            document.getElementById('upload-face-status').innerHTML =
+                '<div class="fs-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Photo ready — proceed to clock in/out below</div>';
+            
+            setReady('r-face', true, 'Photo uploaded — manual reference mode');
+        
+        };
+
+        reader.readAsDataURL(file);
+    
+    }
+
+    function clearUpload() {
+
+        uploadState = { 
+            
+            photo: null, 
+            ready: false 
+        
+        };
+        
+        const preview = document.getElementById('upload-preview');
+        if (preview) { preview.style.display = 'none'; preview.src = ''; }
+        const inner = document.getElementById('upload-zone-inner');
+        if (inner) inner.style.display = '';
+        const zone = document.getElementById('upload-zone');
+        if (zone) zone.classList.remove('has-image');
+        const retakeBtn = document.getElementById('upload-retake-btn');
+        if (retakeBtn) retakeBtn.style.display = 'none';
+        const statusEl = document.getElementById('upload-face-status');
+        if (statusEl) statusEl.innerHTML = '';
+        const inputEl = document.getElementById('att-upload-input');
+        if (inputEl) inputEl.value = '';
+    }
 
 function isUploadMode() {
     const el = document.getElementById('upload-mode-section');
