@@ -2665,34 +2665,69 @@
             ready: false 
         
         };
-        
+
         const preview = document.getElementById('upload-preview');
-        if (preview) { preview.style.display = 'none'; preview.src = ''; }
+
+        if (preview) { 
+            
+            preview.style.display = 'none'; preview.src = ''; 
+        
+        }
+
         const inner = document.getElementById('upload-zone-inner');
-        if (inner) inner.style.display = '';
+        
+        if (inner) 
+            
+            inner.style.display = '';
+        
         const zone = document.getElementById('upload-zone');
-        if (zone) zone.classList.remove('has-image');
+        
+        if (zone) 
+            
+            zone.classList.remove('has-image');
+        
         const retakeBtn = document.getElementById('upload-retake-btn');
-        if (retakeBtn) retakeBtn.style.display = 'none';
+        
+        if (retakeBtn) 
+            
+            retakeBtn.style.display = 'none';
+        
         const statusEl = document.getElementById('upload-face-status');
-        if (statusEl) statusEl.innerHTML = '';
+        
+        if (statusEl) 
+            
+            statusEl.innerHTML = '';
+        
         const inputEl = document.getElementById('att-upload-input');
-        if (inputEl) inputEl.value = '';
+        
+        if (inputEl) 
+            
+            inputEl.value = '';
+    
     }
 
-function isUploadMode() {
-    const el = document.getElementById('upload-mode-section');
-    return el && el.style.display !== 'none';
-}
+    function isUploadMode() {
 
-function getPhotoForSubmit() {
-    return isUploadMode() ? uploadState.photo : (state.capturedPhoto || null);
-}
+        const el = document.getElementById('upload-mode-section');
+        return el && el.style.display !== 'none';
 
-function isReadyForClock() {
-    if (isUploadMode()) return uploadState.ready;
-    return state.captured && state.faceMatched;
-}
+    }
+
+    function getPhotoForSubmit() {
+
+        return isUploadMode() ? uploadState.photo : (state.capturedPhoto || null);
+
+    }
+
+    function isReadyForClock() {
+
+        if (isUploadMode()) 
+            
+            return uploadState.ready;
+
+        return state.captured && state.faceMatched;
+        
+    }
 
 // ── BROWSER NOTIFICATIONS ───────────────────────────────────────────────────
 function checkNotifPermission() {
