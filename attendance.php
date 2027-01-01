@@ -2907,260 +2907,522 @@
 
     }
 
-async function startCamera(videoEl) {
-    
-    try {
+    async function startCamera(videoEl) {
         
-        const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
+        try {
+            
+            const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
 
-        videoEl.srcObject = stream;
-        videoEl.play();
+            videoEl.srcObject = stream;
+            videoEl.play();
 
-        return stream;
+            return stream;
 
-    } catch(e) { 
+        } catch(e) { 
+            
+            return null; 
         
-        return null; 
+        }
+
+    }
+
+    document.getElementById('start-cam-btn').addEventListener('click', async function() {
+
+        this.disabled = true;
+        
+        const video = document.getElementById('att-video');
+        
+        state.stream = await startCamera(video);
+        
+        if (!state.stream) { 
+            
+            setReady('r-camera', false, 'Camera access denied'); 
+            
+            this.disabled = false; 
+            
+            return; 
+        
+        }
+
+        this.style.display = 'none';
+        
+        state.cameraReady = true;
+        
+        setReady('r-camera', true, 'Camera active');
+        
+        if (state.modelsLoaded) 
+            
+            startDetection();
+            
+    }
+
+    );
+
+    async function startDetection() {
+
+        document.getElementById('capture-btn').disabled = false;
+        
+        detectLoop();
     
     }
+
+    async function detectLoop() {
+        
+        if (state.captured || !state.cameraReady) 
+            
+            return;
+        
+        if (state.detecting) 
+            
+            return;
+        
+        const video = document.getElementById('att-video');
+        
+        if (!video.videoWidth) { 
+            
+            setTimeout(detectLoop, 150); 
+            
+            return; 
+        
+        }
+
+        state.detecting = true;
+        
+        try {
+
+            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
+            
+            drawOverlay('face-overlay', det, video);
+            
+            state.faceDetected = !!det;
+            
+            if (det) 
+                
+                setReady('r-face', true, faceRegistered ? 'Face detected — tap Capture' : 'Face detected — register first');
+            
+            else setReady('r-face', false, 'No face detected');
+        
+        } catch(e) {}
+        
+        state.detecting = false;
+        
+        if (!state.captured) 
+            
+            setTimeout(detectLoop, 120);
     
-}
+    }
 
-document.getElementById('start-cam-btn').addEventListener('click', async function() {
-    this.disabled = true;
-    const video = document.getElementById('att-video');
-    state.stream = await startCamera(video);
-    if (!state.stream) { setReady('r-camera', false, 'Camera access denied'); this.disabled = false; return; }
-    this.style.display = 'none';
-    state.cameraReady = true;
-    setReady('r-camera', true, 'Camera active');
-    if (state.modelsLoaded) startDetection();
-});
+    function drawOverlay(canvasId, detection, videoEl) {
 
-async function startDetection() {
-    document.getElementById('capture-btn').disabled = false;
-    detectLoop();
-}
+        const canvas = document.getElementById(canvasId);
+        
+        if (!canvas) 
+            
+            return;
+        
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = videoEl.videoWidth || videoEl.clientWidth;
+        canvas.height = videoEl.videoHeight || videoEl.clientHeight;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (!detection) 
+            
+            return;
+        
+        const box = detection.detection.box;
+        const sx = canvas.width / (videoEl.videoWidth || 1);
+        const sy = canvas.height / (videoEl.videoHeight || 1);
+        
+        ctx.strokeStyle = '#6aaa52'; ctx.lineWidth = 2;
+        ctx.strokeRect(box.x*sx, box.y*sy, box.width*sx, box.height*sy);
+    
+    }
 
-async function detectLoop() {
-    if (state.captured || !state.cameraReady) return;
-    if (state.detecting) return;
-    const video = document.getElementById('att-video');
-    if (!video.videoWidth) { setTimeout(detectLoop, 150); return; }
-    state.detecting = true;
-    try {
-        const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
-        drawOverlay('face-overlay', det, video);
-        state.faceDetected = !!det;
-        if (det) setReady('r-face', true, faceRegistered ? 'Face detected — tap Capture' : 'Face detected — register first');
-        else setReady('r-face', false, 'No face detected');
-    } catch(e) {}
-    state.detecting = false;
-    if (!state.captured) setTimeout(detectLoop, 120);
-}
+    function euclidDist(a, b) {
+        
+        let sum = 0;
+        
+        for (let i = 0; i < a.length; i++) { 
+            
+            const d = a[i] - b[i]; sum += d * d; 
+        
+        }
 
-function drawOverlay(canvasId, detection, videoEl) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = videoEl.videoWidth || videoEl.clientWidth;
-    canvas.height = videoEl.videoHeight || videoEl.clientHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!detection) return;
-    const box = detection.detection.box;
-    const sx = canvas.width / (videoEl.videoWidth || 1);
-    const sy = canvas.height / (videoEl.videoHeight || 1);
-    ctx.strokeStyle = '#6aaa52'; ctx.lineWidth = 2;
-    ctx.strokeRect(box.x*sx, box.y*sy, box.width*sx, box.height*sy);
-}
+        return Math.sqrt(sum);
+    
+    }
 
-function euclidDist(a, b) {
-    let sum = 0;
-    for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; sum += d * d; }
-    return Math.sqrt(sum);
-}
+    document.getElementById('capture-btn').addEventListener('click', async function() {
+        
+        if (!state.faceDetected) { 
+                
+            showToast('No Face Detected', 'Please face the camera clearly.', 'error'); 
+            
+            return; 
+        
+        }
 
-document.getElementById('capture-btn').addEventListener('click', async function() {
-    if (!state.faceDetected) { showToast('No Face Detected', 'Please face the camera clearly.', 'error'); return; }
-    this.disabled = true;
-    const video = document.getElementById('att-video');
-    const canvas = document.getElementById('att-canvas');
-    try {
-        const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
-        if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed', 'Could not read face. Try again.', 'error'); return; }
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('att-preview').src = dataUrl;
-        document.getElementById('att-preview').style.display = 'block';
-        document.getElementById('video-wrap').style.display = 'none';
-        state.captured = true; state.capturedDescriptor = Array.from(full.descriptor); state.capturedPhoto = dataUrl;
-        const faceStatus = document.getElementById('face-status');
-        if (faceRegistered && storedDescriptor) {
-            const dist = euclidDist(state.capturedDescriptor, storedDescriptor);
-            if (dist < FACE_THRESHOLD) {
-                state.faceMatched = true;
-                faceStatus.innerHTML = '<div class="fs-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Face matched — ready to clock in/out</div>';
-            } else {
-                state.faceMatched = false;
-                faceStatus.innerHTML = '<div class="fs-fail"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Face not recognized. Please retake or use Upload Image.</div>';
+        this.disabled = true;
+        
+        const video = document.getElementById('att-video');
+        const canvas = document.getElementById('att-canvas');
+        
+        try {
+            
+            const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
+            
+            if (!full || !full.descriptor) { 
+                
+                this.disabled = false; 
+                
+                showToast('Scan Failed', 'Could not read face. Try again.', 'error'); 
+                
+                return; 
+            
             }
-        } else if (!faceRegistered) {
-            faceStatus.innerHTML = '<div class="fs-info">Register your face first, or use the Upload Image tab.</div>';
+
+            canvas.width = video.videoWidth; 
+            canvas.height = 
+            
+            video.videoHeight;
+
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            
+            document.getElementById('att-preview').src = dataUrl;
+            document.getElementById('att-preview').style.display = 'block';
+            document.getElementById('video-wrap').style.display = 'none';
+            
+            state.captured = true; 
+            state.capturedDescriptor = Array.from(full.descriptor); 
+            state.capturedPhoto = dataUrl;
+            
+            const faceStatus = document.getElementById('face-status');
+            
+            if (faceRegistered && storedDescriptor) {
+                
+                const dist = euclidDist(state.capturedDescriptor, storedDescriptor);
+                
+                if (dist < FACE_THRESHOLD) {
+                    
+                    state.faceMatched = true;
+                    faceStatus.innerHTML = '<div class="fs-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Face matched — ready to clock in/out</div>';
+                
+                } else {
+                    
+                    state.faceMatched = false;
+                    faceStatus.innerHTML = '<div class="fs-fail"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Face not recognized. Please retake or use Upload Image.</div>';
+                
+                }
+
+            } else if (!faceRegistered) {
+                
+                faceStatus.innerHTML = '<div class="fs-info">Register your face first, or use the Upload Image tab.</div>';
+            
+            }
+
+            document.getElementById('retake-btn').disabled = false;
+            
+            if (state.stream) 
+                
+                state.stream.getTracks().forEach(t => t.stop());
+
+        } catch(e) { 
+            
+            this.disabled = false; 
+            
+            showToast('Error', 'Face scan failed. Try again.', 'error'); 
+        
         }
-        document.getElementById('retake-btn').disabled = false;
-        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
-    } catch(e) { this.disabled = false; showToast('Error', 'Face scan failed. Try again.', 'error'); }
-});
 
-document.getElementById('retake-btn').addEventListener('click', function() {
-    document.getElementById('att-preview').style.display = 'none';
-    document.getElementById('video-wrap').style.display = 'block';
-    document.getElementById('face-status').innerHTML = '';
-    state.captured = false; state.faceMatched = false; state.capturedDescriptor = null; state.capturedPhoto = null;
-    document.getElementById('retake-btn').disabled = true;
-    document.getElementById('capture-btn').disabled = true;
-    document.getElementById('start-cam-btn').style.display = '';
-    document.getElementById('start-cam-btn').disabled = false;
-    setReady('r-camera', false, 'Camera not started');
-});
-
-// ── CLOCK IN ────────────────────────────────────────────────────────────────
-document.getElementById('clock-in-btn').addEventListener('click', async function() {
-    if (!isReadyForClock()) {
-        const msg = isUploadMode()
-            ? 'Mag-upload muna ng photo mo bago mag-clock in.'
-            : 'Capture and verify your face first.';
-        showToast('Verification Required', msg, 'error');
-        return;
     }
-    this.disabled = true;
-    this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Processing...';
-    const fd = new FormData();
-    fd.append('action', 'clock_in');
-    fd.append('photo', getPhotoForSubmit());
-    if (!isUploadMode()) fd.append('descriptor', JSON.stringify(state.capturedDescriptor));
-    if (isUploadMode()) fd.append('upload_mode', '1');
-    try {
-        const res = await fetch('attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) {
-            const type = data.punctuality === 'late' ? 'warn' : 'success';
-            const title = data.punctuality === 'late' ? '⚠️ Clocked In — Late' : '✅ Clocked In — On Time!';
-            showToast(title, data.message, type);
-            if (Notification.permission === 'granted') new Notification(title, { body: data.message, icon: '/favicon.ico' });
-            setTimeout(() => location.reload(), 2000);
-        } else {
-            showToast('Clock In Failed', data.message, 'error');
-            this.disabled = false;
-            this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 11 21 7 17 3"/><line x1="21" y1="7" x2="9" y2="7"/><polyline points="7 13 3 17 7 21"/><line x1="3" y1="17" x2="15" y2="17"/></svg> Clock In';
-        }
-    } catch(e) { showToast('Network Error', 'Please try again.', 'error'); this.disabled = false; }
-});
 
-// ── CLOCK OUT ───────────────────────────────────────────────────────────────
-document.getElementById('clock-out-btn').addEventListener('click', async function() {
-    if (!isReadyForClock()) {
-        const msg = isUploadMode()
-            ? 'Mag-upload muna ng photo mo bago mag-clock out.'
-            : 'Capture and verify your face first.';
-        showToast('Verification Required', msg, 'error');
-        return;
+    );
+
+    document.getElementById('retake-btn').addEventListener('click', function() {
+        
+        document.getElementById('att-preview').style.display = 'none';
+        document.getElementById('video-wrap').style.display = 'block';
+        document.getElementById('face-status').innerHTML = '';
+        
+        state.captured = false; 
+        state.faceMatched = false; 
+        state.capturedDescriptor = null; 
+        state.capturedPhoto = null;
+        
+        document.getElementById('retake-btn').disabled = true;
+        document.getElementById('capture-btn').disabled = true;
+        document.getElementById('start-cam-btn').style.display = '';
+        document.getElementById('start-cam-btn').disabled = false;
+        
+        setReady('r-camera', false, 'Camera not started');
+    
     }
-    this.disabled = true;
-    this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Processing...';
-    const fd = new FormData();
-    fd.append('action', 'clock_out');
-    fd.append('photo', getPhotoForSubmit());
-    if (isUploadMode()) fd.append('upload_mode', '1');
-    try {
-        const res = await fetch('attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) {
-            showToast('✅ Clocked Out', data.message + ' — ' + data.duration, 'success');
-            if (Notification.permission === 'granted') new Notification('Clocked Out', { body: 'You worked ' + data.duration + ' today. See you tomorrow!', icon: '/favicon.ico' });
-            setTimeout(() => location.reload(), 2000);
-        } else {
-            showToast('Clock Out Failed', data.message, 'error');
-            this.disabled = false;
-            this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 11 3 7 7 3"/><line x1="3" y1="7" x2="15" y2="7"/><polyline points="17 13 21 17 17 21"/><line x1="21" y1="17" x2="9" y2="17"/></svg> Clock Out';
+
+    );
+
+    // ── CLOCK IN ────────────────────────────────────────────────────────────────
+    document.getElementById('clock-in-btn').addEventListener('click', async function() {
+
+        if (!isReadyForClock()) {
+            
+            const msg = isUploadMode()
+                ? 'Mag-upload muna ng photo mo bago mag-clock in.'
+                : 'Capture and verify your face first.';
+            
+            showToast('Verification Required', msg, 'error');
+            
+            return;
+        
         }
-    } catch(e) { showToast('Network Error', 'Please try again.', 'error'); this.disabled = false; }
-});
 
-// ── FACE REGISTRATION MODAL ──────────────────────────────────────────────────
-let regUploadState = { imageEl: null, descriptor: null, ready: false };
+        this.disabled = true;
+        this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Processing...';
+        
+        const fd = new FormData();
+        
+        fd.append('action', 'clock_in');
+        fd.append('photo', getPhotoForSubmit());
+        
+        if (!isUploadMode()) 
+            
+            fd.append('descriptor', JSON.stringify(state.capturedDescriptor));
+        
+        if (isUploadMode()) 
+            
+            fd.append('upload_mode', '1');
+        
+        try {
+            
+            const res = await fetch('attendance.php', { method:'POST', body:fd });
+            const data = await res.json();
+            
+            if (data.success) {
+                
+                const type = data.punctuality === 'late' ? 'warn' : 'success';
+                const title = data.punctuality === 'late' ? '⚠️ Clocked In — Late' : '✅ Clocked In — On Time!';
+                
+                showToast(title, data.message, type);
+                
+                if (Notification.permission === 'granted') 
+                    
+                    new Notification(title, { body: data.message, icon: '/favicon.ico' });
+                
+                setTimeout(() => location.reload(), 2000);
+            
+            } else {
+                
+                showToast('Clock In Failed', data.message, 'error');
+                
+                this.disabled = false;
+                this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 11 21 7 17 3"/><line x1="21" y1="7" x2="9" y2="7"/><polyline points="7 13 3 17 7 21"/><line x1="3" y1="17" x2="15" y2="17"/></svg> Clock In';
+            
+            }
 
-async function openFaceModal() {
-    document.getElementById('faceModal').classList.add('show');
-    // Default to camera mode and start it
-    switchRegMode('camera');
-}
+        } catch(e) { 
+            
+            showToast('Network Error', 'Please try again.', 'error'); 
+            
+            this.disabled = false; 
+        
+        }
 
-function switchRegMode(mode) {
-    const isCamera = mode === 'camera';
-    document.getElementById('reg-camera-section').style.display = isCamera ? '' : 'none';
-    document.getElementById('reg-upload-section').style.display = isCamera ? 'none' : '';
-    document.getElementById('reg-mode-cam-btn').classList.toggle('active', isCamera);
-    document.getElementById('reg-mode-upload-btn').classList.toggle('active', !isCamera);
+    }
 
-    if (isCamera) {
-        // Stop upload state, start camera
-        regUploadState = { imageEl: null, descriptor: null, ready: false };
-        startRegCamera();
-    } else {
-        // Stop camera stream if running
-        if (regState.stream) { regState.stream.getTracks().forEach(t => t.stop()); regState.stream = null; }
-        regState.cameraReady = false;
-        // Reset camera UI
+    );
+
+    // ── CLOCK OUT ───────────────────────────────────────────────────────────────
+    document.getElementById('clock-out-btn').addEventListener('click', async function() {
+
+        if (!isReadyForClock()) {
+            
+            const msg = isUploadMode()
+                ? 'Mag-upload muna ng photo mo bago mag-clock out.'
+                : 'Capture and verify your face first.';
+            
+            showToast('Verification Required', msg, 'error');
+            
+            return;
+        
+        }
+        
+        this.disabled = true;
+        this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Processing...';
+        
+        const fd = new FormData();
+        
+        fd.append('action', 'clock_out');
+        fd.append('photo', getPhotoForSubmit());
+        
+        if (isUploadMode()) 
+            
+            fd.append('upload_mode', '1');
+        
+        try {
+            
+            const res = await fetch('attendance.php', { method:'POST', body:fd });
+            const data = await res.json();
+            
+            if (data.success) {
+                
+                showToast('✅ Clocked Out', data.message + ' — ' + data.duration, 'success');
+                
+                if (Notification.permission === 'granted') 
+                    
+                    new Notification('Clocked Out', { body: 'You worked ' + data.duration + ' today. See you tomorrow!', icon: '/favicon.ico' });
+                
+                setTimeout(() => location.reload(), 2000);
+            
+            } else {
+
+                showToast('Clock Out Failed', data.message, 'error');
+                
+                this.disabled = false;
+                this.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 11 3 7 7 3"/><line x1="3" y1="7" x2="15" y2="7"/><polyline points="17 13 21 17 17 21"/><line x1="21" y1="17" x2="9" y2="17"/></svg> Clock Out';
+            
+            }
+
+        } catch(e) { 
+            
+            showToast('Network Error', 'Please try again.', 'error'); 
+            
+            this.disabled = false; 
+        
+        }
+
+    }
+
+    );
+
+    // ── FACE REGISTRATION MODAL ──────────────────────────────────────────────────
+    let regUploadState = { 
+        
+        imageEl: null, 
+        descriptor: null, 
+        ready: false 
+    
+    };
+
+    async function openFaceModal() {
+        
+        document.getElementById('faceModal').classList.add('show');
+        
+        // Default to camera mode and start it
+        switchRegMode('camera');
+    
+    }
+
+    function switchRegMode(mode) {
+        
+        const isCamera = mode === 'camera';
+        
+        document.getElementById('reg-camera-section').style.display = isCamera ? '' : 'none';
+        document.getElementById('reg-upload-section').style.display = isCamera ? 'none' : '';
+        document.getElementById('reg-mode-cam-btn').classList.toggle('active', isCamera);
+        document.getElementById('reg-mode-upload-btn').classList.toggle('active', !isCamera);
+
+        if (isCamera) {
+            
+            // Stop upload state, start camera
+            regUploadState = { 
+                
+                imageEl: null, 
+                descriptor: null, 
+                ready: false 
+            
+            };
+            
+            startRegCamera();
+        
+        } else {
+            
+            // Stop camera stream if running
+            if (regState.stream) { 
+                
+                regState.stream.getTracks().forEach(t => t.stop()); 
+                regState.stream = null; 
+            
+            }
+
+            regState.cameraReady = false;
+            
+            // Reset camera UI
+            document.getElementById('reg-preview').style.display = 'none';
+            document.getElementById('reg-video-wrap').style.display = 'block';
+            
+            regState.captured = false; 
+            regState.capturedDescriptor = null;
+            
+            document.getElementById('reg-capture-btn').disabled = true;
+            document.getElementById('reg-save-btn').disabled = true;
+            document.getElementById('reg-retake-btn').disabled = true;
+            document.getElementById('reg-status').textContent = '';
+        
+        }
+
+    }
+
+    async function startRegCamera() {
+
+        const regVideo = document.getElementById('reg-video');
+        
         document.getElementById('reg-preview').style.display = 'none';
         document.getElementById('reg-video-wrap').style.display = 'block';
-        regState.captured = false; regState.capturedDescriptor = null;
+        
+        regState.captured = false; 
+        regState.capturedDescriptor = null;
+        
+        document.getElementById('reg-capture-btn').disabled = true;
+        document.getElementById('reg-save-btn').disabled = true;
+        document.getElementById('reg-retake-btn').disabled = true;
+        document.getElementById('reg-status').textContent = 'Starting camera...';
+        
+        regState.stream = await startCamera(regVideo);
+        
+        if (!regState.stream) {
+            
+            document.getElementById('reg-status').textContent = 'Camera access denied. Try Upload Image tab instead.';
+            document.getElementById('reg-status').style.color = '#e05a5a';
+            
+            return;
+        
+        }
+
+        regState.cameraReady = true;
+        
+        document.getElementById('reg-status').textContent = '';
+        
+        if (state.modelsLoaded) 
+            
+            startRegDetection();
+    
+    }
+
+    function closeFaceModal() {
+
+        document.getElementById('faceModal').classList.remove('show');
+        
+        if (regState.stream) { 
+            
+                regState.stream.getTracks().forEach(t => t.stop()); regState.stream = null; }
+        regState.cameraReady = false; regState.captured = false; regState.capturedDescriptor = null;
+        document.getElementById('reg-preview').style.display = 'none';
+        document.getElementById('reg-video-wrap').style.display = 'block';
         document.getElementById('reg-capture-btn').disabled = true;
         document.getElementById('reg-save-btn').disabled = true;
         document.getElementById('reg-retake-btn').disabled = true;
         document.getElementById('reg-status').textContent = '';
+        // Reset upload section too
+        clearRegUpload();
+        // Switch back to camera tab visually
+        document.getElementById('reg-camera-section').style.display = '';
+        document.getElementById('reg-upload-section').style.display = 'none';
+        document.getElementById('reg-mode-cam-btn').classList.add('active');
+        document.getElementById('reg-mode-upload-btn').classList.remove('active');
     }
-}
-
-async function startRegCamera() {
-    const regVideo = document.getElementById('reg-video');
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-status').textContent = 'Starting camera...';
-    regState.stream = await startCamera(regVideo);
-    if (!regState.stream) {
-        document.getElementById('reg-status').textContent = 'Camera access denied. Try Upload Image tab instead.';
-        document.getElementById('reg-status').style.color = '#e05a5a';
-        return;
-    }
-    regState.cameraReady = true;
-    document.getElementById('reg-status').textContent = '';
-    if (state.modelsLoaded) startRegDetection();
-}
-
-function closeFaceModal() {
-    document.getElementById('faceModal').classList.remove('show');
-    if (regState.stream) { regState.stream.getTracks().forEach(t => t.stop()); regState.stream = null; }
-    regState.cameraReady = false; regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-status').textContent = '';
-    // Reset upload section too
-    clearRegUpload();
-    // Switch back to camera tab visually
-    document.getElementById('reg-camera-section').style.display = '';
-    document.getElementById('reg-upload-section').style.display = 'none';
-    document.getElementById('reg-mode-cam-btn').classList.add('active');
-    document.getElementById('reg-mode-upload-btn').classList.remove('active');
-}
 document.getElementById('faceModal').addEventListener('click', function(e) { if (e.target === this) closeFaceModal(); });
 
 async function startRegDetection() {
