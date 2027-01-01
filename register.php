@@ -1,47 +1,90 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-if (isset($_SESSION["user"])) { header("Location: index.php"); exit(); }
 
-include 'config.php';
-
-$error = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $confirm  = trim($_POST['confirm'] ?? '');
-
-    if (empty($username) || empty($password) || empty($confirm)) {
-        $error = 'Punan ang lahat ng fields.';
-    } elseif (strlen($username) < 3) {
-        $error = 'Username must be at least 3 characters.';
-    } elseif (strlen($password) < 6) {
-        $error = 'Password must be at least 6 characters.';
-    } elseif ($password !== $confirm) {
-        $error = 'Passwords do not match.';
-    } else {
-        $chk = $conn->prepare("SELECT id FROM users WHERE username = ?");
-        $chk->bind_param("s", $username);
-        $chk->execute();
-        $chk->store_result();
-        if ($chk->num_rows > 0) {
-            $error = 'Username already taken. Please choose another.';
-        } else {
-            $hashed = password_hash($password, PASSWORD_DEFAULT);
-            $ins = $conn->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
-            $ins->bind_param("ss", $username, $hashed);
-            if ($ins->execute()) {
-                session_regenerate_id(true);
-                $_SESSION['user'] = ['id' => $conn->insert_id, 'username' => $username, 'name' => $username];
-                header("Location: index.php");
-                exit();
-            } else {
-                $error = 'Something went wrong. Please try again.';
-            }
-        }
+    if (session_status() === PHP_SESSION_NONE) 
+        
+        session_start();
+    
+    if (isset($_SESSION["user"])) { 
+        
+        header("Location: index.php"); 
+        
+        exit(); 
+        
     }
-}
+
+    include 'config.php';
+
+    $error = '';
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $username = trim($_POST['username'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $confirm  = trim($_POST['confirm'] ?? '');
+
+        if (empty($username) || empty($password) || empty($confirm)) {
+            
+            $error = 'Punan ang lahat ng fields.';
+        
+        } elseif (strlen($username) < 3) {
+            
+            $error = 'Username must be at least 3 characters.';
+        
+        } elseif (strlen($password) < 6) {
+            
+            $error = 'Password must be at least 6 characters.';
+        
+        } elseif ($password !== $confirm) {
+            
+            $error = 'Passwords do not match.';
+        
+        } else {
+            
+            $chk = $conn->prepare("SELECT id FROM users WHERE username = ?");
+            $chk->bind_param("s", $username);
+            $chk->execute();
+            $chk->store_result();
+            
+            if ($chk->num_rows > 0) {
+                
+                $error = 'Username already taken. Please choose another.';
+            
+            } else {
+                
+                $hashed = password_hash($password, PASSWORD_DEFAULT);
+                $ins = $conn->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
+                $ins->bind_param("ss", $username, $hashed);
+                
+                if ($ins->execute()) {
+                    
+                    session_regenerate_id(true);
+                    
+                    $_SESSION['user'] = [
+                        
+                        'id' => $conn->insert_id, 
+                        'username' => $username, 
+                        'name' => $username
+                        
+                    ];
+                    
+                    header("Location: index.php");
+                    
+                    exit();
+
+                } else {
+                    
+                    $error = 'Something went wrong. Please try again.';
+                
+               }
+            
+           }
+        
+       }
+    
+   }
+
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
