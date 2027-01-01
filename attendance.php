@@ -2726,95 +2726,204 @@
             return uploadState.ready;
 
         return state.captured && state.faceMatched;
+
+    }
+
+    // ── BROWSER NOTIFICATIONS ───────────────────────────────────────────────────
+    function checkNotifPermission() {
+
+        if (!('Notification' in window)) 
+            
+            return;
         
+        if (Notification.permission === 'default') 
+            
+            document.getElementById('notifPermStrip').style.display = 'flex';
+            
     }
 
-// ── BROWSER NOTIFICATIONS ───────────────────────────────────────────────────
-function checkNotifPermission() {
-    if (!('Notification' in window)) return;
-    if (Notification.permission === 'default') document.getElementById('notifPermStrip').style.display = 'flex';
-}
-function requestNotifPermission() {
-    if (!('Notification' in window)) return;
-    Notification.requestPermission().then(perm => {
-        document.getElementById('notifPermStrip').style.display = 'none';
-        if (perm === 'granted') {
-            showToast('Notifications Enabled', 'You will be reminded before your shift starts.', 'success');
-            scheduleShiftReminders();
+    function requestNotifPermission() {
+        
+        if (!('Notification' in window)) 
+            
+            return;
+        
+        Notification.requestPermission().then(perm => {
+            
+            document.getElementById('notifPermStrip').style.display = 'none';
+            
+            if (perm === 'granted') {
+                
+                showToast('Notifications Enabled', 'You will be reminded before your shift starts.', 'success');
+                
+                scheduleShiftReminders();
+            
+            }
+
         }
-    });
-}
-function scheduleShiftReminders() {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const now = new Date();
-    const shift = new Date(); shift.setHours(8,0,0,0);
-    const ms30 = shift - now - 30*60*1000;
-    if (ms30 > 0) setTimeout(() => new Notification('☕ AyosCoffeeNegosyo', { body: 'Your shift starts in 30 minutes (8:00 AM). Prepare to clock in!', icon: '/favicon.ico' }), ms30);
-    const ms10 = shift - now - 10*60*1000;
-    if (ms10 > 0) setTimeout(() => new Notification('⏰ Almost Time!', { body: 'Your shift starts in 10 minutes. Head to the attendance page now!', icon: '/favicon.ico' }), ms10);
-    const msShift = shift - now;
-    if (msShift > 0) setTimeout(() => new Notification('🔔 Shift Started!', { body: 'It is now 8:00 AM. Clock in now to be marked On Time!', icon: '/favicon.ico' }), msShift);
-    const msLate = shift - now + 5*60*1000;
-    if (msLate > 0) setTimeout(() => new Notification('🔴 You May Be Late!', { body: 'It is 8:05 AM and you have not clocked in. Clock in now!', icon: '/favicon.ico' }), msLate);
-}
-checkNotifPermission();
-scheduleShiftReminders();
+    
+        );
 
-// ── READINESS ───────────────────────────────────────────────────────────────
-function setReady(id, ok, msg) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.className = 'ready-item ' + (ok ? 'ok' : 'fail');
-    el.querySelector('.ready-icon').innerHTML = ok
-        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
-        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
-    el.childNodes[el.childNodes.length - 1].textContent = ' ' + msg;
-}
-
-// ── TOAST ───────────────────────────────────────────────────────────────────
-let toastTimer;
-function showToast(title, msg, type = 'success') {
-    const toast = document.getElementById('toast');
-    document.getElementById('toast-title').textContent = title;
-    document.getElementById('toast-msg').textContent = msg;
-    const icons = {
-        success: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green-lt)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`,
-        error:   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
-        warn:    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
-    };
-    document.getElementById('toast-icon').innerHTML = icons[type] || icons.success;
-    toast.className = 'show ' + type;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, 4000);
-}
-function hideToast() { document.getElementById('toast').className = ''; }
-
-// ── LOAD MODELS ─────────────────────────────────────────────────────────────
-let state = { modelsLoaded:false, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null, stream:null, detecting:false };
-let regState = { stream:null, cameraReady:false, faceDetected:false, captured:false, capturedDescriptor:null };
-
-async function loadModels() {
-    try {
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        state.modelsLoaded = true;
-        setReady('r-models', true, 'Face recognition models loaded');
-        if (state.cameraReady) startDetection();
-    } catch(e) {
-        setReady('r-models', false, 'Failed to load models: ' + e.message);
     }
-}
+
+    function scheduleShiftReminders() {
+
+        if (!('Notification' in window) || Notification.permission !== 'granted') 
+            
+            return;
+        
+        const now = new Date();
+        const shift = new Date(); shift.setHours(8,0,0,0);
+        const ms30 = shift - now - 30*60*1000;
+
+        if (ms30 > 0)
+            
+            setTimeout(() => new Notification('☕ AyosCoffeeNegosyo', { body: 'Your shift starts in 30 minutes (8:00 AM). Prepare to clock in!', icon: '/favicon.ico' }), ms30);
+
+        const ms10 = shift - now - 10*60*1000;
+
+        if (ms10 > 0) 
+            
+            setTimeout(() => new Notification('⏰ Almost Time!', { body: 'Your shift starts in 10 minutes. Head to the attendance page now!', icon: '/favicon.ico' }), ms10);
+
+        const msShift = shift - now;
+
+        if (msShift > 0) 
+            
+            setTimeout(() => new Notification('🔔 Shift Started!', { body: 'It is now 8:00 AM. Clock in now to be marked On Time!', icon: '/favicon.ico' }), msShift);
+            
+        const msLate = shift - now + 5*60*1000;
+
+        if (msLate > 0) 
+            
+            setTimeout(() => new Notification('🔴 You May Be Late!', { body: 'It is 8:05 AM and you have not clocked in. Clock in now!', icon: '/favicon.ico' }), msLate);
+
+    }
+
+    checkNotifPermission();
+    scheduleShiftReminders();
+
+    // ── READINESS ───────────────────────────────────────────────────────────────
+    function setReady(id, ok, msg) {
+
+        const el = document.getElementById(id);
+        
+        if (!el) 
+            
+            return;
+        
+        el.className = 'ready-item ' + (ok ? 'ok' : 'fail');
+        el.querySelector('.ready-icon').innerHTML = ok
+            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+        el.childNodes[el.childNodes.length - 1].textContent = ' ' + msg;
+
+    }
+
+    // ── TOAST ───────────────────────────────────────────────────────────────────
+    let toastTimer;
+
+    function showToast(title, msg, type = 'success') {
+
+        const toast = document.getElementById('toast');
+
+        document.getElementById('toast-title').textContent = title;
+        document.getElementById('toast-msg').textContent = msg;
+
+        const icons = {
+
+            success: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green-lt)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`,
+            error:   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+            warn:    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+        
+        };
+
+        document.getElementById('toast-icon').innerHTML = icons[type] || icons.success;
+        
+        toast.className = 'show ' + type;
+        
+        clearTimeout(toastTimer);
+        
+        toastTimer = setTimeout(hideToast, 4000);
+    
+    }
+
+    function hideToast() { 
+        
+        document.getElementById('toast').className = ''; 
+    
+    }
+
+    // ── LOAD MODELS ─────────────────────────────────────────────────────────────
+    let state = { 
+        
+        modelsLoaded:false, 
+        cameraReady:false, 
+        faceDetected:false, 
+        captured:false, 
+        capturedDescriptor:null, 
+        stream:null, 
+        detecting:false 
+    
+    };
+
+    let regState = { 
+        
+        stream:null, 
+        cameraReady:false, 
+        faceDetected:false, 
+        captured:false, 
+        capturedDescriptor:null 
+    
+    };
+
+    async function loadModels() {
+
+        try {
+
+            await Promise.all( [
+
+                faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+            
+            ]
+        
+            );
+
+            state.modelsLoaded = true;
+            
+            setReady('r-models', true, 'Face recognition models loaded');
+            
+            if (state.cameraReady) 
+                
+                startDetection();
+        
+        } catch(e) {
+            
+            setReady('r-models', false, 'Failed to load models: ' + e.message);
+        
+        }
+
+    }
 
 async function startCamera(videoEl) {
+    
     try {
+        
         const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
+
         videoEl.srcObject = stream;
         videoEl.play();
+
         return stream;
-    } catch(e) { return null; }
+
+    } catch(e) { 
+        
+        return null; 
+    
+    }
+    
 }
 
 document.getElementById('start-cam-btn').addEventListener('click', async function() {
