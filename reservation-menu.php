@@ -1,35 +1,43 @@
 <?php
-/**
- * reservation-menu.php (v4 — premium redesign) — reservation menu.
- * "Reserve" opens the customization modal first (size, hot/iced, sugar, add-ons, note, qty,
- * dine-in / take-out / pick-up). Only after "Reserve" in the modal is the item put in the cart.
- */
-if (session_status() === PHP_SESSION_NONE) session_start();
-include 'config.php';
-include_once 'customize-lib.php';
-include_once 'reservation-init.php';
+    /**
+     * reservation-menu.php (v4 — premium redesign) — reservation menu.
+     * "Reserve" opens the customization modal first (size, hot/iced, sugar, add-ons, note, qty,
+     * dine-in / take-out / pick-up). Only after "Reserve" in the modal is the item put in the cart.
+     */
+    if (session_status() === PHP_SESSION_NONE) 
+        
+        session_start();
 
-// ── SESSION CHECK (optional - guest allowed) ──────────────────────────────
-$isLoggedIn = resValidUserId($conn) > 0;
+    include 'config.php';
+    include_once 'customize-lib.php';
+    include_once 'reservation-init.php';
 
-// ── BRANCH ────────────────────────────────────────────────────────────────
-$branch = $_SESSION['branch'] ?? 'laguna';
-if (isset($_GET['branch']) && in_array($_GET['branch'], ['laguna', 'manila'])) {
-    $branch = $_GET['branch'];
-    $_SESSION['branch'] = $branch;
-}
+    // ── SESSION CHECK (optional - guest allowed) ──────────────────────────────
+    $isLoggedIn = resValidUserId($conn) > 0;
 
-// ── PRODUCTS + which ones can be customized (have sizes) ──────────────────
-$st = $conn->prepare("SELECT p.*, (SELECT COUNT(*) FROM product_sizes s WHERE s.product_id = p.id) AS size_count
-                      FROM products p WHERE p.branch = ? ORDER BY p.id ASC");
-$st->bind_param('s', $branch);
-$st->execute();
-$products = $st->get_result()->fetch_all(MYSQLI_ASSOC);
-$st->close();
+    // ── BRANCH ────────────────────────────────────────────────────────────────
+    $branch = $_SESSION['branch'] ?? 'laguna';
+    
+    if (isset($_GET['branch']) && in_array($_GET['branch'], ['laguna', 'manila'])) {
+        
+        $branch = $_GET['branch'];
+        $_SESSION['branch'] = $branch;
+    
+    }
 
-$categories = $branch === 'manila'
-    ? ['all' => 'All Items', 'packages' => 'Packages Combo', 'coffee' => 'Coffee', 'meals' => 'Meals', 'champagnes' => 'Champagnes']
-    : ['all' => 'All Items', 'packages' => 'Packages Combo', 'mains' => 'Mains', 'sides' => 'Sides', 'drinks' => 'Drinks', 'desserts' => 'Desserts'];
+    // ── PRODUCTS + which ones can be customized (have sizes) ──────────────────
+    $st = $conn->prepare("SELECT p.*, (SELECT COUNT(*) FROM product_sizes s WHERE s.product_id = p.id) AS size_count
+                        FROM products p WHERE p.branch = ? ORDER BY p.id ASC");
+                        
+    $st->bind_param('s', $branch);
+    $st->execute();
+    $products = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+    $st->close();
+
+    $categories = $branch === 'manila'
+        ? ['all' => 'All Items', 'packages' => 'Packages Combo', 'coffee' => 'Coffee', 'meals' => 'Meals', 'champagnes' => 'Champagnes']
+        : ['all' => 'All Items', 'packages' => 'Packages Combo', 'mains' => 'Mains', 'sides' => 'Sides', 'drinks' => 'Drinks', 'desserts' => 'Desserts'];
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -41,28 +49,191 @@ $categories = $branch === 'manila'
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0b0b09;--surface:#131310;--card:#1a1a16;--border:#2c2c24;--gold:#c9a84c;--gold-dim:#8a6f2e;--green:#4a7a3a;--green-lt:#6aaa52;--cream:#f0ead8;--muted:#6b6b58;--text:#e8e4d8;--sidebar-w:270px;--red:#c0392b;--amber:#d4820a}
-html{scroll-behavior:smooth}
-body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;position:relative;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(201,168,76,.07) 0%,transparent 55%),radial-gradient(ellipse 50% 70% at 90% 100%,rgba(74,122,58,.07) 0%,transparent 55%),radial-gradient(ellipse 100% 60% at 50% 50%,transparent 60%,rgba(0,0,0,.35) 100%);pointer-events:none;z-index:0}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
-/* ══ SIDEBAR ══ */
-#sidebarOverlay{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:199;pointer-events:none;transition:background .4s}
-#sidebarOverlay.active{background:rgba(0,0,0,.6);pointer-events:all}
-#sidebar{position:fixed;top:0;left:0;width:min(var(--sidebar-w),86vw);height:100vh;height:100dvh;background:linear-gradient(180deg,#131310,#0e0e0b);border-right:1px solid var(--border);z-index:200;display:flex;flex-direction:column;transform:translateX(-105%);transition:transform .42s cubic-bezier(.4,0,.2,1)}
-#sidebar.open{transform:translateX(0);box-shadow:6px 0 40px rgba(0,0,0,.7)}
-.sb-header{padding:28px 24px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:relative}
-.sb-header::after{content:'';position:absolute;left:24px;right:24px;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
-.sb-brand{display:flex;align-items:center;gap:11px}
-.sb-brand-icon{width:34px;height:34px;border:1px solid var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center}
-.sb-brand-name{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--cream);line-height:1.2}
-.sb-brand-name span{display:block;font-size:10px;font-weight:400;font-family:'Jost',sans-serif;color:var(--gold);letter-spacing:.18em;text-transform:uppercase;margin-top:2px}
-.sb-close{width:30px;height:30px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.sb-close:hover{color:var(--cream);border-color:var(--gold-dim)}
-.sb-nav{flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
-.sb-nav-label{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim);padding:4px 10px 9px;margin-top:6px}
+    *,*::before,*::after {
+        
+        box-sizing:border-box;
+        margin:0;
+        padding:0
+    
+    }
+
+    :root {
+        
+        --bg:#0b0b09;
+        --surface:#131310;
+        --card:#1a1a16;
+        --border:#2c2c24;
+        --gold:#c9a84c;
+        --gold-dim:#8a6f2e;
+        --green:#4a7a3a;
+        --green-lt:#6aaa52;
+        --cream:#f0ead8;
+        --muted:#6b6b58;
+        --text:#e8e4d8;
+        --sidebar-w:270px;
+        --red:#c0392b;
+        --amber:#d4820a
+    
+    }
+
+    html {
+        
+        scroll-behavior:smooth
+    
+    }
+
+    body {
+        
+        font-family:'Jost',sans-serif;
+        background:var(--bg);
+        color:var(--text);
+        min-height:100vh;
+        position:relative;
+        overflow-x:hidden;
+        -webkit-font-smoothing:antialiased;
+        text-rendering:optimizeLegibility
+    
+    }
+
+    body::before {
+        
+        content:'';
+        position:fixed;
+        inset:0;
+        background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(201,168,76,.07) 0%,transparent 55%),radial-gradient(ellipse 50% 70% at 90% 100%,rgba(74,122,58,.07) 0%,transparent 55%),radial-gradient(ellipse 100% 60% at 50% 50%,transparent 60%,rgba(0,0,0,.35) 100%);
+        pointer-events:none;
+        z-index:0
+    
+    }
+
+    :focus-visible {
+        
+        outline:2px solid var(--gold);
+        outline-offset:3px
+    
+    }
+
+    /* ══ SIDEBAR ══ */
+    #sidebarOverlay {
+        
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0);
+        z-index:199;
+        pointer-events:none;
+        transition:background .4s
+    
+    }
+
+    #sidebarOverlay.active {
+        
+        background:rgba(0,0,0,.6);
+        pointer-events:all
+    
+    }
+
+    #sidebar {
+        
+        position:fixed;
+        top:0;
+        left:0;
+        width:min(var(--sidebar-w),86vw);
+        height:100vh;
+        height:100dvh;
+        background:linear-gradient(180deg,#131310,#0e0e0b);
+        border-right:1px solid var(--border);
+        z-index:200;
+        display:flex;
+        flex-direction:column;
+        transform:translateX(-105%);
+        transition:transform .42s cubic-bezier(.4,0,.2,1)
+    
+    }
+
+    #sidebar.open {
+        
+        transform:translateX(0);
+        box-shadow:6px 0 40px rgba(0,0,0,.7)
+    
+    }
+
+    .sb-header {
+        
+        padding:28px 24px 22px;
+        border-bottom:1px solid var(--border);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        position:relative
+    
+    }
+
+    .sb-header::after {
+        
+        content:'';
+        position:absolute;
+        left:24px;
+        right:24px;
+        bottom:-1px;
+        height:1px;
+        background:linear-gradient(90deg,var(--gold-dim),transparent)
+    
+    }
+
+    .sb-brand {
+        
+        display:flex;
+        align-items:center;
+        gap:11px
+    
+    }
+
+    .sb-brand-icon {
+        
+        width:34px;
+        height:34px;
+        border:1px solid var(--gold-dim);
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center
+    
+    }
+
+    .sb-brand-name {
+        
+        font-family:'Cormorant Garamond',serif;
+        font-size:16px;
+        font-weight:600;
+        color:var(--cream);
+        line-height:1.2
+    
+    }
+
+    .sb-brand-name span {
+        
+        display:block;
+        font-size:10px;
+        font-weight:400;
+        font-family:'Jost',sans-serif;
+        color:var(--gold);
+        letter-spacing:.18em;
+        text-transform:uppercase;
+        margin-top:2px
+    
+    }
+
+    .sb-close {
+        
+        width:30px;
+        height:30px;
+        border:1px solid var(--border);
+        border-radius:50%;
+        background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .sb-close:hover{color:var(--cream);border-color:var(--gold-dim)}
+    .sb-nav{flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+    .sb-nav-label{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim);padding:4px 10px 9px;margin-top:6px}
 .sb-link{display:flex;align-items:center;gap:13px;padding:10px 14px;border-radius:5px;text-decoration:none;color:var(--muted);font-size:13.5px;border:1px solid transparent;transition:all .2s}
 .sb-link:hover{color:var(--cream);background:rgba(255,255,255,.04);padding-left:18px}
 .sb-link.active{color:var(--gold);background:rgba(201,168,76,.08);border-color:rgba(201,168,76,.14)}
