@@ -115,7 +115,7 @@
             
             $descriptor = trim($_POST['descriptor'] ?? '');zzz
             
-            if (empty($descriptor)) { 
+            if (empty($descriptor)) {
                 
                 echo json_encode( [
                     
@@ -3407,200 +3407,439 @@
         
         if (regState.stream) { 
             
-                regState.stream.getTracks().forEach(t => t.stop()); regState.stream = null; }
-        regState.cameraReady = false; regState.captured = false; regState.capturedDescriptor = null;
+            regState.stream.getTracks().forEach(t => t.stop()); 
+            regState.stream = null; 
+        
+        }
+
+        regState.cameraReady = false; 
+        regState.captured = false; 
+        regState.capturedDescriptor = null;
+        
         document.getElementById('reg-preview').style.display = 'none';
         document.getElementById('reg-video-wrap').style.display = 'block';
         document.getElementById('reg-capture-btn').disabled = true;
         document.getElementById('reg-save-btn').disabled = true;
         document.getElementById('reg-retake-btn').disabled = true;
         document.getElementById('reg-status').textContent = '';
+        
         // Reset upload section too
         clearRegUpload();
+        
         // Switch back to camera tab visually
         document.getElementById('reg-camera-section').style.display = '';
         document.getElementById('reg-upload-section').style.display = 'none';
         document.getElementById('reg-mode-cam-btn').classList.add('active');
         document.getElementById('reg-mode-upload-btn').classList.remove('active');
+    
     }
-document.getElementById('faceModal').addEventListener('click', function(e) { if (e.target === this) closeFaceModal(); });
 
-async function startRegDetection() {
-    document.getElementById('reg-capture-btn').disabled = false;
-    regDetectLoop();
-}
-async function regDetectLoop() {
-    if (regState.captured || !regState.cameraReady) return;
-    const video = document.getElementById('reg-video');
-    if (!video.videoWidth) { setTimeout(regDetectLoop, 150); return; }
-    try {
-        const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
-        drawOverlay('reg-overlay', det, video);
-        regState.faceDetected = !!det;
-        document.getElementById('reg-status').textContent = det ? 'Face detected — ready to capture' : 'No face detected';
-        document.getElementById('reg-status').style.color = det ? 'var(--green-lt)' : 'var(--muted)';
-    } catch(e) {}
-    if (!regState.captured) setTimeout(regDetectLoop, 120);
-}
-document.getElementById('reg-capture-btn').addEventListener('click', async function() {
-    if (!regState.faceDetected) { showToast('No Face', 'No face detected.', 'error'); return; }
-    this.disabled = true;
-    const video = document.getElementById('reg-video');
-    const canvas = document.getElementById('reg-canvas');
-    try {
-        const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
-        if (!full || !full.descriptor) { this.disabled = false; showToast('Scan Failed', 'Try again.', 'error'); return; }
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('reg-preview').style.display = 'block';
-        document.getElementById('reg-video-wrap').style.display = 'none';
-        regState.captured = true; regState.capturedDescriptor = Array.from(full.descriptor);
-        document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
-        document.getElementById('reg-status').style.color = 'var(--green-lt)';
-        document.getElementById('reg-save-btn').disabled = false;
-        document.getElementById('reg-retake-btn').disabled = false;
-        if (regState.stream) regState.stream.getTracks().forEach(t => t.stop());
-    } catch(e) { this.disabled = false; showToast('Error', 'Face scan failed.', 'error'); }
-});
-document.getElementById('reg-retake-btn').addEventListener('click', async function() {
-    document.getElementById('reg-preview').style.display = 'none';
-    document.getElementById('reg-video-wrap').style.display = 'block';
-    regState.captured = false; regState.capturedDescriptor = null;
-    document.getElementById('reg-save-btn').disabled = true;
-    document.getElementById('reg-retake-btn').disabled = true;
-    document.getElementById('reg-capture-btn').disabled = true;
-    document.getElementById('reg-status').textContent = '';
-    await startRegCamera();
-});
-document.getElementById('reg-save-btn').addEventListener('click', async function() {
-    if (!regState.capturedDescriptor) { showToast('No Face', 'No face captured.', 'error'); return; }
-    await saveRegDescriptor(this, regState.capturedDescriptor);
-});
+    document.getElementById('faceModal').addEventListener('click', function(e) { 
+        
+        if (e.target === this) 
+            
+            closeFaceModal(); 
+        
+    }
 
-// ── UPLOAD IMAGE REGISTRATION ────────────────────────────────────────────────
-function handleRegImageUpload(input) {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { showToast('File Too Large', 'Max 5MB lang ang allowed.', 'error'); input.value = ''; return; }
+    );
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-            regUploadState.imageEl = img;
-            regUploadState.descriptor = null;
-            regUploadState.ready = false;
+    async function startRegDetection() {
 
-            document.getElementById('reg-upload-preview').src = e.target.result;
-            document.getElementById('reg-upload-preview').style.display = 'block';
-            document.getElementById('reg-upload-zone-inner').style.display = 'none';
-            document.getElementById('reg-upload-zone').classList.add('has-image');
-            document.getElementById('reg-upload-retake-btn').style.display = '';
-            document.getElementById('reg-upload-scan-btn').disabled = false;
-            document.getElementById('reg-upload-save-btn').disabled = true;
-            document.getElementById('reg-upload-status').textContent = 'Photo loaded — tap Scan Face to extract face data.';
-            document.getElementById('reg-upload-status').style.color = 'var(--gold)';
+        document.getElementById('reg-capture-btn').disabled = false;
+        
+        regDetectLoop();
+    
+    }
+
+    async function regDetectLoop() {
+        
+        if (regState.captured || !regState.cameraReady) 
+            
+            return;
+        
+        const video = document.getElementById('reg-video');
+
+        if (!video.videoWidth) { 
+            
+            setTimeout(regDetectLoop, 150); 
+            
+            return; 
+        
+        }
+
+        try {
+            
+            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks();
+
+            drawOverlay('reg-overlay', det, video);
+
+            regState.faceDetected = !!det;
+
+            document.getElementById('reg-status').textContent = det ? 'Face detected — ready to capture' : 'No face detected';
+            document.getElementById('reg-status').style.color = det ? 'var(--green-lt)' : 'var(--muted)';
+
+        } catch(e) {}
+
+        if (!regState.captured) 
+            
+            setTimeout(regDetectLoop, 120);
+    
+    }
+
+    document.getElementById('reg-capture-btn').addEventListener('click', async function() {
+
+        if (!regState.faceDetected) { 
+            
+            showToast('No Face', 'No face detected.', 'error'); 
+            
+            return; 
+        
+        }
+
+        this.disabled = true;
+        
+        const video = document.getElementById('reg-video');
+        const canvas = document.getElementById('reg-canvas');
+        
+        try {
+            
+            const full = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.35 })).withFaceLandmarks().withFaceDescriptor();
+            
+            if (!full || !full.descriptor) { 
+                
+                this.disabled = false; 
+                
+                showToast('Scan Failed', 'Try again.', 'error'); 
+                
+                return; 
+            
+            
+            }
+
+            canvas.width = video.videoWidth; 
+            canvas.height = video.videoHeight;
+
+            canvas.getContext('2d').drawImage(video, 0, 0);
+
+            document.getElementById('reg-preview').src = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('reg-preview').style.display = 'block';
+            document.getElementById('reg-video-wrap').style.display = 'none';
+
+            regState.captured = true; 
+            regState.capturedDescriptor = Array.from(full.descriptor);
+
+            document.getElementById('reg-status').textContent = 'Face captured — tap Save to register';
+            document.getElementById('reg-status').style.color = 'var(--green-lt)';
+            document.getElementById('reg-save-btn').disabled = false;
+            document.getElementById('reg-retake-btn').disabled = false;
+
+            if (regState.stream) 
+                
+                regState.stream.getTracks().forEach(t => t.stop());
+
+        } catch(e) { 
+            
+            this.disabled = false; 
+            
+            showToast('Error', 'Face scan failed.', 'error'); 
+        
+        }
+
+    }
+
+    );
+
+    document.getElementById('reg-retake-btn').addEventListener('click', async function() {
+        
+        document.getElementById('reg-preview').style.display = 'none';
+        document.getElementById('reg-video-wrap').style.display = 'block';
+        
+        regState.captured = false; 
+        regState.capturedDescriptor = null;
+        
+        document.getElementById('reg-save-btn').disabled = true;
+        document.getElementById('reg-retake-btn').disabled = true;
+        document.getElementById('reg-capture-btn').disabled = true;
+        document.getElementById('reg-status').textContent = '';
+        
+        await startRegCamera();
+    
+    }
+
+    );
+
+    document.getElementById('reg-save-btn').addEventListener('click', async function() {
+
+        if (!regState.capturedDescriptor) { 
+            
+            showToast('No Face', 'No face captured.', 'error'); 
+            
+            return; 
+        
+        }
+
+        await saveRegDescriptor(this, regState.capturedDescriptor);
+    
+    }
+
+    );
+
+    // ── UPLOAD IMAGE REGISTRATION ────────────────────────────────────────────────
+    function handleRegImageUpload(input) {
+
+        const file = input.files[0];
+        
+        if (!file) 
+            
+            return;
+
+        if (file.size > 5 * 1024 * 1024) { 
+            
+            showToast('File Too Large', 'Max 5MB lang ang allowed.', 'error'); 
+            
+            input.value = ''; 
+            
+            return; 
+        
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+
+            const img = new Image();
+            
+            img.onload = function() {
+                
+                regUploadState.imageEl = img;
+                regUploadState.descriptor = null;
+                regUploadState.ready = false;
+
+                document.getElementById('reg-upload-preview').src = e.target.result;
+                document.getElementById('reg-upload-preview').style.display = 'block';
+                document.getElementById('reg-upload-zone-inner').style.display = 'none';
+                document.getElementById('reg-upload-zone').classList.add('has-image');
+                document.getElementById('reg-upload-retake-btn').style.display = '';
+                document.getElementById('reg-upload-scan-btn').disabled = false;
+                document.getElementById('reg-upload-save-btn').disabled = true;
+                document.getElementById('reg-upload-status').textContent = 'Photo loaded — tap Scan Face to extract face data.';
+                document.getElementById('reg-upload-status').style.color = 'var(--gold)';
+
+            };
+
+            img.src = e.target.result;
+        
         };
-        img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-}
 
-function clearRegUpload() {
-    regUploadState = { imageEl: null, descriptor: null, ready: false };
-    const preview = document.getElementById('reg-upload-preview');
-    if (preview) { preview.style.display = 'none'; preview.src = ''; }
-    const inner = document.getElementById('reg-upload-zone-inner');
-    if (inner) inner.style.display = '';
-    const zone = document.getElementById('reg-upload-zone');
-    if (zone) zone.classList.remove('has-image');
-    const retakeBtn = document.getElementById('reg-upload-retake-btn');
-    if (retakeBtn) retakeBtn.style.display = 'none';
-    document.getElementById('reg-upload-scan-btn').disabled = true;
-    document.getElementById('reg-upload-save-btn').disabled = true;
-    const statusEl = document.getElementById('reg-upload-status');
-    if (statusEl) { statusEl.textContent = ''; }
-    const inputEl = document.getElementById('reg-upload-input');
-    if (inputEl) inputEl.value = '';
-}
+        reader.readAsDataURL(file);
+    
+    }
 
-document.getElementById('reg-upload-scan-btn').addEventListener('click', async function() {
-    if (!regUploadState.imageEl) { showToast('Walang Image', 'Mag-upload muna ng photo.', 'error'); return; }
-    if (!state.modelsLoaded) { showToast('Models Not Ready', 'Hinihintay pa ang face detection models.', 'warn'); return; }
+    function clearRegUpload() {
 
-    this.disabled = true;
-    this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Scanning...';
-    document.getElementById('reg-upload-status').textContent = 'Siniscan ang mukha sa image...';
-    document.getElementById('reg-upload-status').style.color = 'var(--gold)';
+        regUploadState = { 
+            
+            imageEl: null, 
+            descriptor: null, 
+            ready: false 
+        
+        };
 
-    try {
-        // Draw image to canvas so face-api can process it
-        const canvas = document.getElementById('reg-upload-canvas');
-        canvas.width = regUploadState.imageEl.naturalWidth;
-        canvas.height = regUploadState.imageEl.naturalHeight;
-        canvas.getContext('2d').drawImage(regUploadState.imageEl, 0, 0);
+        const preview = document.getElementById('reg-upload-preview');
+        
+        if (preview) { 
+            
+            preview.style.display = 'none'; 
+            preview.src = ''; 
+        
+        }
 
-        const full = await faceapi
-            .detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.3 }))
-            .withFaceLandmarks()
-            .withFaceDescriptor();
+        const inner = document.getElementById('reg-upload-zone-inner');
+        
+        if (inner) 
+            
+            inner.style.display = '';
 
-        if (!full || !full.descriptor) {
-            document.getElementById('reg-upload-status').innerHTML = '<span style="color:#e05a5a">Hindi mahanap ang mukha sa photo. Subukan ang ibang mas malinaw na litrato.</span>';
+        const zone = document.getElementById('reg-upload-zone');
+
+        if (zone) 
+                
+            zone.classList.remove('has-image');
+        
+        const retakeBtn = document.getElementById('reg-upload-retake-btn');
+
+        if (retakeBtn) 
+            
+            retakeBtn.style.display = 'none';
+        
+            document.getElementById('reg-upload-scan-btn').disabled = true;
+        document.getElementById('reg-upload-save-btn').disabled = true;
+        
+        const statusEl = document.getElementById('reg-upload-status');
+        
+        if (statusEl) { 
+            
+            statusEl.textContent = ''; 
+        
+        }
+
+        const inputEl = document.getElementById('reg-upload-input');
+        
+        if (inputEl) 
+            
+            inputEl.value = '';
+    
+    }
+
+    document.getElementById('reg-upload-scan-btn').addEventListener('click', async function() {
+
+        if (!regUploadState.imageEl) { 
+            
+            showToast('Walang Image', 'Mag-upload muna ng photo.', 'error'); 
+            
+            return; 
+        
+        }
+
+        if (!state.modelsLoaded) { 
+            
+            showToast('Models Not Ready', 'Hinihintay pa ang face detection models.', 'warn'); 
+            
+            return; 
+        
+        }
+
+        this.disabled = true;
+        this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Scanning...';
+        
+        document.getElementById('reg-upload-status').textContent = 'Siniscan ang mukha sa image...';
+        document.getElementById('reg-upload-status').style.color = 'var(--gold)';
+
+        try {
+            
+            // Draw image to canvas so face-api can process it
+            const canvas = document.getElementById('reg-upload-canvas');
+            
+            canvas.width = regUploadState.imageEl.naturalWidth;
+            canvas.height = regUploadState.imageEl.naturalHeight;
+            
+            canvas.getContext('2d').drawImage(regUploadState.imageEl, 0, 0);
+
+            const full = await faceapi
+                .detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize:416, scoreThreshold:0.3 }))
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+
+            if (!full || !full.descriptor) {
+                
+                document.getElementById('reg-upload-status').innerHTML = '<span style="color:#e05a5a">Hindi mahanap ang mukha sa photo. Subukan ang ibang mas malinaw na litrato.</span>';
+                
+                this.disabled = false;
+                this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Scan Face from Image';
+                
+                return;
+
+            }
+
+            regUploadState.descriptor = Array.from(full.descriptor);
+            regUploadState.ready = true;
+
+            document.getElementById('reg-upload-status').innerHTML = '<span style="color:var(--green-lt)">✓ Mukha na-detect at na-scan — i-save na para i-register!</span>';
+            document.getElementById('reg-upload-save-btn').disabled = false;
+            this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Scan Face from Image';
+
+        } catch(e) {
+
+            document.getElementById('reg-upload-status').innerHTML = '<span style="color:#e05a5a">Error sa pag-scan: ' + e.message + '</span>';
+            
             this.disabled = false;
             this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Scan Face from Image';
-            return;
+        
         }
 
-        regUploadState.descriptor = Array.from(full.descriptor);
-        regUploadState.ready = true;
-
-        document.getElementById('reg-upload-status').innerHTML = '<span style="color:var(--green-lt)">✓ Mukha na-detect at na-scan — i-save na para i-register!</span>';
-        document.getElementById('reg-upload-save-btn').disabled = false;
-        this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Scan Face from Image';
-
-    } catch(e) {
-        document.getElementById('reg-upload-status').innerHTML = '<span style="color:#e05a5a">Error sa pag-scan: ' + e.message + '</span>';
-        this.disabled = false;
-        this.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Scan Face from Image';
     }
-});
 
-document.getElementById('reg-upload-save-btn').addEventListener('click', async function() {
-    if (!regUploadState.descriptor) { showToast('No Face Data', 'I-scan muna ang mukha sa image.', 'error'); return; }
-    await saveRegDescriptor(this, regUploadState.descriptor);
-});
+    );
 
-// ── SHARED SAVE FUNCTION ─────────────────────────────────────────────────────
-async function saveRegDescriptor(btn, descriptor) {
-    const origHTML = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Saving...';
-    const fd = new FormData();
-    fd.append('action', 'register_face');
-    fd.append('descriptor', JSON.stringify(descriptor));
-    try {
-        const res = await fetch('attendance.php', { method:'POST', body:fd });
-        const data = await res.json();
-        if (data.success) {
-            showToast('Face Registered!', 'Maari ka nang mag-clock in gamit ang face recognition.', 'success');
-            closeFaceModal();
-            setTimeout(() => location.reload(), 1500);
-        } else {
-            showToast('Failed', data.message, 'error');
+    document.getElementById('reg-upload-save-btn').addEventListener('click', async function() {
+
+        if (!regUploadState.descriptor) { 
+            
+            showToast('No Face Data', 'I-scan muna ang mukha sa image.', 'error'); 
+            
+            return; 
+        
+        }
+
+        await saveRegDescriptor(this, regUploadState.descriptor);
+    
+    }
+
+    );
+
+    // ── SHARED SAVE FUNCTION ─────────────────────────────────────────────────────
+    async function saveRegDescriptor(btn, descriptor) {
+        
+        const origHTML = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.7s linear infinite"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg> Saving...';
+        
+        const fd = new FormData();
+        
+        fd.append('action', 'register_face');
+        fd.append('descriptor', JSON.stringify(descriptor));
+        
+        try {
+            
+            const res = await fetch('attendance.php', { method:'POST', body:fd });
+            const data = await res.json();
+            
+            if (data.success) {
+                
+                showToast('Face Registered!', 'Maari ka nang mag-clock in gamit ang face recognition.', 'success');
+                
+                closeFaceModal();
+                
+                setTimeout(() => location.reload(), 1500);
+            
+            } else {
+                
+                showToast('Failed', data.message, 'error');
+                
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+            
+            }
+
+        } catch(e) {
+            
+            showToast('Network Error', 'Please try again.', 'error');
+            
             btn.disabled = false;
             btn.innerHTML = origHTML;
+        
         }
-    } catch(e) {
-        showToast('Network Error', 'Please try again.', 'error');
-        btn.disabled = false;
-        btn.innerHTML = origHTML;
-    }
-}
 
-loadModels();
+    }
+
+    loadModels();
+
 </script>
-<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<style>
+
+    @keyframes spin {
+        
+        to {
+            
+            transform:rotate(360deg)
+        
+        }
+    
+    }
+    
+</style>
 </body>
 </html>
